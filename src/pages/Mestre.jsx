@@ -14,7 +14,6 @@ import { notificar } from '../utils/notificar';
 import MesaFeed from '../components/MesaFeed'
 import UploadFotoNpc from "../components/UploadFotoNpc";
 import FalaNpcModal from "../components/FalaNpcModal";
-import CardRaridade from "../components/CardRaridade";
 import CombatenteCard from '../components/combate/CombatenteCard';
 import useCombate from '../hooks/useCombate';
 import { limparMarkdown } from '../utils/texto';
