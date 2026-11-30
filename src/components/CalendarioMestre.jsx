@@ -45,10 +45,10 @@ export default function CalendarioMestre() {
   async function avancar(n) {
     if (!n || n < 1) return;
     try {
-      const res = await api.post(`/calendario/${CAMPANHA_ID}/avancar`, { dias: n, motivo: motivo.trim() || null });
-      setMotivo('');
-      notificar(`+${n} dia(s): ${res.data.data.texto}`, 'sucesso');
-      carregar();
+    await api.post(`/calendario/${CAMPANHA_ID}/avancar`, {
+      dias: n,
+      motivo: motivo.trim(),
+    });
     } catch (e) { notificar(e.response?.data?.detail || 'Erro ao avançar.', 'erro'); }
   }
 
