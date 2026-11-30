@@ -6,11 +6,18 @@ import api from '../services/api';
 import { useUser } from '../context/UserContext';
 import AnotarBoato from '../components/AnotarBoato';
 import { confirmar } from '../utils/notificar';
+import { focarRegistro } from '../utils/ganchosSessaoZero';
 
 const BOTAO_QUADRO = 'rounded-sm border px-4 py-2 text-xs font-semibold ' +
   'transition-colors focus-visible:outline focus-visible:outline-2 ' +
   'focus-visible:outline-offset-2 focus-visible:outline-[#c8a84b] ' +
   'disabled:opacity-50';
+
+const ESTADOS_CONCLUSAO = {
+  confirmado: 'Confirmado',
+  desmentido: 'Desmentido',
+  parcial: 'Parcialmente verdadeiro',
+};
 
 export default function Quadro() {
   const navigate = useNavigate();
@@ -34,6 +41,7 @@ export default function Quadro() {
   const [entradas, setEntradas] = useState([]);
   const [editor, setEditor] = useState({ texto: '', ativo: true });
   const [buscaFicha, setBuscaFicha] = useState('');
+  const [conclusaoAberta, setConclusaoAberta] = useState(null);
 
   const local = mundo.find(item => item.tipo === 'local' && item.id === localId);
   const aguardando = liberadoEm && new Date(liberadoEm).getTime() > Date.now();
@@ -161,6 +169,19 @@ async function removerDoQuadro(id) {
     await api.delete(`/rumores/mural/${id}`);
     setMural(atual => atual.filter(item => item.id !== id));
     setAviso('Fala removida do quadro.');
+  });
+}
+
+function salvarConclusao(e) {
+  e.preventDefault();
+  if (!conclusaoAberta?.texto.trim()) return;
+
+  const { id, estado, texto } = conclusaoAberta;
+  executar(async () => {
+    await api.patch(`/rumores/mural/${id}/conclusao`, { estado, texto });
+    setConclusaoAberta(null);
+    setAviso('Conclusão publicada no Quadro e no Diário.');
+    await carregarMural();
   });
 }
 
@@ -408,7 +429,12 @@ useEffect(() => {
               const ficha = mundo.find(f => f.tipo === item.entidade_tipo && f.id === item.entidade_id);
 
               return (
-                <article key={item.id} className="border border-[#c8a84b20] bg-[#161410] p-4">
+                <article
+                  key={item.id}
+                  id={`rumor-${item.id}`}
+                  ref={focarRegistro}
+                  className="border border-[#c8a84b20] bg-[#161410] p-4"
+                >
                   <p className="italic break-words">“{item.texto}”</p>
                   <p className="text-xs text-[#9a8e78] mt-2">— {item.fonte}</p>
                   {lugar && <p className="text-xs text-[#9a8e78] mt-1">{lugar.nome}</p>}
@@ -419,6 +445,78 @@ useEffect(() => {
                     >
                       Abrir ficha · {ficha.nome}
                     </Link>
+                  )}
+                  {item.conclusao_estado && (
+                    <div className="mt-3 border-l-2 border-[#c8a84b60] pl-3">
+                      <p className="text-xs font-semibold text-[#c8a84b]">
+                        {ESTADOS_CONCLUSAO[item.conclusao_estado]} · Dia {item.conclusao_dia + 1}
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#e8e0d0]">
+                        {item.conclusao_texto}
+                      </p>
+                    </div>
+                  )}
+
+                  {isMestre && (
+                    conclusaoAberta?.id === item.id ? (
+                      <form onSubmit={salvarConclusao} className="mt-3 space-y-2 border-t border-[#c8a84b20] pt-3">
+                        <select
+                          aria-label="Resultado da investigação"
+                          value={conclusaoAberta.estado}
+                          disabled={ocupado}
+                          onChange={e => setConclusaoAberta(prev => ({ ...prev, estado: e.target.value }))}
+                          className="rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] p-2 text-sm"
+                        >
+                          {Object.entries(ESTADOS_CONCLUSAO).map(([estado, rotulo]) => (
+                            <option key={estado} value={estado}>{rotulo}</option>
+                          ))}
+                        </select>
+
+                        <textarea
+                          rows={3}
+                          required
+                          maxLength={1000}
+                          disabled={ocupado}
+                          aria-label="O que o grupo descobriu"
+                          placeholder="Escreva só o que o grupo descobriu…"
+                          value={conclusaoAberta.texto}
+                          onChange={e => setConclusaoAberta(prev => ({ ...prev, texto: e.target.value }))}
+                          className="block w-full rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] p-2 text-sm"
+                        />
+
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            className={BOTAO_QUADRO}
+                            disabled={ocupado || !conclusaoAberta.texto.trim()}
+                          >
+                            {ocupado ? 'Salvando…' : 'Publicar para o grupo'}
+                          </button>
+
+                          <button
+                            type="button"
+                            className={BOTAO_QUADRO}
+                            disabled={ocupado}
+                            onClick={() => setConclusaoAberta(null)}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={ocupado}
+                        className={`${BOTAO_QUADRO} mt-3`}
+                        onClick={() => setConclusaoAberta({
+                          id: item.id,
+                          estado: item.conclusao_estado || 'confirmado',
+                          texto: item.conclusao_texto || '',
+                        })}
+                      >
+                        {item.conclusao_estado ? 'Editar conclusão' : 'Registrar conclusão'}
+                      </button>
+                    )
                   )}
                   {isMestre && (
                     <button

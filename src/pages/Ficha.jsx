@@ -3322,6 +3322,34 @@ style={{
                 )}
               </section>
 
+              {!!diario.rumores_concluidos?.length && (
+                <section className="border border-[#c8a84b20] bg-[#161410] p-6">
+                  <h2 style={cinzel} className="mb-4 text-xs tracking-[3px] text-[#c8a84b]">
+                    RUMORES INVESTIGADOS
+                  </h2>
+
+                  <ul className="divide-y divide-[#c8a84b20]">
+                    {diario.rumores_concluidos.map(rumor => (
+                      <li key={rumor.id} className="space-y-1 py-3 text-sm">
+                        <p className="text-xs text-[#9a8e78]">
+                          Dia {rumor.conclusao_dia + 1} · {{
+                            confirmado: 'Confirmado',
+                            desmentido: 'Desmentido',
+                            parcial: 'Parcialmente verdadeiro',
+                          }[rumor.conclusao_estado]}
+                        </p>
+                        <p className="whitespace-pre-wrap break-words text-[#e8e0d0]">
+                          {rumor.conclusao_texto}
+                        </p>
+                        <Link to={`/quadro#rumor-${rumor.id}`} className="text-xs text-[#c8a84b] underline">
+                          Ver rumor original
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               <div className="border border-[#c8a84b20] bg-[#161410] p-6">
                 <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-4">QUEM EU CONHEÇO</p>
                 {diario.npcs.length === 0 ? (
