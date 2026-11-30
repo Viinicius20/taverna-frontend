@@ -1137,6 +1137,22 @@ useEffect(() => {
                     <p className="text-[#9a8e78] text-sm leading-relaxed font-light mt-3 max-h-48 overflow-y-auto pr-1">{local.descricao}</p>
                   )}
 
+                  {!!local.mudancas?.length && (
+                    <section className="mt-3 space-y-2 border-l-2 border-[#c8a84b60] bg-[#c8a84b08] p-3">
+                      <h3 style={cinzel} className="text-xs tracking-[2px] text-[#c8a84b]">
+                        MUDANÇAS NO LOCAL
+                      </h3>
+                      {local.mudancas.map(mudanca => (
+                        <div key={mudanca.id}>
+                          <p className="text-sm text-[#e8e0d0]">{mudanca.mudanca_titulo}</p>
+                          <p className="whitespace-pre-wrap break-words text-sm text-[#9a8e78]">
+                            {mudanca.mudanca_texto}
+                          </p>
+                        </div>
+                      ))}
+                    </section>
+                  )}
+
                   {local.faccao_id && faccoes.find(f => f.id === local.faccao_id) && (
                     <p className="text-[#8a7e68] text-xs mt-2">
                       Controlado por{' '}
