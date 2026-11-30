@@ -8,7 +8,7 @@ import { useUser } from '../context/UserContext';
 import { TIPOS_DOC } from "../constants/tiposDoc";
 import EnviarHandout from "../components/EnviarHandout";
 import CofreHandout from '../components/CofreHandout';
-
+import VincularPistaHandout from '../components/VincularPistaHandout';
 
 const CAMPANHA_ID = getCampanhaId();
 const tipoDoc = cat => TIPOS_DOC[cat] || { label: cat, cor: '#c8a84b' };
@@ -668,6 +668,7 @@ const handleResizeEnd = async () => {
                 </button>
               </div>
             </div>
+            {isMestre && <VincularPistaHandout handoutId={h.id} />}
             {h.url ? (
               <img src={h.url} alt="handout" className="w-full rounded" />
             ) : (

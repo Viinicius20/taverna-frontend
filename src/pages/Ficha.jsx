@@ -374,7 +374,7 @@ export default function Ficha() {
   const [modalDowntimeResultado, setModalDowntimeResultado] = useState(false);
 
   const [handoutsRecebidos, setHandoutsRecebidos] = useState([]);
-
+  const [documentoDoDiario, setDocumentoDoDiario] = useState(null);
   const [diario, setDiario] = useState(null);
   const [notasDiario, setNotasDiario] = useState({}); 
   const [notaAberta, setNotaAberta] = useState(null);
@@ -458,6 +458,12 @@ useEffect(() => {
   notificar(e.response?.data?.detail || 'Erro ao carregar documentos.', 'erro');
 });
 }, [id, abaAtiva]);
+
+useEffect(() => {
+  if (abaAtiva !== 'documentos' || !documentoDoDiario) return;
+  document.getElementById(`documento-${documentoDoDiario}`)
+    ?.scrollIntoView({ block: 'center' });
+}, [abaAtiva, documentoDoDiario, handoutsRecebidos]);
 
 useEffect(() => {
   async function init() {
@@ -1276,6 +1282,9 @@ async function abrirCofre(h) {
   try {
     const res = await api.post(`/gallery/${h.id}/abrir`, { character_id: id, resposta: respostasCofre[h.id] || '' });
     setHandoutsRecebidos(prev => prev.map(x => x.id === h.id ? res.data.data : x));
+    api.get(`/gallery/handouts-para/${id}`)
+    .then(r => setHandoutsRecebidos(r.data.data || []))
+    .catch(() => {});
     notificar('Documento aberto!', 'sucesso');
   } catch (e) {
     notificar(e.response?.data?.detail || 'Erro ao abrir o documento.', 'erro');
@@ -3227,7 +3236,14 @@ style={{
           ) : (
             <div className="flex flex-col gap-3">
               {handoutsRecebidos.map(h => (
-                <div key={h.id} className="border border-[#c8a84b15] bg-[#0f0e0c] p-4" style={{ borderRadius: '2px' }}>
+                <div
+                  key={h.id}
+                  id={`documento-${h.id}`}
+                  className={`border bg-[#0f0e0c] p-4 ${
+                    documentoDoDiario === h.id ? 'border-[#c8a84b]' : 'border-[#c8a84b15]'
+                  }`}
+                  style={{ borderRadius: '2px' }}
+                >
                   <p style={cinzel} className="text-[#e8e0d0] text-sm mb-2">{h.name}</p>
                   {h.bloqueado ? (
                     <div>
@@ -3252,10 +3268,15 @@ style={{
                   ) : (
                     <p className="text-[#a09880] text-sm whitespace-pre-wrap leading-relaxed">{limparTexto(h.text_content)}</p>
                   )}
-                  {h.url ? (
-                    <img src={h.url} alt={h.name} className="w-full rounded" />
-                  ) : (
-                    <p className="text-[#a09880] text-sm whitespace-pre-wrap leading-relaxed">{limparTexto(h.text_content)}</p>
+                  {!h.bloqueado && h.pista && (
+                    <Link
+                      to={h.pista.tipo === 'npc'
+                        ? `/enciclopedia?npc=${encodeURIComponent(h.pista.entidade_id)}`
+                        : `/atlas?local=${encodeURIComponent(h.pista.entidade_id)}`}
+                      className="mt-3 inline-block text-xs text-[#c8a84b] underline"
+                    >
+                      {h.pista.tipo === 'npc' ? 'Ver NPC na Enciclopédia' : 'Ver local no Atlas'}
+                    </Link>
                   )}
                 </div>
               ))}
@@ -3396,6 +3417,31 @@ style={{
                   </div>
                 )}
               </div>
+
+              {handoutsRecebidos.length > 0 && (
+                <section className="border border-[#c8a84b20] bg-[#161410] p-6">
+                  <h2 style={cinzel} className="mb-3 text-xs tracking-[3px] text-[#c8a84b]">
+                    PISTAS RECEBIDAS
+                  </h2>
+
+                  <ul className="divide-y divide-[#c8a84b20]">
+                    {handoutsRecebidos.map(h => (
+                      <li key={h.id} className="py-2">
+                        <button
+                          type="button"
+                          className="text-left text-sm text-[#c8a84b] hover:underline"
+                          onClick={() => {
+                            setDocumentoDoDiario(h.id);
+                            setAbaAtiva('documentos');
+                          }}
+                        >
+                          {h.name}{h.bloqueado ? ' · 🔒 Trancado' : ''}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               <div className="border border-[#c8a84b20] bg-[#161410] p-6">
                 <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-4">MINHAS ANOTAÇÕES</p>
