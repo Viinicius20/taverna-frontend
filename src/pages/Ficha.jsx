@@ -376,6 +376,7 @@ export default function Ficha() {
   const [handoutsRecebidos, setHandoutsRecebidos] = useState([]);
   const [documentoDoDiario, setDocumentoDoDiario] = useState(null);
   const [diario, setDiario] = useState(null);
+  const [erroDiario, setErroDiario] = useState(false);
   const [notasDiario, setNotasDiario] = useState({}); 
   const [notaAberta, setNotaAberta] = useState(null);
   const [salvandoNota, setSalvandoNota] = useState(false);
@@ -440,13 +441,19 @@ useEffect(() => {
 
 useEffect(() => {
   if (abaAtiva !== 'diario' || !id) return;
+  setErroDiario(false);
   api.get(`/diario/${id}`).then(res => {
     const d = res.data.data;
     setDiario(d);
     const mapa = {};
-    (d.notas || []).forEach(n => { mapa[n.session_number] = n.texto; });
+    (d.notas || []).forEach(n => {
+      mapa[n.session_number] = n.texto;
+    });
     setNotasDiario(mapa);
-  }).catch(() => setDiario(null));
+  }).catch(() => {
+    setDiario(null);
+    setErroDiario(true);
+  });
 }, [abaAtiva, id]);
 
 useEffect(() => {
@@ -3288,8 +3295,12 @@ style={{
       {abaAtiva === 'diario' && (
         <div className="flex flex-col gap-6 mb-6">
           {!diario ? (
-            <p className="text-[#8a7e68] text-sm text-center py-6">Carregando...</p>
-          ) : (
+              <p className="text-[#8a7e68] text-sm text-center py-6">
+                {erroDiario
+                  ? 'Não foi possível carregar o Diário. Saia da aba e abra de novo para tentar.'
+                  : 'Carregando…'}
+              </p>
+            ) : (
             <>
               <div className="border border-[#c8a84b20] bg-[#161410] p-6">
                 <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-4">O QUE EU SEI</p>
