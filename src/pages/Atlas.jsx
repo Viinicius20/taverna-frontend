@@ -175,7 +175,7 @@ function ModalCadeia({ titulo, filhos, onConfirmar, onFechar }) {
             </label>
           ))}
         </div>
-        <div className="flex gap-2 justify-end pt-2">
+        <div className="flex gap-2 justify-start pt-2">
           <button onClick={onFechar} className={`${btn} border-[#c8a84b20] text-[#9a8e78]`}
                   style={{ ...cinzel, ...radius }}>Agora não</button>
           <button onClick={() => onConfirmar(filhos.filter(f => marcados.has(chave(f))))}
@@ -185,6 +185,31 @@ function ModalCadeia({ titulo, filhos, onConfirmar, onFechar }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function SecaoPin({ titulo, inicialmenteAberta = false, children }) {
+  return (
+    <details
+      open={inicialmenteAberta}
+      className="group mt-3 rounded-sm border border-[#c8a84b25] bg-[#0f0e0c]"
+    >
+      <summary
+        style={cinzel}
+        className="flex cursor-pointer list-none items-center justify-between gap-2
+                   px-3 py-2.5 text-xs text-[#e1c77c] hover:bg-[#c8a84b10]
+                   focus-visible:outline focus-visible:outline-2
+                   focus-visible:outline-[#c8a84b] [&::-webkit-details-marker]:hidden"
+      >
+        {titulo}
+        <span aria-hidden="true" className="text-[#b5a78e] transition-transform group-open:rotate-90">
+          ›
+        </span>
+      </summary>
+      <div className="space-y-2 border-t border-[#c8a84b15] px-3 py-3">
+        {children}
+      </div>
+    </details>
   );
 }
 
@@ -703,7 +728,15 @@ useEffect(() => {
           )}
         </div>
 
-        <div className={painelAberto ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] items-start' : ''}>
+          <div
+            className={painelAberto
+              ? `grid items-start gap-4 ${
+                  local
+                    ? 'lg:grid-cols-[minmax(0,1fr)_minmax(24rem,34%)]'
+                    : 'lg:grid-cols-[minmax(0,1fr)_380px]'
+                }`
+              : ''}
+          >
           {/* ---------- mapa ---------- */}
           <div className="min-w-0">
             {carregado && terras.length === 0 && (
@@ -876,8 +909,8 @@ useEffect(() => {
 
           {/* ---------- painel lateral ---------- */}
           {painelAberto && (
-            <aside className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1">
-              <div className="flex justify-end">
+            <aside className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:pr-2">
+              <div className="flex justify-end lg:sticky lg:top-0 lg:z-10 lg:bg-[#0f0e0c] lg:py-2">
                 <button onClick={fecharPainel} aria-label="Fechar painel"
                   className={`${btn} border-[#c8a84b30] text-[#9a8e78] hover:text-[#c8a84b]`}
                   style={{ ...cinzel, ...radius }}>
@@ -1109,12 +1142,12 @@ useEffect(() => {
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div>
                       <p style={cinzel} className="text-[#f0e8d8] text-lg">{local.nome}</p>
-                      <p className="text-[#8a7e68] text-xs mt-1">
+                      <p className="text-[#b5a78e] text-xs mt-1">
                         {[local.subtitulo, regioes.find(g => g.id === local.regiao_id)?.nome].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                     {isMestre && (
-                      <div className="flex flex-wrap gap-2 justify-end">
+                      <div className="flex flex-col gap-3">
                         <BotaoRevelar
                           tipo="local"
                           entidadeId={local.id}
@@ -1134,7 +1167,11 @@ useEffect(() => {
                     )}
                   </div>
                   {local.descricao && (
-                    <p className="text-[#9a8e78] text-sm leading-relaxed font-light mt-3 max-h-48 overflow-y-auto pr-1">{local.descricao}</p>
+                    <SecaoPin titulo="Descrição">
+                      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#c2b59f]">
+                        {local.descricao}
+                      </p>
+                    </SecaoPin>
                   )}
 
                   {!!local.mudancas?.length && (
