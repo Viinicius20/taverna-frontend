@@ -171,19 +171,52 @@ export default function NesteLocal() {
       )}
 
       {atual && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ListaLocal titulo="Encontros preparados" vazia={!atual.encontros.length}>
-            {atual.encontros.map(encontro => (
-              <li key={encontro.id}>
+        <div className="space-y-3">
+          {atual.encontros.length > 0 && (
+            <section className="flex flex-wrap items-center gap-2 border-t border-[#c8a84b20] pt-3">
+              <h3 style={cinzel} className="mr-1 text-xs text-[#b5a78e]">
+                Encontros preparados
+              </h3>
+
+              {atual.encontros.map(encontro => (
                 <Link
+                  key={encontro.id}
                   to={`/mestre?aba=painel&encontro=${encodeURIComponent(encontro.id)}`}
-                  className={link}
+                  className="max-w-full break-words rounded-sm border border-[#c8a84b40]
+                            px-3 py-1.5 text-sm text-[#e1c77c] hover:bg-[#c8a84b15]"
                 >
                   {encontro.titulo}
                 </Link>
-              </li>
-            ))}
-          </ListaLocal>
+              ))}
+            </section>
+          )}
+
+          <details
+            key={localId}
+            className="group rounded-sm border border-[#c8a84b25] bg-[#0f0e0c]"
+          >
+            <summary
+              className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2
+                        px-3 py-2 text-sm text-[#e1c77c] hover:bg-[#c8a84b10]
+                        [&::-webkit-details-marker]:hidden"
+            >
+              <span>Ver detalhes do local</span>
+
+              <span className="ml-auto flex items-center gap-2">
+                {atual.favores?.some(favor => favor.faltam <= 0) && (
+                  <span className="text-xs text-[#e5a078]">
+                    {atual.favores.some(favor => favor.faltam < 0)
+                      ? 'Há favor vencido'
+                      : 'Há favor que vence hoje'}
+                  </span>
+                )}
+                <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+                  ›
+                </span>
+              </span>
+            </summary>
+
+            <div className="grid gap-4 border-t border-[#c8a84b20] p-3 sm:grid-cols-2">
 
           <ListaLocal titulo="NPCs do local" vazia={!npcs.length}>
             {npcs.map(npc => (
@@ -194,6 +227,23 @@ export default function NesteLocal() {
               </li>
             ))}
           </ListaLocal>
+
+          {atual.favores?.length > 0 && (
+            <ListaLocal titulo="Favores pendentes">
+              {atual.favores.map(favor => (
+                <li key={favor.id}>
+                  <Link to={`/relacoes#vinculo-${favor.id}`} className={link}>
+                    {favor.titulo}
+                  </Link>
+                  <p className="text-xs text-[#b5a78e]">
+                    {favor.data} · {favor.faltam < 0
+                      ? 'Vencido'
+                      : favor.faltam === 0 ? 'Vence hoje' : `Faltam ${favor.faltam} dia(s)`}
+                  </p>
+                </li>
+              ))}
+            </ListaLocal>
+          )}
 
           <ListaLocal titulo="Rumores anotados" vazia={!atual.rumores.length}>
             {atual.rumores.map(rumor => (
@@ -233,7 +283,9 @@ export default function NesteLocal() {
             ))}
           </ListaLocal>
         </div>
-      )}
-    </section>
+      </details>
+    </div>
+  )}
+  </section>
   );
 }
