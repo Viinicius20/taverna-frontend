@@ -143,14 +143,24 @@ export default function EncontroEditor({
           </label>
         </div>
 
-        {CAMPOS_TEXTO.map(([chave, rotulo, limite]) => (
-          <label key={chave} className="block text-sm">
-            {rotulo}
-            <textarea className={campo} rows={chave === 'descricao' ? 3 : 2}
-              maxLength={limite} value={rascunho[chave]}
-              onChange={e => atualizar(chave, e.target.value)} />
-          </label>
-        ))}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#c8a84b20] pt-3">
+          <h3 className="text-sm font-semibold text-[#e8e0d0]">Criaturas</h3>
+
+          <button
+            type="button"
+            className={botao}
+            disabled={rascunho.inimigos.length >= 20}
+            onClick={() => atualizar('inimigos', [...rascunho.inimigos, criatura()])}
+          >
+            + Criatura
+          </button>
+        </div>
+
+        {rascunho.inimigos.length === 0 && (
+          <p className="text-sm text-[#b5a78e]">
+            Adicione uma criatura se este encontro tiver combate.
+          </p>
+        )}
 
         {rascunho.inimigos.map(item => (
           <div key={item.chave} className="space-y-2 border-t border-[#c8a84b20] pt-3">
@@ -213,13 +223,41 @@ export default function EncontroEditor({
           </div>
         ))}
 
-        <button type="button" className={botao} disabled={rascunho.inimigos.length >= 20}
-          onClick={() => atualizar('inimigos', [...rascunho.inimigos, criatura()])}>
-          + Criatura
-        </button>
+        <details
+          open={CAMPOS_TEXTO.some(([chave]) => Boolean(inicial[chave]?.trim()))}
+          className="group rounded-sm border border-[#c8a84b25] bg-[#0f0e0c]"
+        >
+          <summary
+            className="flex cursor-pointer list-none items-center justify-between gap-2
+                      px-3 py-2.5 text-sm text-[#e1c77c] hover:bg-[#c8a84b10]
+                      [&::-webkit-details-marker]:hidden"
+          >
+            Detalhes da cena
+            <span aria-hidden="true" className="transition-transform group-open:rotate-90">›</span>
+          </summary>
+
+          <div className="grid gap-3 border-t border-[#c8a84b15] p-3 sm:grid-cols-2">
+            {CAMPOS_TEXTO.map(([chave, rotulo, limite]) => (
+              <label
+                key={chave}
+                className={`block text-sm text-[#c2b59f] ${chave === 'descricao' ? 'sm:col-span-2' : ''}`}
+              >
+                {rotulo}
+                <textarea
+                  className={`${campo} mt-1 block`}
+                  rows={chave === 'descricao' ? 3 : 2}
+                  maxLength={limite}
+                  value={rascunho[chave]}
+                  onChange={e => atualizar(chave, e.target.value)}
+                />
+              </label>
+            ))}
+          </div>
+        </details>
       </fieldset>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="rounded-sm border border-[#c8a84b] bg-[#c8a84b] px-3 py-2
+           text-xs font-bold text-[#161410] hover:bg-[#e0c060] disabled:opacity-40">
         <button type="submit" className={botao} disabled={!camposValidos || ocupado}>
           Salvar encontro
         </button>
