@@ -9,6 +9,7 @@ import { VINCULOS } from '../constants/vinculos';
 import LogoTaverna from '../components/LogoTaverna';
 import { useUser } from '../context/UserContext';
 import { focarRegistro, registrarUsoDoGancho } from '../utils/ganchosSessaoZero';
+import PrazoFavor from '../components/PrazoFavor';
 
 const CAMPANHA_ID = getCampanhaId();
 
@@ -240,6 +241,12 @@ async function criar() {
                     {a.secret && <span title="Secreto"> 🔒</span>}
                 </p>
                 {a.note && <p className="text-xs text-[#6a6050] italic mt-1">{a.note}</p>}
+                {isMestre && !como && a.kind === 'deve_favor' && (
+                  (a.source.startsWith('character:') && a.target.startsWith('npc:')) ||
+                  (a.source.startsWith('npc:') && a.target.startsWith('character:'))
+                ) && (
+                  <PrazoFavor campanha={CAMPANHA_ID} vinculo={a} onMudou={carregarGrafo} />
+                )}
                 </div>
                 <button onClick={() => apagar(a.id)} className="text-red-600 hover:text-red-600 text-lg" title="Apagar">×</button>
             </div>

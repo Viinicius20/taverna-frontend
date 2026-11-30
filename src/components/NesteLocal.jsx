@@ -42,11 +42,13 @@ export default function NesteLocal() {
     let ativo = true;
 
     async function carregar() {
-      const [atlas, encontros, mural, respostas] = await Promise.allSettled([
+      const [atlas, encontros, mural, respostas, favores] = await Promise.allSettled([
         api.get(`/atlas-mestre/${campanha}`),
         api.get('/encontros-preparados', { params: { local_id: localId } }),
         api.get('/rumores/mural'),
         api.get(`/sessao-zero/campanha/${campanha}/respostas`),
+        api.get(`/relacoes/${campanha}/favores-pendentes`),
+        
       ]);
 
       if (!ativo) return;
@@ -54,6 +56,7 @@ export default function NesteLocal() {
       const pins = atlas.status === 'fulfilled' ? atlas.value.data.data?.pins || [] : [];
       const local = pins.find(pin => String(pin.id) === String(localId));
       const npcs = local?.npcs || [];
+      const idsNpcs = new Set(npcs.map(npc => String(npc.id)));
       const npcsDoLocal = new Map(
         npcs.map(npc => [`/mestre?aba=npcs#npc-${npc.id}`, npc])
       );
@@ -88,6 +91,9 @@ export default function NesteLocal() {
           ? (mural.value.data.data || []).filter(r => String(r.local_id) === String(localId))
           : [],
         incompleto: [atlas, encontros, mural, respostas].some(r => r.status === 'rejected'),
+        favores: favores.status === 'fulfilled'
+        ? (favores.value.data.data || []).filter(favor => idsNpcs.has(String(favor.npc_id)))
+        : [],
       });
     }
 
@@ -145,6 +151,23 @@ export default function NesteLocal() {
       )}
       {atual && !local && !atual.incompleto && (
         <p className="text-sm text-[#9a8e78]">O local atual não foi encontrado no Atlas.</p>
+      )}
+
+      {atual.favores.length > 0 && (
+        <ListaLocal titulo="Favores pendentes">
+          {atual.favores.map(favor => (
+            <li key={favor.id}>
+              <Link to={`/relacoes#vinculo-${favor.id}`} className={link}>
+                {favor.titulo}
+              </Link>
+              <p className="text-xs text-[#9a8e78]">
+                {favor.data} · {favor.faltam < 0
+                  ? 'Vencido'
+                  : favor.faltam === 0 ? 'Vence hoje' : `Faltam ${favor.faltam} dia(s)`}
+              </p>
+            </li>
+          ))}
+        </ListaLocal>
       )}
 
       {atual && (

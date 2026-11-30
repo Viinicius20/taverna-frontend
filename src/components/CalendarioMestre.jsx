@@ -3,6 +3,7 @@ import { getCampanhaId } from '../utils/campanha';
 import { useState, useEffect } from 'react';
 import api from '../services/api';
 import { notificar } from '../utils/notificar';
+import { Link } from 'react-router-dom';
 
 const CAMPANHA_ID = getCampanhaId();
 const campo = 'bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm focus:outline-none focus:border-[#c8a84b50]';
@@ -17,8 +18,16 @@ export default function CalendarioMestre() {
   const [form, setForm] = useState({ ano: 1, mes: 1, dia: 1 });
   const [meses, setMeses] = useState([]);
   const reversivel = h => h.dias > 0;
+  const [favores, setFavores] = useState([]);
+  const [erroFavores, setErroFavores] = useState(false);
 
   async function carregar() {
+    api.get(`/relacoes/${CAMPANHA_ID}/favores-pendentes`)
+    .then(res => {
+      setFavores(res.data.data || []);
+      setErroFavores(false);
+    })
+    .catch(() => setErroFavores(true));
     try {
       const [a, b] = await Promise.all([
         api.get(`/calendario/${CAMPANHA_ID}`),
@@ -90,6 +99,34 @@ async function limparHistorico() {
   return (
     <div className="border border-[#c8a84b20] bg-[#161410] p-6 flex flex-col gap-4">
       <p style={cinzel} className="text-[#e8e0d0] text-2xl">{cal.texto}</p>
+
+      {erroFavores && (
+        <p role="status" className="text-sm text-[#c18078]">Não foi possível atualizar os prazos dos favores.</p>
+      )}
+
+      {favores.length > 0 && (
+        <section className="space-y-2 border-y border-[#c8a84b20] py-3">
+          <h3 style={cinzel} className="text-xs tracking-[2px] text-[#c8a84b]">
+            FAVORES PENDENTES
+          </h3>
+
+          {favores.map(favor => (
+            <div key={favor.id} className="text-sm">
+              <Link
+                to={`/relacoes#vinculo-${favor.id}`}
+                className="text-[#e8e0d0] hover:underline"
+              >
+                {favor.titulo}
+              </Link>
+              <p className={`text-xs ${favor.faltam <= 0 ? 'text-[#e5a078]' : 'text-[#9a8e78]'}`}>
+                {favor.data} · {favor.faltam < 0
+                  ? `Vencido há ${Math.abs(favor.faltam)} dia(s)`
+                  : favor.faltam === 0 ? 'Vence hoje' : `Faltam ${favor.faltam} dia(s)`}
+              </p>
+            </div>
+          ))}
+        </section>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {[1, 7, 30].map(n => (
