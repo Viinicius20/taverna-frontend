@@ -28,6 +28,7 @@ import AbasCartao from '../components/AbasCartao';
 import { focarRegistro, registrarUsoDoGancho } from '../utils/ganchosSessaoZero';
 import EncontroEditor from '../components/EncontroEditor';
 import MecanicaNpc from '../components/MecanicaNpc';
+import { normalizarRaridade, ROTULO_RARIDADE } from '../utils/raridade';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -2428,38 +2429,12 @@ useEffect(() => {
           alert('Erro ao revelar.');
         }
       }
-
-      return (
-        <>
-          {lista.length === 0 && (
-            <p className="text-[#8a7e68] text-sm text-center py-8">Nenhum item encontrado.</p>
-          )}
-
-          <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' }}>
-            {lista.map(item => {
-              const extras = [
-                item.type,
-                item.requires_attunement ? 'sintonização' : null,
-                item.is_homebrew ? 'homebrew' : null,
-                !item.identificado ? '? não identificado' : null,
-              ].filter(Boolean).join(' · ');
-              return (
-                <div key={item.id}
-                  style={{ outline: sel?.id === item.id ? '2px solid var(--tav-ouro)' : 'none', outlineOffset: 2 }}>
-                  <CardRaridade
-                    nome={item.name}
-                    raridade={item.rarity}
-                    imagem={item.art_url}
-                    subtitulo={extras}
-                    descricao={limparMarkdown(item.description || '')}
-                    onClick={() => setItemDetalhes(sel?.id === item.id ? null : item)} />
-                </div>
-              );
-            })}
-          </div>
-
-          {sel && (
-            <div className="mt-4 border border-[#c8a84b30] bg-[#161410] p-4 space-y-3" style={{ borderRadius: '2px' }}>
+      
+            const detalhesItem = sel && (
+            <div
+              id={`detalhes-item-${sel.id}`}
+              className="border-t border-[#c8a84b25] bg-[#161410] p-4 space-y-3"
+            >
               <div className="flex items-start justify-between gap-3">
                 <p style={cinzel} className="text-[#f0e8d8] text-base font-semibold">{sel.name}</p>
                 <button onClick={() => setItemDetalhes(null)} aria-label="Fechar detalhes"
@@ -2470,6 +2445,16 @@ useEffect(() => {
                 <p style={cinzel} className="text-[#b07050] text-xs tracking-[2px]">
                   ? NÃO IDENTIFICADO PELO JOGADOR
                 </p>
+              )}
+
+              {sel.art_url && (
+                <img
+                  src={sel.art_url}
+                  alt={sel.name}
+                  loading="lazy"
+                  className="max-h-64 w-full max-w-sm rounded-sm border border-[#c8a84b20]
+                            bg-[#0f0e0c] object-contain"
+                />
               )}
 
               {sel.description && (
@@ -2527,8 +2512,58 @@ useEffect(() => {
                   🗑 DELETAR ITEM
                 </button>
               </div>
-            </div>
+          </div>
+);
+
+      return (
+        <>
+          {lista.length === 0 && (
+            <p className="text-[#8a7e68] text-sm text-center py-8">Nenhum item encontrado.</p>
           )}
+
+          <div className="space-y-1.5">
+            {lista.map(item => {
+              const aberto = sel?.id === item.id;
+              const raridade = normalizarRaridade(item.rarity);
+              const cor = `var(--raridade-${raridade})`;
+
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-sm border bg-[#161410] ${
+                    aberto ? 'border-[#c8a84b60]' : 'border-[#c8a84b20]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={aberto}
+                    aria-controls={aberto ? `detalhes-item-${item.id}` : undefined}
+                    onClick={() => setItemDetalhes(aberto ? null : item)}
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left
+                              hover:bg-[#c8a84b10] focus-visible:outline
+                              focus-visible:outline-2 focus-visible:outline-[#c8a84b]"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-sm text-[#e8e0d0]">
+                        {item.name}
+                      </span>
+                      {item.type && <span className="text-xs text-[#b5a78e]">{item.type}</span>}
+                    </span>
+
+                    <span className="shrink-0 text-xs" style={{ color: cor }}>
+                      {ROTULO_RARIDADE[raridade]}
+                    </span>
+
+                    <span aria-hidden="true" className="shrink-0 text-[#c8a84b]">
+                      {aberto ? '−' : '+'}
+                    </span>
+                  </button>
+
+                  {aberto && detalhesItem}
+                </div>
+              );
+            })}
+          </div>
         </>
       );
     })()
