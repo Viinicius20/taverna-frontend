@@ -1076,12 +1076,8 @@ async function confirmarLevelUp() {
       (ficha.classes ?? []).map(({ name, level }) => [name, Number(level)])
     );
 
-    const niveisAsiPorClasse = {
-      guerreiro: [4, 6, 8, 12, 14, 16, 19],
-      fighter: [4, 6, 8, 12, 14, 16, 19],
-      ladino: [4, 8, 10, 12, 16, 19],
-      rogue: [4, 8, 10, 12, 16, 19],
-    };
+  const niveisAsi =
+    ASI_LEVELS_POR_CLASSE[name.trim().toLowerCase()] ?? ASI_LEVELS;
 
     const pendenciasAsi = (novaFicha.classes ?? []).flatMap(({ name, level }) => {
       const anterior = niveisAnteriores.get(name) ?? 0;
