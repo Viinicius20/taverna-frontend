@@ -361,6 +361,12 @@ export default function Ficha() {
   const [uploadandoAvatar, setUploadandoAvatar] = useState(false);
 
   const ASI_LEVELS = [4, 8, 12, 16, 19];
+  const ASI_LEVELS_POR_CLASSE = {
+    guerreiro: [4, 6, 8, 12, 14, 16, 19],
+    fighter: [4, 6, 8, 12, 14, 16, 19],
+    ladino: [4, 8, 10, 12, 16, 19],
+    rogue: [4, 8, 10, 12, 16, 19],
+  };
 
   const [filaPendencias, setFilaPendencias] = useState([]);
   const [modalAsi, setModalAsi] = useState(false);
@@ -1066,6 +1072,32 @@ async function confirmarLevelUp() {
       notas_privadas: notas,
     };
 
+    const niveisAnteriores = new Map(
+      (ficha.classes ?? []).map(({ name, level }) => [name, Number(level)])
+    );
+
+    const niveisAsiPorClasse = {
+      guerreiro: [4, 6, 8, 12, 14, 16, 19],
+      fighter: [4, 6, 8, 12, 14, 16, 19],
+      ladino: [4, 8, 10, 12, 16, 19],
+      rogue: [4, 8, 10, 12, 16, 19],
+    };
+
+    const pendenciasAsi = (novaFicha.classes ?? []).flatMap(({ name, level }) => {
+      const anterior = niveisAnteriores.get(name) ?? 0;
+      const atual = Number(level);
+      const niveisAsi = niveisAsiPorClasse[name.trim().toLowerCase()] ?? [4, 8, 12, 16, 19];
+      const resolvidos = novaFicha.asi_historico?.[name] ?? [];
+
+      return niveisAsi
+        .filter(nivel => anterior < nivel && nivel <= atual && !resolvidos.includes(nivel))
+        .map(nivel => ({
+          tipo: 'asi',
+          classNameAlvo: name,
+          nivelAlvo: nivel,
+        }));
+    });
+
     await api.put(`/characters/${id}`, {
       data: novaFicha,
       name: novaFicha.name,
@@ -1076,6 +1108,9 @@ async function confirmarLevelUp() {
     setModalRevisao(false);
     setFichaPreview(null);
     setLevelUpDiff([]);
+    if (pendenciasAsi.length > 0) {
+      abrirProximaPendencia(pendenciasAsi);
+    }
     setSucesso(`${novaFicha.name} subiu para nível ${novaFicha.level}!`);
     setTimeout(() => setSucesso(''), 4000);
   } catch (e) {
