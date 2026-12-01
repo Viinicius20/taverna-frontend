@@ -20,6 +20,7 @@ import OuvirBoatos from '../components/OuvirBoatos';
 import EstadoVazio from '../components/EstadoVazio';
 import { PedidosRolagemFicha } from '../components/PedidosRolagem';
 import { useUser } from '../context/UserContext';
+import PlanejarNiveis from '../components/PlanejarNiveis';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -300,9 +301,8 @@ export default function Ficha() {
   const [modalLevelUp, setModalLevelUp] = useState(false);
   const [nivelAlvo, setNivelAlvo] = useState(2);
   const [upando, setUpando] = useState(false);
-
   const [showClassLevelUpModal, setShowClassLevelUpModal] = useState(false);
-
+  const [planejandoNiveis, setPlanejandoNiveis] = useState(false);
   const [modal, setModal] = useState(null);
   const [descricaoSkill, setDescricaoSkill] = useState(null);
   const [carregandoSkill, setCarregandoSkill] = useState(false);
@@ -322,7 +322,7 @@ export default function Ficha() {
   const [itemInventarioDetalhes, setItemInventarioDetalhes] = useState(null);
 
   const [mensagensSecretas, setMensagensSecretas] = useState([]);
-
+  const [erroRevisao, setErroRevisao] = useState('');
   const [fichaPreview, setFichaPreview] = useState(null);
   const [levelUpDiff, setLevelUpDiff] = useState([]);
   const [modalRevisao, setModalRevisao] = useState(false);
@@ -530,15 +530,17 @@ usePolling(async () => {
     for (const classeObj of classes) {
       const className = classeObj.name;
       const classLevel = classeObj.level;
+      let niveisDaClasse = ASI_LEVELS;
       if (!className || !classLevel) continue;
 
       try {
-  const { data: arquInfo } = await api.get(`/arquetipos/${encodeURIComponent(className)}`);
-  const jaTemArquetipo = arquetiposExistentes[className] ??
-    (!multiclasse ? (
-      (temArquetipoValido(fichaData?.arquetipo) && fichaData.arquetipo) ||
-      (temArquetipoValido(fichaData?.subclass) && fichaData.subclass)
-    ) : undefined);
+        const { data: arquInfo } = await api.get(`/arquetipos/${encodeURIComponent(className)}`);
+        niveisDaClasse = arquInfo.niveis_asi || ASI_LEVELS;
+        const jaTemArquetipo = arquetiposExistentes[className] ??
+        (!multiclasse ? (
+          (temArquetipoValido(fichaData?.arquetipo) && fichaData.arquetipo) ||
+          (temArquetipoValido(fichaData?.subclass) && fichaData.subclass)
+        ) : undefined);
 
   if (classLevel >= arquInfo.nivel && !jaTemArquetipo && arquInfo.arquetipos?.length) {
     pendencias.push({
@@ -548,9 +550,10 @@ usePolling(async () => {
     });
   }
 } catch {}
-
       const niveisResolvidos = asiHistorico[className] || [];
-      const asiPendente = ASI_LEVELS.find(lvl => lvl <= classLevel && !niveisResolvidos.includes(lvl));
+      const asiPendente = niveisDaClasse.find(
+        lvl => lvl <= classLevel && !niveisResolvidos.includes(lvl)
+      );
       if (asiPendente) {
         pendencias.push({
           tipo: "asi",
@@ -930,13 +933,13 @@ async function marcarDowntimeVisto(reqId) {
 
 console.log("7 - vai chamar fazerLevelUpComClasse");
 await fazerLevelUpComClasse(proximoNivel, null);
-
 }
 
   async function fazerLevelUpComClasse(novoNivel, classNameAlvo) {
   console.log("fazerLevelUpComClasse CHAMADA:", novoNivel, classNameAlvo);
   setUpando(true);
   setErro('');
+  setErroRevisao('');
   try {
     const payload = {
       character_id: id,
@@ -1027,6 +1030,42 @@ await fazerLevelUpComClasse(proximoNivel, null);
   return mudancas;
 }
 
+async function confirmarLevelUp() {
+  if (!fichaPreview || salvando) return;
+
+  setSalvando(true);
+  setErroRevisao('');
+
+  try {
+    const novaFicha = {
+      ...fichaPreview,
+      ataques,
+      notas_privadas: notas,
+    };
+
+    await api.put(`/characters/${id}`, {
+      data: novaFicha,
+      name: novaFicha.name,
+      system: personagem.system,
+    });
+
+    setFicha(novaFicha);
+    setModalRevisao(false);
+    setFichaPreview(null);
+    setLevelUpDiff([]);
+    setSucesso(`${novaFicha.name} subiu para nível ${novaFicha.level}!`);
+    setTimeout(() => setSucesso(''), 4000);
+  } catch (e) {
+    setErroRevisao(
+      e.response?.status === 409
+        ? 'A ficha recebeu moedas ou itens depois que a prévia foi montada. Reabra a ficha atualizada antes de gerar outra prévia.'
+        : 'Não foi possível salvar o level-up. A prévia continua aberta.'
+    );
+  } finally {
+    setSalvando(false);
+  }
+}
+
   async function confirmarLevelUpComClasse(classeName) {
   if (!classeName) {
     alert("Escolha uma classe");
@@ -1052,7 +1091,6 @@ await fazerLevelUpComClasse(proximoNivel, null);
   } catch (e) {
     console.warn("Arquétipos não encontrados para:", classeName);
   }
-
   await fazerLevelUpComClasse(proximoNivelTotal, classeName);
 }
 
@@ -1404,6 +1442,15 @@ async function abrirCofre(h) {
               style={{ ...cinzel, borderRadius: '2px' }}>
               ↑ Subir de Nível
             </button>
+            <button
+              type="button"
+              onClick={() => setPlanejandoNiveis(true)}
+              className="rounded-sm border border-[#c8a84b40] px-4 py-2 text-xs
+                        text-[#c8a84b] hover:bg-[#c8a84b10]"
+              style={cinzel}
+            >
+              Planejar níveis
+            </button>
             <button onClick={salvarFicha} disabled={salvando}
               className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-50"
               style={{ ...cinzel, borderRadius: '2px' }}>
@@ -1528,96 +1575,96 @@ async function abrirCofre(h) {
             </div>
           )}
             {(() => {
-  const xpAtual = ficha.xp || 0;
-  const tabela = [0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
-  const nivelAtual = ficha.level || 1;
-  const xpAtualNivel = tabela[nivelAtual - 1] || 0;
-  const xpProxNivel = tabela[nivelAtual] || tabela[tabela.length - 1];
-  const pct = Math.min(100, ((xpAtual - xpAtualNivel) / (xpProxNivel - xpAtualNivel)) * 100);
-  return false && nivelAtual < 20 ? (
-    <div className="col-span-2 mt-1">
-      <div className="h-0.5 bg-[#c8a84b15] w-full">
-        <div className="h-full bg-[#c8a84b40] transition-all" style={{ width: `${pct}%` }} />
-      </div>
-      <p style={cinzel} className="text-[#8a7e68] text-xs mt-1">{xpAtual} / {xpProxNivel} XP</p>
-    </div>
-  ) : null;
-})()}
+              const xpAtual = ficha.xp || 0;
+              const tabela = [0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+              const nivelAtual = ficha.level || 1;
+              const xpAtualNivel = tabela[nivelAtual - 1] || 0;
+              const xpProxNivel = tabela[nivelAtual] || tabela[tabela.length - 1];
+              const pct = Math.min(100, ((xpAtual - xpAtualNivel) / (xpProxNivel - xpAtualNivel)) * 100);
+              return false && nivelAtual < 20 ? (
+                <div className="col-span-2 mt-1">
+                  <div className="h-0.5 bg-[#c8a84b15] w-full">
+                    <div className="h-full bg-[#c8a84b40] transition-all" style={{ width: `${pct}%` }} />
+                  </div>
+                  <p style={cinzel} className="text-[#8a7e68] text-xs mt-1">{xpAtual} / {xpProxNivel} XP</p>
+                </div>
+              ) : null;
+            })()}
           </div>
         </div>
 
         {/* CLASSES */}
-<div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-  <div className="px-6 py-4 border-b border-[#c8a84b15]">
-    <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">
-      CLASSES ({(ficha.classes || []).reduce((s, c) => s + (c.level || 1), 0)} total)
-    </p>
-  </div>
-  <div className="p-6 flex flex-col gap-3">
-    {(ficha.classes || []).map((cls, idx) => (
-      <div key={idx} className="flex gap-2 items-center bg-[#0f0e0c] p-3 border border-[#c8a84b20]">
-        <input
-          value={cls.name}
-          onChange={e => {
-            const novas = [...ficha.classes];
-            novas[idx] = { ...novas[idx], name: e.target.value };
-            setFicha(prev => ({ ...prev, classes: novas }));
-          }}
-          className="flex-1 bg-[#161410] border border-[#c8a84b20] text-[#e8e0d0] px-2 py-1 text-sm focus:outline-none focus:border-[#c8a84b50]"
-          style={{ borderRadius: '2px' }}
-        />
-        <label className="text-[#9a8e78] text-xs">Lvl:</label>
-        <input
-          type="number" min={1} max={20}
-          value={cls.level || 1}
-          onChange={e => {
-            const novas = [...ficha.classes];
-            novas[idx] = { ...novas[idx], level: Number(e.target.value) };
-            setFicha(prev => ({ ...prev, classes: novas }));
-          }}
-          className="w-16 bg-[#161410] border border-[#c8a84b20] text-[#e8e0d0] px-2 py-1 text-center text-sm focus:outline-none focus:border-[#c8a84b50]"
-          style={{ borderRadius: '2px' }}
-        />
-      </div>
-    ))}
-  </div>
-</div>
+        <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+          <div className="px-6 py-4 border-b border-[#c8a84b15]">
+            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">
+              CLASSES ({(ficha.classes || []).reduce((s, c) => s + (c.level || 1), 0)} total)
+            </p>
+          </div>
+          <div className="p-6 flex flex-col gap-3">
+            {(ficha.classes || []).map((cls, idx) => (
+              <div key={idx} className="flex gap-2 items-center bg-[#0f0e0c] p-3 border border-[#c8a84b20]">
+                <input
+                  value={cls.name}
+                  onChange={e => {
+                    const novas = [...ficha.classes];
+                    novas[idx] = { ...novas[idx], name: e.target.value };
+                    setFicha(prev => ({ ...prev, classes: novas }));
+                  }}
+                  className="flex-1 bg-[#161410] border border-[#c8a84b20] text-[#e8e0d0] px-2 py-1 text-sm focus:outline-none focus:border-[#c8a84b50]"
+                  style={{ borderRadius: '2px' }}
+                />
+                <label className="text-[#9a8e78] text-xs">Lvl:</label>
+                <input
+                  type="number" min={1} max={20}
+                  value={cls.level || 1}
+                  onChange={e => {
+                    const novas = [...ficha.classes];
+                    novas[idx] = { ...novas[idx], level: Number(e.target.value) };
+                    setFicha(prev => ({ ...prev, classes: novas }));
+                  }}
+                  className="w-16 bg-[#161410] border border-[#c8a84b20] text-[#e8e0d0] px-2 py-1 text-center text-sm focus:outline-none focus:border-[#c8a84b50]"
+                  style={{ borderRadius: '2px' }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* STATS DE COMBATE */}
-<div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-  <div className="px-6 py-4 border-b border-[#c8a84b15]">
-    <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">STATS DE COMBATE</p>
-  </div>
-  <div className="p-6">
-    {/* HP */}
-    <div className="flex items-center gap-4 mb-6 border border-[#c8a84b15] bg-[#0f0e0c] p-4 rounded">
-      <div className="flex-1">
-        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">HP ATUAL</label>
-        <input type="number" value={combat.hp ?? 0} onChange={e => editarCombat('hp', e.target.value)}
-          className="bg-transparent border-b border-[#c8a84b30] text-[#f0e8d8] text-3xl font-light w-full focus:outline-none focus:border-[#c8a84b60] text-center pb-1"
-          style={cinzel} />
-      </div>
-      <span className="text-[#8a7e68] text-2xl">/</span>
-      <div className="flex-1">
-        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">HP MÁXIMO</label>
-        <input type="number" value={combat.hp_max ?? 0} onChange={e => editarCombat('hp_max', e.target.value)}
-          className="bg-transparent border-b border-[#c8a84b30] text-[#f0e8d8] text-3xl font-light w-full focus:outline-none focus:border-[#c8a84b60] text-center pb-1"
-          style={cinzel} />
-      </div>
-    </div>
+        <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+          <div className="px-6 py-4 border-b border-[#c8a84b15]">
+            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">STATS DE COMBATE</p>
+          </div>
+          <div className="p-6">
+            {/* HP */}
+            <div className="flex items-center gap-4 mb-6 border border-[#c8a84b15] bg-[#0f0e0c] p-4 rounded">
+              <div className="flex-1">
+                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">HP ATUAL</label>
+                <input type="number" value={combat.hp ?? 0} onChange={e => editarCombat('hp', e.target.value)}
+                  className="bg-transparent border-b border-[#c8a84b30] text-[#f0e8d8] text-3xl font-light w-full focus:outline-none focus:border-[#c8a84b60] text-center pb-1"
+                  style={cinzel} />
+              </div>
+              <span className="text-[#8a7e68] text-2xl">/</span>
+              <div className="flex-1">
+                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">HP MÁXIMO</label>
+                <input type="number" value={combat.hp_max ?? 0} onChange={e => editarCombat('hp_max', e.target.value)}
+                  className="bg-transparent border-b border-[#c8a84b30] text-[#f0e8d8] text-3xl font-light w-full focus:outline-none focus:border-[#c8a84b60] text-center pb-1"
+                  style={cinzel} />
+              </div>
+            </div>
 
 
     {/* ATAQUES */}
-<div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-  <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
-    <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">ATAQUES</p>
-    <button onClick={() => setAdicionandoAtaque(true)}
-      className="text-[#8a7e68] text-xs tracking-widest hover:text-[#c8a84b] transition-colors"
-      style={cinzel}>
-      + Adicionar
-    </button>
-  </div>
-  <div className="p-6 flex flex-col gap-3">
+    <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+      <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
+        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">ATAQUES</p>
+        <button onClick={() => setAdicionandoAtaque(true)}
+          className="text-[#8a7e68] text-xs tracking-widest hover:text-[#c8a84b] transition-colors"
+          style={cinzel}>
+          + Adicionar
+        </button>
+      </div>
+      <div className="p-6 flex flex-col gap-3">
 
     {/* Lista de ataques */}
     {ataques.length === 0 && !adicionandoAtaque && (
@@ -1749,7 +1796,6 @@ async function abrirCofre(h) {
     </div>
   </div>
 </div>
-
 </>
 )}
 
@@ -1885,207 +1931,207 @@ async function abrirCofre(h) {
                 </div>
               )}
               {spellDetalhes && (
-  <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50"
-    onClick={() => setSpellDetalhes(null)}>
-    <div className="bg-[#161410] border border-[#c8a84b30] max-w-md w-full mx-4 p-6"
-      style={{ borderRadius: '2px' }}
-      onClick={e => e.stopPropagation()}>
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <p style={cinzel} className="text-[#c8a84b] text-lg font-bold">{spellDetalhes.name}</p>
-          <p className="text-[#8a7e68] text-xs mt-1" style={cinzel}>
-            Nível {spellDetalhes.level} · {spellDetalhes.school || ''}
-          </p>
-        </div>
-        <button onClick={() => setSpellDetalhes(null)}
-          className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">✕</button>
-      </div>
-      {spellDetalhes.description && (
-        <div className="mb-3">
-          <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">DESCRIÇÃO</p>
-          <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.description}</p>
-        </div>
-      )}
-      {spellDetalhes.mechanics && (
-        <div className="mb-3">
-          <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">MECÂNICA</p>
-          <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.mechanics}</p>
-        </div>
-      )}
-      <div className="grid grid-cols-3 gap-2 mt-4 text-xs text-center">
-        {spellDetalhes.range && (
-          <div className="border border-[#c8a84b15] p-2">
-            <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">ALCANCE</p>
-            <p className="text-[#e8e0d0]">{spellDetalhes.range}</p>
-          </div>
-        )}
-        {spellDetalhes.duration && (
-          <div className="border border-[#c8a84b15] p-2">
-            <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">DURAÇÃO</p>
-            <p className="text-[#e8e0d0]">{spellDetalhes.duration}</p>
-          </div>
-        )}
-        {spellDetalhes.components && (
-          <div className="border border-[#c8a84b15] p-2">
-            <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">COMPONENTES</p>
-            <p className="text-[#e8e0d0]">{spellDetalhes.components}</p>
-          </div>
-        )}
-      </div>
-    </div>
-  </div>
-)}
+                <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50"
+                  onClick={() => setSpellDetalhes(null)}>
+                  <div className="bg-[#161410] border border-[#c8a84b30] max-w-md w-full mx-4 p-6"
+                    style={{ borderRadius: '2px' }}
+                    onClick={e => e.stopPropagation()}>
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <p style={cinzel} className="text-[#c8a84b] text-lg font-bold">{spellDetalhes.name}</p>
+                        <p className="text-[#8a7e68] text-xs mt-1" style={cinzel}>
+                          Nível {spellDetalhes.level} · {spellDetalhes.school || ''}
+                        </p>
+                      </div>
+                      <button onClick={() => setSpellDetalhes(null)}
+                        className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">✕</button>
+                    </div>
+                    {spellDetalhes.description && (
+                      <div className="mb-3">
+                        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">DESCRIÇÃO</p>
+                        <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.description}</p>
+                      </div>
+                    )}
+                    {spellDetalhes.mechanics && (
+                      <div className="mb-3">
+                        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">MECÂNICA</p>
+                        <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.mechanics}</p>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-3 gap-2 mt-4 text-xs text-center">
+                      {spellDetalhes.range && (
+                        <div className="border border-[#c8a84b15] p-2">
+                          <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">ALCANCE</p>
+                          <p className="text-[#e8e0d0]">{spellDetalhes.range}</p>
+                        </div>
+                      )}
+                      {spellDetalhes.duration && (
+                        <div className="border border-[#c8a84b15] p-2">
+                          <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">DURAÇÃO</p>
+                          <p className="text-[#e8e0d0]">{spellDetalhes.duration}</p>
+                        </div>
+                      )}
+                      {spellDetalhes.components && (
+                        <div className="border border-[#c8a84b15] p-2">
+                          <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">COMPONENTES</p>
+                          <p className="text-[#e8e0d0]">{spellDetalhes.components}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
 
         {/* MODAL ADICIONAR FEITIÇO */}
         {modalAddSpell && (
-  <div className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 px-4"
-    onClick={() => setModalAddSpell(false)}>
-    <div className="modal-anim bg-[#161410] border border-[#c8a84b30] max-w-md w-full"
-      style={{ borderRadius: '2px' }}
-      onClick={e => e.stopPropagation()}>
-      
-      <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
-        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">ADICIONAR FEITIÇO</p>
-        <button onClick={() => setModalAddSpell(false)}
-          className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">×</button>
-      </div>
-      
-      <div className="px-6 py-6 flex flex-col gap-4">
-        
-        <div className="flex gap-2">
-          <button 
-            onClick={() => setTab('procurar')}
-            className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${
-              tab === 'procurar' 
-                ? 'bg-[#c8a84b] text-[#0f0e0c]' 
-                : 'border border-[#c8a84b30] text-[#c8a84b]'
-            }`}
-            style={{ ...cinzel, borderRadius: '2px' }}>
-            PROCURAR
-          </button>
-          <button onClick={() => setTab('manual')}
-            className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${tab === 'manual' ? 'bg-[#c8a84b] text-[#0f0e0c]' : 'border border-[#c8a84b30] text-[#c8a84b]'}`}
-            style={{ ...cinzel, borderRadius: '2px' }}>
-            MANUAL
-          </button>
-          <button 
-            onClick={() => setTab('criar')}
-            className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${
-              tab === 'criar' 
-                ? 'bg-[#c8a84b] text-[#0f0e0c]' 
-                : 'border border-[#c8a84b30] text-[#c8a84b]'
-            }`}
-            style={{ ...cinzel, borderRadius: '2px' }}>
-            CRIAR COM IA
-          </button>
-        </div>
-
-        {tab === 'procurar' && (
-          <div className="space-y-2 max-h-64 overflow-y-auto">
-            {loadingSpells ? (
-              <div className="flex items-center gap-3 justify-center py-4">
-                <div className="w-5 h-5 border border-[#c8a84b40] border-t-[#c8a84b] rounded-full animate-spin" />
-                <p style={cinzel} className="text-[#8a7e68] text-xs">CARREGANDO...</p>
+          <div className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 px-4"
+            onClick={() => setModalAddSpell(false)}>
+            <div className="modal-anim bg-[#161410] border border-[#c8a84b30] max-w-md w-full"
+              style={{ borderRadius: '2px' }}
+              onClick={e => e.stopPropagation()}>
+              
+              <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
+                <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">ADICIONAR FEITIÇO</p>
+                <button onClick={() => setModalAddSpell(false)}
+                  className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">×</button>
               </div>
-            ) : (
-              availableSpells.map((spell, i) => (
-                <button key={i} onClick={() => adicionarFeiticoDoDropdown(spell)}
-                  className="w-full text-left border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-2 text-xs hover:bg-[#c8a84b18] transition-colors"
-                  style={{ borderRadius: '2px', letterSpacing: '0.5px' }}>
-                  <span className="font-bold">{spell.name}</span> <span className="text-[#8a7e68]">(Nível {spell.level})</span>
-                </button>
-              ))
-            )}
+              
+              <div className="px-6 py-6 flex flex-col gap-4">
+                
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => setTab('procurar')}
+                    className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${
+                      tab === 'procurar' 
+                        ? 'bg-[#c8a84b] text-[#0f0e0c]' 
+                        : 'border border-[#c8a84b30] text-[#c8a84b]'
+                    }`}
+                    style={{ ...cinzel, borderRadius: '2px' }}>
+                    PROCURAR
+                  </button>
+                  <button onClick={() => setTab('manual')}
+                    className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${tab === 'manual' ? 'bg-[#c8a84b] text-[#0f0e0c]' : 'border border-[#c8a84b30] text-[#c8a84b]'}`}
+                    style={{ ...cinzel, borderRadius: '2px' }}>
+                    MANUAL
+                  </button>
+                  <button 
+                    onClick={() => setTab('criar')}
+                    className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${
+                      tab === 'criar' 
+                        ? 'bg-[#c8a84b] text-[#0f0e0c]' 
+                        : 'border border-[#c8a84b30] text-[#c8a84b]'
+                    }`}
+                    style={{ ...cinzel, borderRadius: '2px' }}>
+                    CRIAR COM IA
+                  </button>
+                </div>
+
+                {tab === 'procurar' && (
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {loadingSpells ? (
+                      <div className="flex items-center gap-3 justify-center py-4">
+                        <div className="w-5 h-5 border border-[#c8a84b40] border-t-[#c8a84b] rounded-full animate-spin" />
+                        <p style={cinzel} className="text-[#8a7e68] text-xs">CARREGANDO...</p>
+                      </div>
+                    ) : (
+                      availableSpells.map((spell, i) => (
+                        <button key={i} onClick={() => adicionarFeiticoDoDropdown(spell)}
+                          className="w-full text-left border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-2 text-xs hover:bg-[#c8a84b18] transition-colors"
+                          style={{ borderRadius: '2px', letterSpacing: '0.5px' }}>
+                          <span className="font-bold">{spell.name}</span> <span className="text-[#8a7e68]">(Nível {spell.level})</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {tab === 'manual' && (
+          <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+            <div>
+              <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NOME</label>
+              <input value={manualSpell.name}
+                onChange={e => setManualSpell(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="ex: Beijo do Desespero" aria-label="ex: Beijo do Desespero"
+                className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                style={{ borderRadius: '2px' }} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NÍVEL</label>
+                <input type="number" min={0} max={9} value={manualSpell.level}
+                  onChange={e => setManualSpell(prev => ({ ...prev, level: Number(e.target.value) }))}
+                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                  style={{ borderRadius: '2px' }} />
+              </div>
+              <div>
+                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ESCOLA</label>
+                <input value={manualSpell.school}
+                  onChange={e => setManualSpell(prev => ({ ...prev, school: e.target.value }))}
+                  placeholder="ex: Enchantment" aria-label="ex: Enchantment"
+                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                  style={{ borderRadius: '2px' }} />
+              </div>
+            </div>
+
+            <div>
+              <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DESCRIÇÃO</label>
+              <textarea value={manualSpell.description}
+                onChange={e => setManualSpell(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="ex: Usa carisma para enfeitiçar o alvo..." aria-label="ex: Usa carisma para enfeitiçar o alvo..."
+                rows={2}
+                className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
+                style={{ borderRadius: '2px' }} />
+            </div>
+
+            <div>
+              <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">MECÂNICA</label>
+              <textarea value={manualSpell.mechanics}
+                onChange={e => setManualSpell(prev => ({ ...prev, mechanics: e.target.value }))}
+                placeholder="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..." aria-label="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..."
+                rows={2}
+                className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
+                style={{ borderRadius: '2px' }} />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ALCANCE</label>
+                <input value={manualSpell.range}
+                  onChange={e => setManualSpell(prev => ({ ...prev, range: e.target.value }))}
+                  placeholder="60 feet" aria-label="60 feet"
+                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                  style={{ borderRadius: '2px' }} />
+              </div>
+              <div>
+                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DURAÇÃO</label>
+                <input value={manualSpell.duration}
+                  onChange={e => setManualSpell(prev => ({ ...prev, duration: e.target.value }))}
+                  placeholder="1 minute" aria-label="1 minute"
+                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                  style={{ borderRadius: '2px' }} />
+              </div>
+              <div>
+                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">COMPONENTES</label>
+                <input value={manualSpell.components}
+                  onChange={e => setManualSpell(prev => ({ ...prev, components: e.target.value }))}
+                  placeholder="V, S" aria-label="V, S"
+                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                  style={{ borderRadius: '2px' }} />
+              </div>
+            </div>
+
+            <button onClick={criarMagiaManual}
+              disabled={criandoManual || !manualSpell.name.trim()}
+              className="w-full bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
+              style={{ ...cinzel, borderRadius: '2px' }}>
+              {criandoManual ? 'Salvando...' : 'ADICIONAR MAGIA →'}
+            </button>
           </div>
         )}
-
-        {tab === 'manual' && (
-  <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
-    <div>
-      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NOME</label>
-      <input value={manualSpell.name}
-        onChange={e => setManualSpell(prev => ({ ...prev, name: e.target.value }))}
-        placeholder="ex: Beijo do Desespero" aria-label="ex: Beijo do Desespero"
-        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-        style={{ borderRadius: '2px' }} />
-    </div>
-
-    <div className="grid grid-cols-2 gap-2">
-      <div>
-        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NÍVEL</label>
-        <input type="number" min={0} max={9} value={manualSpell.level}
-          onChange={e => setManualSpell(prev => ({ ...prev, level: Number(e.target.value) }))}
-          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-          style={{ borderRadius: '2px' }} />
-      </div>
-      <div>
-        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ESCOLA</label>
-        <input value={manualSpell.school}
-          onChange={e => setManualSpell(prev => ({ ...prev, school: e.target.value }))}
-          placeholder="ex: Enchantment" aria-label="ex: Enchantment"
-          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-          style={{ borderRadius: '2px' }} />
-      </div>
-    </div>
-
-    <div>
-      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DESCRIÇÃO</label>
-      <textarea value={manualSpell.description}
-        onChange={e => setManualSpell(prev => ({ ...prev, description: e.target.value }))}
-        placeholder="ex: Usa carisma para enfeitiçar o alvo..." aria-label="ex: Usa carisma para enfeitiçar o alvo..."
-        rows={2}
-        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
-        style={{ borderRadius: '2px' }} />
-    </div>
-
-    <div>
-      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">MECÂNICA</label>
-      <textarea value={manualSpell.mechanics}
-        onChange={e => setManualSpell(prev => ({ ...prev, mechanics: e.target.value }))}
-        placeholder="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..." aria-label="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..."
-        rows={2}
-        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
-        style={{ borderRadius: '2px' }} />
-    </div>
-
-    <div className="grid grid-cols-3 gap-2">
-      <div>
-        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ALCANCE</label>
-        <input value={manualSpell.range}
-          onChange={e => setManualSpell(prev => ({ ...prev, range: e.target.value }))}
-          placeholder="60 feet" aria-label="60 feet"
-          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-          style={{ borderRadius: '2px' }} />
-      </div>
-      <div>
-        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DURAÇÃO</label>
-        <input value={manualSpell.duration}
-          onChange={e => setManualSpell(prev => ({ ...prev, duration: e.target.value }))}
-          placeholder="1 minute" aria-label="1 minute"
-          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-          style={{ borderRadius: '2px' }} />
-      </div>
-      <div>
-        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">COMPONENTES</label>
-        <input value={manualSpell.components}
-          onChange={e => setManualSpell(prev => ({ ...prev, components: e.target.value }))}
-          placeholder="V, S" aria-label="V, S"
-          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-          style={{ borderRadius: '2px' }} />
-      </div>
-    </div>
-
-    <button onClick={criarMagiaManual}
-      disabled={criandoManual || !manualSpell.name.trim()}
-      className="w-full bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
-      style={{ ...cinzel, borderRadius: '2px' }}>
-      {criandoManual ? 'Salvando...' : 'ADICIONAR MAGIA →'}
-    </button>
-  </div>
-)}
 
         {tab === 'criar' && (
           <div className="space-y-3">
@@ -2157,124 +2203,124 @@ async function abrirCofre(h) {
         )}
 
         {/* PERÍCIAS */}
-{(abaAtiva === 'atributos' || exportandoPDF) && ficha.attributes && (
-  <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-    <div className="px-6 py-4 border-b border-[#c8a84b15]">
-      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">PERÍCIAS</p>
-    </div>
-    <div className="p-6 grid grid-cols-2 gap-2">
-      {Object.entries(calcularPericias()).map(([skill, val]) => {
-        const temProficiencia = ficha.skills && ficha.skills[skill] !== undefined && ficha.skills[skill] !== Math.floor(((ficha.attributes[PERICIAS_ATTRS[skill]] || 10) - 10) / 2);
-        return (
-          <div key={skill} className="flex items-center justify-between py-1 border-b border-[#c8a84b08]">
-            <span className={`text-sm capitalize ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#8a8070]'}`}>{skill}</span>
-            <div className="flex items-center gap-2">
-              <span style={cinzel} className={`text-sm ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#9a8e78]'}`}>
-                {val >= 0 ? '+' : ''}{val}
-              </span>
-              <button onClick={() => rolarPericia(skill, val)}
-                className="text-[#8a7e68] hover:text-[#c8a84b] text-xs transition-colors px-1"
-                title="Rolar">
-                🎲
-              </button>
+          {(abaAtiva === 'atributos' || exportandoPDF) && ficha.attributes && (
+            <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+              <div className="px-6 py-4 border-b border-[#c8a84b15]">
+                <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">PERÍCIAS</p>
+              </div>
+              <div className="p-6 grid grid-cols-2 gap-2">
+                {Object.entries(calcularPericias()).map(([skill, val]) => {
+                  const temProficiencia = ficha.skills && ficha.skills[skill] !== undefined && ficha.skills[skill] !== Math.floor(((ficha.attributes[PERICIAS_ATTRS[skill]] || 10) - 10) / 2);
+                  return (
+                    <div key={skill} className="flex items-center justify-between py-1 border-b border-[#c8a84b08]">
+                      <span className={`text-sm capitalize ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#8a8070]'}`}>{skill}</span>
+                      <div className="flex items-center gap-2">
+                        <span style={cinzel} className={`text-sm ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#9a8e78]'}`}>
+                          {val >= 0 ? '+' : ''}{val}
+                        </span>
+                        <button onClick={() => rolarPericia(skill, val)}
+                          className="text-[#8a7e68] hover:text-[#c8a84b] text-xs transition-colors px-1"
+                          title="Rolar">
+                          🎲
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        );
-      })}
-    </div>
-  </div>
-)}
+          )}
 
         {/* HABILIDADES DE CLASSE */}
-{(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
-  <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-    <div className="px-6 py-4 border-b border-[#c8a84b15]">
-      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">HABILIDADES DE CLASSE</p>
-      <p className="text-[#8a7e68] text-xs mt-1">Clique para ver descrição</p>
-    </div>
-    <div className="p-6 flex flex-wrap gap-2">
-      {ficha.features
-        .filter(f => typeof f === 'object' ? f.origem === 'classe' : true)
-        .filter(f => {
-          const nome = typeof f === 'object' ? f.nome : f;
-          return nome && nome.trim() !== '' && !nome.startsWith('**') && !nome.endsWith('**') && !nome.toLowerCase().includes('spellcasting');
-        })
-        .map((f, i) => {
-          const nome = typeof f === 'object' ? f.nome : f;
-          return (
-            <button key={i} onClick={() => abrirSkill(nome)}
-              className="border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b18] hover:border-[#c8a84b50] transition-all"
-              style={{ ...cinzel, borderRadius: '2px', letterSpacing: '0.5px' }}>
-              {nome} ↗
-            </button>
-          );
-        })}
-    </div>
-  </div>
-)}
+        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
+          <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+            <div className="px-6 py-4 border-b border-[#c8a84b15]">
+              <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">HABILIDADES DE CLASSE</p>
+              <p className="text-[#8a7e68] text-xs mt-1">Clique para ver descrição</p>
+            </div>
+            <div className="p-6 flex flex-wrap gap-2">
+              {ficha.features
+                .filter(f => typeof f === 'object' ? f.origem === 'classe' : true)
+                .filter(f => {
+                  const nome = typeof f === 'object' ? f.nome : f;
+                  return nome && nome.trim() !== '' && !nome.startsWith('**') && !nome.endsWith('**') && !nome.toLowerCase().includes('spellcasting');
+                })
+                .map((f, i) => {
+                  const nome = typeof f === 'object' ? f.nome : f;
+                  return (
+                    <button key={i} onClick={() => abrirSkill(nome)}
+                      className="border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b18] hover:border-[#c8a84b50] transition-all"
+                      style={{ ...cinzel, borderRadius: '2px', letterSpacing: '0.5px' }}>
+                      {nome} ↗
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        )}
 
-{/* FEATURES RACIAIS & ANTECEDENTE */}
-{(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && ficha.features.some(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente')) && (
-  <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-    <div className="px-6 py-4 border-b border-[#c8a84b15]">
-      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">RAÇA & ANTECEDENTE</p>
-      <p className="text-[#8a7e68] text-xs mt-1">Clique para ver descrição</p>
-    </div>
-    <div className="p-6 flex flex-wrap gap-2">
-      {ficha.features
-        .filter(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente'))
-        .map((f, i) => (
-          <button key={i} onClick={() => abrirSkill(f.nome)}
-            className="border border-[#a8c87a25] bg-[#a8c87a08] text-[#a8c87a] px-3 py-1 text-xs hover:bg-[#a8c87a18] hover:border-[#a8c87a50] transition-all"
-            style={{ ...cinzel, borderRadius: '2px', letterSpacing: '0.5px' }}>
-            {f.nome} ↗
-          </button>
-        ))}
-    </div>
-  </div>
-)}
+        {/* FEATURES RACIAIS & ANTECEDENTE */}
+        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && ficha.features.some(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente')) && (
+          <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+            <div className="px-6 py-4 border-b border-[#c8a84b15]">
+              <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">RAÇA & ANTECEDENTE</p>
+              <p className="text-[#8a7e68] text-xs mt-1">Clique para ver descrição</p>
+            </div>
+            <div className="p-6 flex flex-wrap gap-2">
+              {ficha.features
+                .filter(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente'))
+                .map((f, i) => (
+                  <button key={i} onClick={() => abrirSkill(f.nome)}
+                    className="border border-[#a8c87a25] bg-[#a8c87a08] text-[#a8c87a] px-3 py-1 text-xs hover:bg-[#a8c87a18] hover:border-[#a8c87a50] transition-all"
+                    style={{ ...cinzel, borderRadius: '2px', letterSpacing: '0.5px' }}>
+                    {f.nome} ↗
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
 
-{/* AÇÕES EM COMBATE */}
-{(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
-  <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-    <div className="px-6 py-4 border-b border-[#c8a84b15]">
-      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">AÇÕES EM COMBATE</p>
-      <p className="text-[#8a7e68] text-xs mt-1">Clique para ver descrição</p>
-    </div>
-    <div className="p-6 flex flex-wrap gap-2">
-      {Object.keys(ACOES_COMBATE).map((acao, i) => (
-        <button key={i} onClick={() => abrirAcaoFixa(acao, ACOES_COMBATE[acao])}
-          className="border border-[#c8a84b15] text-[#9a8e78] px-3 py-1 text-xs hover:bg-[#c8a84b10] hover:border-[#c8a84b40] hover:text-[#c8a84b] transition-all"
-          style={{ borderRadius: '2px', ...cinzel, letterSpacing: '0.5px' }}>
-          {acao}
-        </button>
-      ))}
-    </div>
-  </div>
-)}
+        {/* AÇÕES EM COMBATE */}
+        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
+          <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+            <div className="px-6 py-4 border-b border-[#c8a84b15]">
+              <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">AÇÕES EM COMBATE</p>
+              <p className="text-[#8a7e68] text-xs mt-1">Clique para ver descrição</p>
+            </div>
+            <div className="p-6 flex flex-wrap gap-2">
+              {Object.keys(ACOES_COMBATE).map((acao, i) => (
+                <button key={i} onClick={() => abrirAcaoFixa(acao, ACOES_COMBATE[acao])}
+                  className="border border-[#c8a84b15] text-[#9a8e78] px-3 py-1 text-xs hover:bg-[#c8a84b10] hover:border-[#c8a84b40] hover:text-[#c8a84b] transition-all"
+                  style={{ borderRadius: '2px', ...cinzel, letterSpacing: '0.5px' }}>
+                  {acao}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* CONTADOR DE RECURSOS */}
         {(abaAtiva === 'inventario' || exportandoPDF) && (
-<div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-  <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
-    <div>
-      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">RECURSOS</p>
-      <p className="text-[#8a7e68] text-xs mt-1">Features e habilidades com usos limitados</p>
-    </div>
-    <button onClick={() => {
-      const nome = prompt('Nome do recurso (ex: Imposição de Mãos, Metamagia):');
-      if (!nome?.trim()) return;
-      const max = Number(prompt('Usos máximos:') || 1);
-      const recuperacao = prompt('Recupera em:\n1 - Descanso Curto\n2 - Descanso Longo');
-      const tipo = recuperacao === '1' ? 'curto' : 'longo';
-      const novos = [...(ficha.recursos || []), { nome, max, atual: max, recuperacao: tipo }];
-      setFicha(prev => ({ ...prev, recursos: novos }));
-    }}
-      className="border border-[#c8a84b30] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b10] transition-colors"
-      style={{ ...cinzel, borderRadius: '2px' }}>
-      + ADICIONAR
-    </button>
-    </div>
+        <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+          <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
+            <div>
+              <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">RECURSOS</p>
+              <p className="text-[#8a7e68] text-xs mt-1">Features e habilidades com usos limitados</p>
+            </div>
+            <button onClick={() => {
+              const nome = prompt('Nome do recurso (ex: Imposição de Mãos, Metamagia):');
+              if (!nome?.trim()) return;
+              const max = Number(prompt('Usos máximos:') || 1);
+              const recuperacao = prompt('Recupera em:\n1 - Descanso Curto\n2 - Descanso Longo');
+              const tipo = recuperacao === '1' ? 'curto' : 'longo';
+              const novos = [...(ficha.recursos || []), { nome, max, atual: max, recuperacao: tipo }];
+              setFicha(prev => ({ ...prev, recursos: novos }));
+            }}
+              className="border border-[#c8a84b30] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b10] transition-colors"
+              style={{ ...cinzel, borderRadius: '2px' }}>
+              + ADICIONAR
+            </button>
+        </div>
 
   <div className="p-6">
     {!ficha.recursos || ficha.recursos.length === 0 ? (
@@ -2435,69 +2481,69 @@ async function abrirCofre(h) {
 )}
 
         {/* INVENTÁRIO */}
-{(abaAtiva === 'inventario' || exportandoPDF) && ficha.inventory && ficha.inventory.length > 0 && (
-  <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-    <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
-      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">INVENTÁRIO</p>
-      <div className="flex gap-2">
-        {['todos', 'magicos'].map(aba => (
-          <button key={aba}
-            onClick={() => setAbaInventario(aba)}
-            className={`px-3 py-1 text-xs transition-colors ${abaInventario === aba ? 'bg-[#c8a84b] text-[#0f0e0c]' : 'border border-[#c8a84b30] text-[#c8a84b]'}`}
-            style={{ ...cinzel, borderRadius: '2px' }}>
-            {aba === 'todos' ? 'TODOS' : '✦ MÁGICOS'}
+        {(abaAtiva === 'inventario' || exportandoPDF) && ficha.inventory && ficha.inventory.length > 0 && (
+          <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+            <div className="px-6 py-4 border-b border-[#c8a84b15] flex items-center justify-between">
+              <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">INVENTÁRIO</p>
+              <div className="flex gap-2">
+                {['todos', 'magicos'].map(aba => (
+                  <button key={aba}
+                    onClick={() => setAbaInventario(aba)}
+                    className={`px-3 py-1 text-xs transition-colors ${abaInventario === aba ? 'bg-[#c8a84b] text-[#0f0e0c]' : 'border border-[#c8a84b30] text-[#c8a84b]'}`}
+                    style={{ ...cinzel, borderRadius: '2px' }}>
+                    {aba === 'todos' ? 'TODOS' : '✦ MÁGICOS'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="p-6 flex flex-wrap gap-2">
+              {ficha.inventory
+          .filter(item => {
+            if (abaInventario === 'todos') return true;
+            const rarity = typeof item === 'object' ? item.rarity : item;
+            return ['Comum','Incomum','Raro','Muito Raro','Lendário'].some(r => rarity?.includes(r));
+          })
+          .map((item, i) => {
+            const isObj = typeof item === 'object';
+            const nome = isObj ? item.name : item;
+            const quantidadeItem = isObj ? Number(item.quantity ?? 1) : 1;
+            const isMagico = isObj ? item.is_magic : ['(comum)','(incomum)','(raro)','(muito raro)','(lendário)'].some(r => item.toLowerCase().includes(r));
+            const rarCor = {
+              'Comum': '#a09880', 'Incomum': '#4a8a4a', 'Raro': '#4a6aaa',
+              'Muito Raro': '#8a4aaa', 'Lendário': '#c8a84b'
+            }[isObj ? item.rarity : null] || (isMagico ? '#c8a84b' : '#6a6050');
+            return (
+              <div key={i} className="flex items-center gap-1 group">
+          <span
+            onClick={() => {
+          if (isObj && item.is_magic) {
+            setItemInventarioDetalhes({ ...item, _index: i });
+          } else {
+            setModalEnviarItem({ item, index: i });
+            setEnviarCopia(false);
+          }
+        }}
+        className="border px-3 py-1 text-sm"
+        style={{
+          borderRadius: '2px',
+          borderColor: `${rarCor}40`,
+          color: rarCor,
+          backgroundColor: `${rarCor}10`,
+          cursor: 'pointer',
+        }}>
+            {nome}{quantidadeItem > 1 ? ` ×${quantidadeItem}` : ''}
+          </span>
+          <button
+            onClick={() => {
+              const novos = ficha.inventory.filter((_, idx) => idx !== i);
+              setFicha(prev => ({ ...prev, inventory: novos }));
+            }}
+            className="text-red-600 hover:text-red-600 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+            ×
           </button>
-        ))}
-      </div>
-    </div>
-    <div className="p-6 flex flex-wrap gap-2">
-      {ficha.inventory
-  .filter(item => {
-    if (abaInventario === 'todos') return true;
-    const rarity = typeof item === 'object' ? item.rarity : item;
-    return ['Comum','Incomum','Raro','Muito Raro','Lendário'].some(r => rarity?.includes(r));
-  })
-  .map((item, i) => {
-    const isObj = typeof item === 'object';
-    const nome = isObj ? item.name : item;
-    const quantidadeItem = isObj ? Number(item.quantity ?? 1) : 1;
-    const isMagico = isObj ? item.is_magic : ['(comum)','(incomum)','(raro)','(muito raro)','(lendário)'].some(r => item.toLowerCase().includes(r));
-    const rarCor = {
-      'Comum': '#a09880', 'Incomum': '#4a8a4a', 'Raro': '#4a6aaa',
-      'Muito Raro': '#8a4aaa', 'Lendário': '#c8a84b'
-    }[isObj ? item.rarity : null] || (isMagico ? '#c8a84b' : '#6a6050');
-    return (
-      <div key={i} className="flex items-center gap-1 group">
-  <span
-    onClick={() => {
-  if (isObj && item.is_magic) {
-    setItemInventarioDetalhes({ ...item, _index: i });
-  } else {
-    setModalEnviarItem({ item, index: i });
-    setEnviarCopia(false);
-  }
-}}
-className="border px-3 py-1 text-sm"
-style={{
-  borderRadius: '2px',
-  borderColor: `${rarCor}40`,
-  color: rarCor,
-  backgroundColor: `${rarCor}10`,
-  cursor: 'pointer',
-}}>
-    {nome}{quantidadeItem > 1 ? ` ×${quantidadeItem}` : ''}
-  </span>
-  <button
-    onClick={() => {
-      const novos = ficha.inventory.filter((_, idx) => idx !== i);
-      setFicha(prev => ({ ...prev, inventory: novos }));
-    }}
-    className="text-red-600 hover:text-red-600 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-    ×
-  </button>
-</div>
-    );
-  })}
+        </div>
+      );
+      })}
     </div>
   </div>
 )}
@@ -2540,13 +2586,13 @@ style={{
       <div className="mt-4 pt-4 border-t border-[#c8a84b15]">
         <button
           onClick={() => {
-  setModalEnviarItem({ 
-    item: itemInventarioDetalhes, 
-    index: itemInventarioDetalhes._index ?? null 
-  });
-  setItemInventarioDetalhes(null);
-  setEnviarCopia(false);
-}}
+            setModalEnviarItem({ 
+              item: itemInventarioDetalhes, 
+              index: itemInventarioDetalhes._index ?? null 
+            });
+            setItemInventarioDetalhes(null);
+            setEnviarCopia(false);
+          }}
           className="border border-[#c8a84b30] text-[#c8a84b] px-4 py-2 text-xs w-full hover:bg-[#c8a84b10] transition-colors"
           style={{ ...cinzel, borderRadius: '2px' }}>
           📦 Enviar Item
@@ -2726,6 +2772,14 @@ style={{
           </button>
         </div>
         
+        {planejandoNiveis && (
+          <PlanejarNiveis
+            key={id}
+            personagemId={id}
+            ficha={ficha}
+            onFechar={() => setPlanejandoNiveis(false)}
+          />
+        )}
 
         {/* MODAL LEVEL UP COM IA */}
         {modalLevelUp && (
@@ -2878,23 +2932,24 @@ style={{
         )}
       </div>
 
+      {erroRevisao && (
+        <p role="alert" className="px-6 pb-3 text-sm text-red-400">
+          {erroRevisao}
+        </p>
+      )}
+
       {/* Footer */}
       <div className="px-6 py-4 border-t border-[#c8a84b15] flex gap-3 flex-shrink-0">
         <button
           onClick={() => setModalRevisao(false)}
+          disabled={salvando}
           className="flex-1 border border-[#c8a84b20] text-[#8a7e68] text-xs tracking-widest py-2 hover:border-[#c8a84b40] hover:text-[#9a8e78] transition-colors"
           style={{ ...cinzel, borderRadius: '2px' }}>
           Descartar
         </button>
         <button
-          onClick={() => {
-            setFicha(fichaPreview);
-            setModalRevisao(false);
-            setFichaPreview(null);
-            setLevelUpDiff([]);
-            setSucesso(`${fichaPreview.name} subiu para nível ${fichaPreview.level}!`);
-            setTimeout(() => setSucesso(''), 4000);
-          }}
+          onClick={confirmarLevelUp}
+          disabled={salvando}
           className="flex-1 bg-[#c8a84b] text-[#0f0e0c] text-xs tracking-widest py-2 font-bold hover:bg-[#e0c060] transition-colors"
           style={{ ...cinzel, borderRadius: '2px' }}>
           Confirmar Level Up ✦

@@ -1,0 +1,316 @@
+import { useEffect, useState } from 'react';
+import api from '../services/api';
+import { cinzel } from '../estilos';
+
+const ATRIBUTOS = [
+  ['str', 'FOR'], ['dex', 'DES'], ['con', 'CON'],
+  ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'],
+];
+
+const campo = 'rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-sm';
+const botao = 'rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#c8a84b] ' +
+  'hover:bg-[#c8a84b15] disabled:opacity-40';
+
+function normalizar(nome) {
+  return String(nome || '').trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function nivelValido(valor) {
+  const nivel = Number(valor);
+  return Number.isInteger(nivel) && nivel >= 1 && nivel <= 20 ? nivel : null;
+}
+
+function mod(valor) {
+  return Math.floor((valor - 10) / 2);
+}
+
+function sinal(valor) {
+  return valor >= 0 ? `+${valor}` : String(valor);
+}
+
+function bonusProficiencia(nivel) {
+  return 2 + Math.floor((nivel - 1) / 4);
+}
+
+function custoAumento(base, aumento) {
+  let custo = 0;
+  for (let i = 0; i < aumento; i++) custo += base + i >= 18 ? 2 : 1;
+  return custo;
+}
+
+function nomesDosItens(itens) {
+  if (!Array.isArray(itens)) return '';
+  return itens.map(item =>
+    typeof item === 'string' ? item : item?.nome || item?.name || ''
+  ).filter(Boolean).join(' · ');
+}
+
+function montarClasses(ficha, nivelAtual) {
+  const classes = Array.isArray(ficha.classes) ? ficha.classes : [];
+  const validas = classes.flatMap(classe => {
+    const nivel = nivelValido(classe?.level);
+    return classe?.name && nivel ? [{ nome: classe.name, nivel }] : [];
+  });
+
+  if (validas.length) return validas;
+  return ficha.class && nivelAtual ? [{ nome: ficha.class, nivel: nivelAtual }] : [];
+}
+
+export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
+  const nivelAtual = nivelValido(ficha.level ?? ficha.total_level);
+  const [aba, setAba] = useState('simular');
+  const [regras, setRegras] = useState(null);
+  const [retratos, setRetratos] = useState(null);
+  const [nivelAntigo, setNivelAntigo] = useState(String(Math.max(1, (nivelAtual || 1) - 1)));
+  const [trajetoria, setTrajetoria] = useState([]);
+  const [novaClasse, setNovaClasse] = useState('');
+  const [aumentos, setAumentos] = useState({});
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    let ativo = true;
+    Promise.allSettled([
+      api.get('/regras/progressao-2014'),
+      api.get(`/characters/${personagemId}/niveis`),
+    ]).then(([progressao, historico]) => {
+      if (!ativo) return;
+      if (progressao.status === 'fulfilled') setRegras(progressao.value.data.data || []);
+      if (historico.status === 'fulfilled') setRetratos(historico.value.data.data || []);
+      if (progressao.status === 'rejected' || historico.status === 'rejected') {
+        setErro('Parte dos dados não carregou. Feche e abra o planejador para tentar de novo.');
+      }
+    });
+    return () => { ativo = false; };
+  }, [personagemId]);
+
+  const classesAtuais = montarClasses(ficha, nivelAtual);
+  const localizarRegra = nome => (regras || []).find(regra =>
+    normalizar(regra.nome) === normalizar(nome) || regra.id === normalizar(nome)
+  );
+  const chaveClasse = nome => localizarRegra(nome)?.id || normalizar(nome);
+  const niveisPorClasse = new Map(
+    classesAtuais.map(classe => [chaveClasse(classe.nome), { ...classe }])
+  );
+  const consistentes = Boolean(nivelAtual) && classesAtuais.length > 0 &&
+    classesAtuais.reduce((soma, classe) => soma + classe.nivel, 0) === nivelAtual;
+  const marcos = [];
+
+  trajetoria.forEach((nome, indice) => {
+    const id = chaveClasse(nome);
+    const anterior = niveisPorClasse.get(id);
+    const nivel = (anterior?.nivel || 0) + 1;
+    const regra = localizarRegra(nome);
+    const linhas = [];
+    if (regra?.niveis_asi.includes(nivel)) linhas.push('Melhoria de atributo ou talento');
+    if (regra?.nivel_arquetipo === nivel && regra.arquetipos.length) {
+      linhas.push(`Escolha de subclasse: ${regra.arquetipos.join(', ')}`);
+    }
+    niveisPorClasse.set(id, { nome: anterior?.nome || nome, nivel });
+    if (linhas.length) {
+      marcos.push({
+        nivelTotal: nivelAtual + indice + 1,
+        nome: anterior?.nome || nome,
+        nivel,
+        asi: regra.niveis_asi.includes(nivel),
+        linhas,
+      });
+    }
+  });
+
+  const classesFuturas = [...niveisPorClasse.values()];
+  const nivelFuturo = (nivelAtual || 0) + trajetoria.length;
+  const pontos = Math.max(0, Number(ficha.asi_points) || 0) +
+    2 * marcos.filter(marco => marco.asi).length;
+  const atributos = ficha.atributos || ficha.attributes || {};
+  const temAtributo = chave => atributos[chave] != null &&
+    String(atributos[chave]).trim() !== '' && Number.isInteger(Number(atributos[chave]));
+  const gastos = Object.entries(aumentos).reduce((soma, [chave, valor]) =>
+    soma + custoAumento(Number(atributos[chave]), valor), 0);
+  const retrato = retratos?.find(item => item.nivel === Number(nivelAntigo))?.retrato;
+
+  function adicionarNivel(nome) {
+    if (!nome || nivelFuturo >= 20 || !consistentes || !regras) return;
+    setTrajetoria(prev => [...prev, nome]);
+    setNovaClasse('');
+  }
+
+  function mudarAumento(chave, delta) {
+    const base = Number(atributos[chave]);
+    const atual = aumentos[chave] || 0;
+    const novo = atual + delta;
+    if (novo < 0 || base + novo > 20) return;
+
+    const custo = gastos - custoAumento(base, atual) + custoAumento(base, novo);
+    if (custo > pontos) return;
+    setAumentos(prev => ({ ...prev, [chave]: novo }));
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="planejar-niveis-titulo"
+        onKeyDown={e => { if (e.key === 'Escape') onFechar(); }}
+        className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto
+                   rounded-sm border border-[#c8a84b40] bg-[#161410] p-4 sm:p-6"
+      >
+        <header className="flex items-center justify-between gap-3">
+          <h2 id="planejar-niveis-titulo" style={cinzel} className="text-lg text-[#e8e0d0]">
+            Planejar níveis
+          </h2>
+          <button autoFocus type="button" onClick={onFechar} className={botao}>Fechar</button>
+        </header>
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={aba === 'simular'}
+            className={`${botao} ${aba === 'simular' ? 'bg-[#c8a84b20]' : ''}`}
+            onClick={() => setAba('simular')}>Simular progressão</button>
+          <button type="button" aria-pressed={aba === 'historico'}
+            className={`${botao} ${aba === 'historico' ? 'bg-[#c8a84b20]' : ''}`}
+            onClick={() => setAba('historico')}>Ver nível anterior</button>
+        </div>
+
+        {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
+
+        {aba === 'historico' ? (
+          <div className="space-y-3">
+            <p className="text-sm text-[#b5a78e]">Nível atual: {nivelAtual ?? '—'}</p>
+            {nivelAtual > 1 && (
+              <label className="flex items-center gap-2 text-sm">
+                Nível pra consultar
+                <select className={campo} value={nivelAntigo}
+                  onChange={e => setNivelAntigo(e.target.value)}>
+                  {Array.from({ length: nivelAtual - 1 }, (_, i) => i + 1).map(nivel => (
+                    <option key={nivel} value={nivel}>Nível {nivel}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {nivelAtual <= 1 ? (
+              <p className="text-sm text-[#b5a78e]">Ainda não há um nível anterior pra consultar.</p>
+            ) : retrato ? (
+              <>
+                <div className="space-y-1 text-sm">
+                  {(retrato.classes || []).map((classe, i) => (
+                    <p key={`${classe.name}:${i}`}>
+                      {classe.name} {classe.level}
+                      {retrato.arquetipos?.[classe.name] && ` · ${retrato.arquetipos[classe.name]}`}
+                    </p>
+                  ))}
+                  {!retrato.classes?.length && retrato.classe && <p>{retrato.classe}</p>}
+                  {retrato.arquetipo && <p>{retrato.arquetipo}</p>}
+                  <p className="text-[#b5a78e]">
+                    HP máximo {retrato.combate?.hp_max ?? '—'} ·
+                    {' '}Proficiência {retrato.combate?.proficiencia ?? '—'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 text-sm text-[#e1c77c]">
+                  {ATRIBUTOS.map(([chave, rotulo]) => (
+                    <span key={chave}>{rotulo} {retrato.atributos?.[chave] ?? '—'}</span>
+                  ))}
+                </div>
+                {!!nomesDosItens(retrato.features) && (
+                  <p className="text-sm">Habilidades · {nomesDosItens(retrato.features)}</p>
+                )}
+                {!!nomesDosItens(retrato.talentos) && (
+                  <p className="text-sm">Talentos · {nomesDosItens(retrato.talentos)}</p>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-[#b5a78e]">
+                {retratos ? 'Sem retrato salvo pra esse nível.'
+                  : erro ? 'O histórico não carregou.' : 'Carregando níveis anteriores…'}
+              </p>
+            )}
+          </div>
+        ) : !consistentes ? (
+          <p className="text-sm text-[#b5a78e]">
+            Confira se a soma dos níveis de classe bate com o nível total da ficha.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-[#e1c77c]">
+              Nível {nivelAtual} → {nivelFuturo} · Proficiência
+              {' '}{sinal(bonusProficiencia(nivelAtual))} → {sinal(bonusProficiencia(nivelFuturo))}
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              {classesFuturas.map(classe => (
+                <button key={chaveClasse(classe.nome)} type="button" className={botao}
+                  disabled={!regras || nivelFuturo >= 20}
+                  onClick={() => adicionarNivel(classe.nome)}>
+                  {classe.nome} {classe.nivel} · +1 nível
+                </button>
+              ))}
+              <button type="button" className={botao} disabled={!trajetoria.length}
+                onClick={() => {
+                  setTrajetoria(prev => prev.slice(0, -1));
+                  setAumentos({});
+                }}>
+                Desfazer último nível
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <select aria-label="Nova classe na simulação" className={campo}
+                value={novaClasse} onChange={e => setNovaClasse(e.target.value)}>
+                <option value="">Adicionar outra classe…</option>
+                {(regras || []).filter(regra => !niveisPorClasse.has(regra.id)).map(regra => (
+                  <option key={regra.id} value={regra.nome}>{regra.nome}</option>
+                ))}
+              </select>
+              <button type="button" className={botao} disabled={!novaClasse || nivelFuturo >= 20}
+                onClick={() => adicionarNivel(novaClasse)}>
+                Adicionar nível nessa classe
+              </button>
+            </div>
+
+            {marcos.map(marco => (
+              <div key={marco.nivelTotal} className="border-l-2 border-[#c8a84b60] pl-3 text-sm">
+                <p className="text-[#e1c77c]">
+                  Nível {marco.nivelTotal} · {marco.nome} {marco.nivel}
+                </p>
+                {marco.linhas.map(linha => <p key={linha} className="text-[#b5a78e]">{linha}</p>)}
+              </div>
+            ))}
+
+            <div className="space-y-2 border-t border-[#c8a84b20] pt-3">
+              <p className="text-sm text-[#b5a78e]">Pontos para simular: {pontos - gastos}/{pontos}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {ATRIBUTOS.filter(([chave]) => temAtributo(chave)).map(([chave, rotulo]) => {
+                  const base = Number(atributos[chave]);
+                  const aumento = aumentos[chave] || 0;
+                  const novo = base + aumento;
+                  return (
+                    <div key={chave} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span>
+                        {rotulo} {base} → {novo} ({sinal(mod(base))} → {sinal(mod(novo))})
+                      </span>
+                      <div className="flex gap-1">
+                        <button type="button" className={botao} disabled={aumento === 0}
+                          aria-label={`Remover aumento de ${rotulo}`}
+                          onClick={() => mudarAumento(chave, -1)}>−</button>
+                        <button type="button" className={botao}
+                          disabled={novo >= 20 || gastos + (novo >= 18 ? 2 : 1) > pontos}
+                          aria-label={`Simular aumento de ${rotulo}`}
+                          onClick={() => mudarAumento(chave, 1)}>+</button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <p className="text-xs text-[#b5a78e]">
+              Fechar descarta o rascunho. Requisitos de multiclasse, efeitos de talentos,
+              HP futuro e CA dependem das escolhas reais da ficha.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
