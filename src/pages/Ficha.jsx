@@ -1076,13 +1076,11 @@ async function confirmarLevelUp() {
       (ficha.classes ?? []).map(({ name, level }) => [name, Number(level)])
     );
 
-  const niveisAsi =
-    ASI_LEVELS_POR_CLASSE[name.trim().toLowerCase()] ?? ASI_LEVELS;
-
     const pendenciasAsi = (novaFicha.classes ?? []).flatMap(({ name, level }) => {
       const anterior = niveisAnteriores.get(name) ?? 0;
       const atual = Number(level);
-      const niveisAsi = niveisAsiPorClasse[name.trim().toLowerCase()] ?? [4, 8, 12, 16, 19];
+      const niveisAsi =
+      ASI_LEVELS_POR_CLASSE[name.trim().toLowerCase()] ?? ASI_LEVELS;
       const resolvidos = novaFicha.asi_historico?.[name] ?? [];
 
       return niveisAsi
