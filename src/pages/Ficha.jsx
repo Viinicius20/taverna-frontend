@@ -620,8 +620,15 @@ async function salvarNotaDiario(sessionNumber) {
     } else {
       buscarPersonagem();
     }
-  } catch (e) {
-    setErro("Erro ao aplicar ASI.");
+    } catch (e) {
+    const status = e.response?.status;
+    const detail = e.response?.data?.detail;
+
+    setErro(
+      typeof detail === 'string'
+        ? detail
+        : `Erro ao aplicar ASI${status ? ` (HTTP ${status})` : ''}.`
+    );
   }
 }
 
@@ -673,9 +680,12 @@ async function salvarNotaDiario(sessionNumber) {
     try {
       console.log("salvando:", { ...ficha, ataques, notas_privadas: notas });
       await api.put(`/characters/${id}`, {
-        data: { ...ficha, ataques, notas_privadas: notas },
-        name: ficha.name,
-        system: personagem.system,
+      data: {
+        ...ficha,
+        total_level: ficha.level,
+        ataques,
+        notas_privadas: notas,
+      },
       });
       setSucesso('Ficha salva com sucesso!');
       setTimeout(() => setSucesso(''), 3000);
