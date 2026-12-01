@@ -85,25 +85,33 @@ function getIconeClasse(classe) {
 }
 
 
-  function ModalAsi({ aberto, onFechar, onConfirmar, atributos }) {
+function ModalAsi({ aberto, onFechar, onConfirmar, atributos, pontosGuardados = 0 }) {
   const [modo, setModo] = useState("atributos");
   const [alocacao, setAlocacao] = useState({});
   const [featNome, setFeatNome] = useState("");
   const [featDescricao, setFeatDescricao] = useState("");
 
-  const totalAlocado = Object.values(alocacao).reduce((a, b) => a + b, 0);
+const pontosDisponiveis = 2 + pontosGuardados;
 
-    function ajustar(attr, delta) {
-    setAlocacao(prev => {
-      const atual = prev[attr] || 0;
-      const novoValorAttr = (atributos[attr] || 10) + atual + delta;
-      if (novoValorAttr > 20) return prev;
-      const novo = atual + delta;
-      if (novo < 0) return prev;
-      if (totalAlocado + delta > 2) return prev;
-      return { ...prev, [attr]: novo };
-    });
-  }
+function calcularCusto(distribuicao) {
+  return Object.entries(distribuicao).reduce((total, [attr, aumento]) => {
+    const base = atributos[attr];
+    const aumentosComCustoExtra = Math.max(0, aumento - Math.max(0, 18 - base));
+    return total + aumento + aumentosComCustoExtra;
+  }, 0);
+}
+
+const totalAlocado = calcularCusto(alocacao);
+
+function ajustar(attr, delta) {
+  setAlocacao(prev => {
+    const aumento = (prev[attr] || 0) + delta;
+    if (aumento < 0 || atributos[attr] + aumento > 20) return prev;
+
+    const novaAlocacao = { ...prev, [attr]: aumento };
+    return calcularCusto(novaAlocacao) <= pontosDisponiveis ? novaAlocacao : prev;
+  });
+}
 
   if (!aberto) return null;
 
@@ -138,7 +146,9 @@ function getIconeClasse(classe) {
         {modo === "atributos" ? (
           <>
             <div className="px-6 py-4 flex flex-col gap-3">
-              <p className="text-[#9a8e78] text-xs mb-1">Distribua 2 pontos (máx +2 num só, ou +1 em dois)</p>
+              <p className="text-[#9a8e78] text-xs mb-1">
+                Você tem {pontosDisponiveis} pontos. A partir de 18, cada +1 custa 2 pontos.
+              </p>
               {Object.entries(atributos).map(([attr, valor]) => (
                 <div key={attr} className="flex items-center justify-between">
                   <span className="text-[#e8e0d0] text-sm">
@@ -150,7 +160,10 @@ function getIconeClasse(classe) {
                       style={{ borderRadius: '2px' }}>−</button>
                     <span className="text-[#c8a84b] text-sm w-4 text-center">{alocacao[attr] || 0}</span>
                     <button onClick={() => ajustar(attr, 1)}
-                      disabled={valor + (alocacao[attr] || 0) >= 20}
+                      disabled={
+                        valor + (alocacao[attr] || 0) >= 20 ||
+                        totalAlocado + (valor + (alocacao[attr] || 0) >= 18 ? 2 : 1) > pontosDisponiveis
+                      }
                       className="w-7 h-7 border border-[#c8a84b30] text-[#c8a84b] hover:bg-[#c8a84b10] disabled:opacity-30"
                       style={{ borderRadius: '2px' }}>+</button>
                   </div>
@@ -164,11 +177,11 @@ function getIconeClasse(classe) {
                 Cancelar
               </button>
               <button
-                disabled={totalAlocado !== 2}
+                disabled={totalAlocado === 0 || totalAlocado > pontosDisponiveis}
                 onClick={() => onConfirmar("atributos", alocacao)}
                 className="flex-1 bg-[#c8a84b] text-[#0f0e0c] text-xs tracking-widest py-2 font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
                 style={{ ...cinzel, borderRadius: '2px' }}>
-                Confirmar → ({totalAlocado}/2)
+                Confirmar → ({totalAlocado}/{pontosDisponiveis})
               </button>
             </div>
           </>
@@ -3051,6 +3064,7 @@ async function abrirCofre(h) {
   <ModalAsi
     aberto={modalAsi}
     atributos={ficha?.atributos || ficha?.attributes || {}}
+    pontosGuardados={ficha?.asi_points ?? 0}
     onFechar={() => setModalAsi(false)}
     onConfirmar={confirmarAsi}
   />,
