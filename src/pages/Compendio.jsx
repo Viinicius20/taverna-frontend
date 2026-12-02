@@ -65,6 +65,80 @@ function ResultadosSrd({ edicao, termo }) {
   );
 }
 
+function CompararRegra({ slug, edicao }) {
+  const outraEdicao = edicao === '2024' ? '2014' : '2024';
+  const [aberto, setAberto] = useState(false);
+  const [resultado, setResultado] = useState(null);
+  const [erro, setErro] = useState(false);
+
+  useEffect(() => {
+    if (!aberto) return;
+
+    let ativo = true;
+
+    api.get('/compendio', {
+      params: { edicao: outraEdicao, slug, limite: 1 },
+    }).then(({ data }) => {
+      if (ativo) setResultado(data);
+    }).catch(() => {
+      if (ativo) setErro(true);
+    });
+
+    return () => { ativo = false; };
+  }, [aberto, outraEdicao, slug]);
+
+  function alternar() {
+    setResultado(null);
+    setErro(false);
+    setAberto(!aberto);
+  }
+
+  const regra = resultado?.data?.[0];
+
+  return (
+    <div className="border-t border-[#c8a84b20] pt-3">
+      <button
+        type="button"
+        aria-expanded={aberto}
+        onClick={alternar}
+        className="rounded-sm border border-[#c8a84b40] px-3 py-1.5 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+      >
+        {aberto ? 'Fechar comparação' : `Comparar com ${outraEdicao}`}
+      </button>
+
+      {aberto && (
+        <div className="mt-3 space-y-2 text-sm">
+          {erro && <p role="alert">Não foi possível carregar a outra edição.</p>}
+          {!erro && !resultado && <p role="status">Carregando edição {outraEdicao}…</p>}
+
+          {resultado && !regra && (
+            <p className="text-[#b5a78e]">
+              Esta regra ainda não tem um cartão cadastrado em {outraEdicao}.
+            </p>
+          )}
+
+          {regra && (
+            <>
+              <p style={cinzel} className="text-[#e1c77c]">
+                {regra.nome} · {outraEdicao}
+              </p>
+              <p className="leading-relaxed">{regra.descricao}</p>
+              <a
+                href={resultado.fonte.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-[#c8a84b] hover:underline"
+              >
+                {resultado.fonte.nome} · {regra.secao_fonte}
+              </a>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Compendio() {
   const [params] = useSearchParams();
   const slugDoLink = params.get('slug');
@@ -171,6 +245,7 @@ export default function Compendio() {
                     >
                       {resultado.fonte.nome} · {regra.secao_fonte}
                     </a>
+                    <CompararRegra slug={regra.slug} edicao={regra.edicao} />
                   </div>
                 </details>
               ))}
