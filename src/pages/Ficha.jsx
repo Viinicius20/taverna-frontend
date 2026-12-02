@@ -349,8 +349,10 @@ function TalentosFicha({
     }
 
     const escolhaSelecionada = escolhasPendentes.find(item => item.id === escolhaId);
+    const rotulo = escolhaSelecionada?.rotulo ?? '';
+    const origemSoldado = /^origem\s*·\s*(soldado|soldier)\b/i.test(rotulo);
 
-    if (escolhaSelecionada?.categoria === 'origem') {
+    if (escolhaSelecionada?.categoria === 'origem' || origemSoldado) {
       const veioDoCatalogo2024 =
         edicaoDoTalento === '2024' &&
         talentoConsultado?.mecanica?.tipo_talento === 'origem' &&
@@ -361,10 +363,10 @@ function TalentosFicha({
         return;
       }
 
-      if (
-        escolhaSelecionada.talento_slug &&
-        talentoConsultado.slug !== escolhaSelecionada.talento_slug
-      ) {
+      const talentoEsperado = escolhaSelecionada.talento_slug
+        ?? (origemSoldado ? 'savage-attacker' : null);
+
+      if (talentoEsperado && talentoConsultado.slug !== talentoEsperado) {
         setMensagem('Esse talento não corresponde ao antecedente desta escolha.');
         return;
       }
