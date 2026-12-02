@@ -338,7 +338,7 @@ function TalentosFicha({
       return salvo?.trim().toLowerCase() === titulo.toLowerCase();
     });
 
-    if (duplicado) {
+    if (duplicado && !escolhaId) {
       setMensagem('Esse talento já está na ficha.');
       return;
     }
@@ -377,6 +377,7 @@ function TalentosFicha({
       descricao: descricao.trim(),
       ...(edicaoDoTalento && { edicao_fonte: edicaoDoTalento }),
     }, escolhaId);
+    
 
     setEdicaoDoTalento(null);
     setTalentoConsultado(null);
@@ -2967,9 +2968,19 @@ useEffect(() => {
                     return atual;
                   }
 
+                  const nomeRegistrado = entrada =>
+                    String(typeof entrada === 'string' ? entrada : entrada?.nome || entrada?.name || '')
+                      .trim()
+                      .toLowerCase();
+
+                  const talentosAtuais = atual.feats ?? [];
+                  const jaRegistrado = talentosAtuais.some(
+                    entrada => nomeRegistrado(entrada) === nomeRegistrado(talento)
+                  );
+
                   return {
                     ...atual,
-                    feats: [...(atual.feats ?? []), talento],
+                    feats: jaRegistrado ? talentosAtuais : [...talentosAtuais, talento],
                     ...(escolhaId && {
                       escolhas_level_up: escolhas.map(item =>
                         item.id === escolhaId
