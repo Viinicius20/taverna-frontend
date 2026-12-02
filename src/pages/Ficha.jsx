@@ -317,6 +317,7 @@ function TalentosFicha({
   const [escolhaId, setEscolhaId] = useState('');
   const [edicaoBusca, setEdicaoBusca] = useState(edicao);
   const [talentoConsultado, setTalentoConsultado] = useState(null);
+  const [edicaoDoTalento, setEdicaoDoTalento] = useState(null);
 
   function registrar(e) {
     e.preventDefault();
@@ -333,7 +334,19 @@ function TalentosFicha({
       return;
     }
 
-    onAdicionar({ nome: titulo, descricao: descricao.trim() }, escolhaId);
+    if (escolhaId && edicaoDoTalento && edicaoDoTalento !== edicao) {
+      setMensagem(`Esse talento é de ${edicaoDoTalento}. Para usar esta escolha, selecione um talento de ${edicao}.`);
+      return;
+    }
+
+    onAdicionar({
+      nome: titulo,
+      descricao: descricao.trim(),
+      ...(edicaoDoTalento && { edicao_fonte: edicaoDoTalento }),
+    }, escolhaId);
+
+    setEdicaoDoTalento(null);
+    setTalentoConsultado(null);
     setEscolhaId('');
   }
 
@@ -415,18 +428,16 @@ function TalentosFicha({
           <select
             className={campo}
             aria-label="Talento do Compêndio"
-            value=""
+            value={talentoConsultado?.slug ?? ''}
             onChange={e => {
               const talento = catalogo.find(item => item.slug === e.target.value);
               if (!talento) return;
 
               setTalentoConsultado(talento);
+              setEdicaoDoTalento(edicaoBusca);
+              setNome(talento.nome);
+              setDescricao(talento.descricao);
               setMensagem('');
-
-              if (edicaoBusca === edicao) {
-                setNome(talento.nome);
-                setDescricao(talento.descricao);
-              }
             }}
           >
             <option value="">Escolher talento do Compêndio…</option>
