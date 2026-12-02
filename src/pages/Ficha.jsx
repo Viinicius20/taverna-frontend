@@ -314,7 +314,11 @@ function TalentosFicha({
   const [catalogo, setCatalogo] = useState(null);
   const [buscando, setBuscando] = useState(false);
   const [mensagem, setMensagem] = useState('');
-  const [escolhaId, setEscolhaId] = useState('');
+
+  const [escolhaId, setEscolhaId] = useState(() =>
+    escolhasPendentes.some(item => item.id === escolhaInicial) ? escolhaInicial : ''
+  );
+
   const [edicaoBusca, setEdicaoBusca] = useState(edicao);
   const [talentoConsultado, setTalentoConsultado] = useState(null);
   const [edicaoDoTalento, setEdicaoDoTalento] = useState(null);
@@ -441,6 +445,9 @@ function TalentosFicha({
             }}
           >
             <option value="">Escolher talento do Compêndio…</option>
+            <button type="button" className={campo} onClick={onEscolherTalento}>
+              Escolher um talento
+            </button>
 
             {talentoConsultado && edicaoBusca !== edicao && (
               <div className="rounded-sm border border-[#c8a84b25] p-3 text-sm">
@@ -751,6 +758,7 @@ export default function Ficha() {
   const [respostasCofre, setRespostasCofre] = useState({});
   const [abrindoCofre, setAbrindoCofre] = useState(null);
   const [secaoHabilidades, setSecaoHabilidades] = useState('classe');
+  const [escolhaTalentoInicial, setEscolhaTalentoInicial] = useState('');
 
 
   const ACOES_COMBATE = {
@@ -2846,6 +2854,11 @@ useEffect(() => {
               atributos={ficha.atributos ?? ficha.attributes ?? {}}
               rotulos={attrLabel}
               onAplicar={aplicarMelhoria2024}
+              onEscolherTalento={() => {
+                setEscolhaTalentoInicial(escolha.id);
+                setAbaAtiva('habilidades');
+                setSecaoHabilidades('talentos');
+              }}
             />
         ))}
 
@@ -2893,7 +2906,10 @@ useEffect(() => {
                   key={idSecao}
                   type="button"
                   aria-pressed={secaoHabilidades === idSecao}
-                  onClick={() => setSecaoHabilidades(idSecao)}
+                  onClick={() => {
+                    setEscolhaTalentoInicial('');
+                    setSecaoHabilidades(idSecao);
+                  }}
                   className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] aria-pressed:bg-[#c8a84b25]"
                 >
                   {rotulo}
@@ -2906,6 +2922,8 @@ useEffect(() => {
                 talentos={ficha.feats ?? []}
                 edicao={String(ficha.ruleset) === '2024' ? '2024' : '2014'}
                 edicaoDefinida={['2014', '2024'].includes(String(ficha.ruleset))}
+                key={escolhaTalentoInicial || 'talentos'}
+                escolhaInicial={escolhaTalentoInicial}
                 escolhasPendentes={(ficha.escolhas_level_up ?? []).filter(item => !item.resolvida)}
                 onAdicionar={(talento, escolhaId) => setFicha(atual => {
                   const escolhas = atual.escolhas_level_up ?? [];
