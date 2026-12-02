@@ -67,7 +67,9 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const [novaClasse, setNovaClasse] = useState('');
   const [aumentos, setAumentos] = useState({});
   const [erro, setErro] = useState('');
-  const edicaoCompendio = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const edicaoFicha = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const [edicaoSimulacao, setEdicaoSimulacao] = useState('');
+  const edicaoCompendio = edicaoSimulacao || edicaoFicha;
   const [compendio, setCompendio] = useState(null);
 
   useEffect(() => {
@@ -118,6 +120,14 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     }
 
     const classeCompendio = id === 'monge' ? 'monk' : id;
+
+    if (edicaoCompendio === '2024' && classeCompendio === 'monk') {
+      if (nivel === 3) linhas.push('Escolha de subclasse de Monge');
+      if ([4, 8, 12, 16].includes(nivel)) {
+        linhas.push('Melhoria de atributo ou outro talento elegível');
+      }
+      if (nivel === 19) linhas.push('Dádiva Épica ou outro talento elegível');
+    }
 
     for (const habilidade of habilidadesCompendio) {
       if (habilidade.classe === classeCompendio && habilidade.nivel_classe === nivel) {
@@ -315,6 +325,19 @@ useEffect(() => {
                   ? `Habilidades cadastradas no Compêndio · ${edicaoCompendio}`
                   : 'Carregando habilidades do Compêndio…'}
             </p>
+
+            <label className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
+              Edição da simulação
+              <select
+                value={edicaoSimulacao}
+                onChange={e => setEdicaoSimulacao(e.target.value)}
+                className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1 text-[#e8e0d8]"
+              >
+                <option value="">Usar edição da ficha ({edicaoFicha})</option>
+                <option value="2014">5e · 2014</option>
+                <option value="2024">5e · 2024</option>
+              </select>
+            </label>
 
             {marcos.map(marco => (
               <div key={marco.nivelTotal} className="border-l-2 border-[#c8a84b60] pl-3 text-sm">
