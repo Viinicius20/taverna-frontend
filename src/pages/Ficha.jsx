@@ -435,6 +435,7 @@ export default function Ficha() {
   const [erroRevisao, setErroRevisao] = useState('');
   const [fichaPreview, setFichaPreview] = useState(null);
   const [hpLevelUp, setHpLevelUp] = useState(null);
+  const [marcosLevelUp, setMarcosLevelUp] = useState([]);
   const [rolagemHp, setRolagemHp] = useState(null);
   const [modoHp, setModoHp] = useState('fixo');
   const [levelUpDiff, setLevelUpDiff] = useState([]);
@@ -1163,6 +1164,7 @@ await fazerLevelUpComClasse(proximoNivel, null);
     }
 
     setHpLevelUp(res.data.hp_level_up ?? null);
+    setMarcosLevelUp(res.data.marcos_2024 ?? []);
     setRolagemHp(null);
     setModoHp('fixo');
 
@@ -2895,7 +2897,6 @@ async function abrirCofre(h) {
           📦 Enviar Item
         </button>
       </div>
-
     </div>
   </div>
 )}
@@ -3150,7 +3151,6 @@ async function abrirCofre(h) {
                   className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">×</button>
               </div>
         
-
       {/* Lista de mudanças */}
       <div className="px-6 py-4 overflow-y-auto flex-1 flex flex-col gap-4">
         {levelUpDiff.length === 0 && (
@@ -3188,6 +3188,17 @@ async function abrirCofre(h) {
               </button>
             </div>
           </div>
+        )}
+
+        {marcosLevelUp.length > 0 && (
+          <section className="space-y-2 border-b border-[#c8a84b20] pb-3">
+            <h3 style={cinzel} className="text-xs tracking-widest text-[#e1c77c]">
+              Escolhas ao subir de nível · 2024
+            </h3>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-[#b5a78e]">
+              {marcosLevelUp.map(marco => <li key={marco}>{marco}</li>)}
+            </ul>
+          </section>
         )}
 
         {/* Mudanças numéricas — editáveis */}
