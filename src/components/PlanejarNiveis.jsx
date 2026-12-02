@@ -260,10 +260,17 @@ const baseRascunho = JSON.stringify([
     .sort(),
 ]);
 
+const baseAtributosRascunho = JSON.stringify([
+  Number(ficha?.asi_points ?? 0),
+  ATRIBUTOS.map(([chave]) => atributos?.[chave] ?? null),
+]);
+
 function salvarRascunho() {
   try {
     localStorage.setItem(chaveRascunho, JSON.stringify({
       base: baseRascunho,
+      baseAtributos: baseAtributosRascunho,
+      aumentos: edicaoCompendio === '2014' ? aumentos : {},
       trajetoria,
       edicaoSimulacao,
       subclasseMonge2024,
@@ -273,6 +280,16 @@ function salvarRascunho() {
   } catch {
     setMensagemRascunho('Não foi possível salvar o rascunho neste navegador.');
   }
+}
+
+function lerAumentosRascunho(salvo) {
+  const edicao = salvo.edicaoSimulacao || edicaoFicha;
+
+  if (edicao !== '2014' || salvo.baseAtributos !== baseAtributosRascunho) {
+    return {};
+  }
+
+  return salvo.aumentos ?? {};
 }
 
 function retomarRascunho() {
@@ -303,7 +320,7 @@ function retomarRascunho() {
       ? salvo.edicaoSimulacao
       : '');
     setSubclasseMonge2024(salvo.subclasseMonge2024 === 'open-hand' ? 'open-hand' : '');
-    setAumentos({});
+    setAumentos(lerAumentosRascunho(salvo));
     setMensagemRascunho('Rascunho retomado.');
   } catch {
     setMensagemRascunho('Não foi possível ler o rascunho salvo.');
@@ -352,6 +369,13 @@ function compararRascunhos() {
         proficiencia: 2 + Math.floor((total - 1) / 4),
         classes: [...classes.values()],
         maoAberta: edicao === '2024' && salvo.subclasseMonge2024 === 'open-hand',
+        atributosAlterados: ATRIBUTOS.flatMap(([chave, rotulo]) => {
+          const aumento = lerAumentosRascunho(salvo)[chave] ?? 0;
+          if (!aumento) return [];
+
+          const antes = Number(atributos[chave]);
+          return [{ chave, rotulo, antes, depois: antes + aumento }];
+        }),
       };
     });
 
@@ -552,8 +576,12 @@ function compararRascunhos() {
                         <li key={classe.nome}>{classe.nome} {classe.nivel}</li>
                       ))}
                     </ul>
-                    {plano.maoAberta && (
-                      <p className="mt-2 text-[#b5a78e]">Guerreiro da Mão Aberta</p>
+                    {plano.atributosAlterados.length > 0 && (
+                      <ul className="mt-2 space-y-1 border-t border-[#c8a84b20] pt-2 text-[#b5a78e]">
+                        {plano.atributosAlterados.map(({ chave, rotulo, antes, depois }) => (
+                          <li key={chave}>{rotulo} {antes} → {depois}</li>
+                        ))}
+                      </ul>
                     )}
                   </section>
                 ))}
