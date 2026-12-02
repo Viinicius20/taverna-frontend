@@ -367,6 +367,21 @@ function SinergiasFicha({ ficha }) {
     );
   }
 
+const edicaoDaMagia = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+const nomeMagia = String(spellDetalhes?.name ?? '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .trim()
+  .toLowerCase();
+
+const magiaCompendio = {
+  comando: { slug: 'command', nome: 'Comando' },
+  command: { slug: 'command', nome: 'Comando' },
+  ...(edicaoDaMagia === '2024' ? {
+    hex: { slug: 'hex', nome: 'Hex' },
+  } : {}),
+}[nomeMagia];
+
   return (
     <section className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410] p-4">
       <h2 style={cinzel} className="mb-3 text-xs tracking-widest text-[#e1c77c]">
@@ -2188,6 +2203,7 @@ async function abrirCofre(h) {
                   </button>
                 </div>
               )}
+
               {spellDetalhes && (
                 <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50"
                   onClick={() => setSpellDetalhes(null)}>
@@ -2209,6 +2225,21 @@ async function abrirCofre(h) {
                         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">DESCRIÇÃO</p>
                         <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.description}</p>
                       </div>
+                    )}
+                    {magiaCompendio && (
+                      <Link
+                        to={{
+                          pathname: '/compendio',
+                          search: `?${new URLSearchParams({
+                            edicao: edicaoDaMagia,
+                            q: magiaCompendio.nome,
+                            slug: magiaCompendio.slug,
+                          })}`,
+                        }}
+                        className="inline-block rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+                      >
+                        Ver no Compêndio ↗
+                      </Link>
                     )}
                     {spellDetalhes.mechanics && (
                       <div className="mb-3">
