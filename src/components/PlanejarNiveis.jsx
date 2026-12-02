@@ -57,6 +57,94 @@ function montarClasses(ficha, nivelAtual) {
   return ficha.class && nivelAtual ? [{ nome: ficha.class, nivel: nivelAtual }] : [];
 }
 
+function Atributos2024({ marcos, atributos, botao }) {
+  const [melhorias, setMelhorias] = useState(0);
+  const [aumentos, setAumentos] = useState({});
+
+  const escolhas = marcos.filter(marco => marco.permiteMelhoria2024).length;
+  if (escolhas === 0) return null;
+
+  const pontos = melhorias * 2;
+  const gastos = Object.values(aumentos).reduce((soma, valor) => soma + valor, 0);
+
+  function ajustar(chave, delta) {
+    const base = Number(atributos[chave]);
+
+    setAumentos(atual => {
+      const novo = (atual[chave] ?? 0) + delta;
+      const gastosAtuais = Object.values(atual).reduce((soma, valor) => soma + valor, 0);
+
+      if (novo < 0 || base + novo > 20 || gastosAtuais + delta > pontos) {
+        return atual;
+      }
+
+      return { ...atual, [chave]: novo };
+    });
+  }
+
+  return (
+    <div className="space-y-3 border-t border-[#c8a84b20] pt-3">
+      <label className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
+        Escolhas usadas em Melhoria de Atributo
+        <select
+          value={melhorias}
+          onChange={e => {
+            setMelhorias(Number(e.target.value));
+            setAumentos({});
+          }}
+          className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1"
+        >
+          {Array.from({ length: escolhas + 1 }, (_, n) => (
+            <option key={n} value={n}>{n} de {escolhas}</option>
+          ))}
+        </select>
+      </label>
+
+      {melhorias > 0 && (
+        <>
+          <p className="text-sm text-[#b5a78e]">
+            Pontos para simular: {pontos - gastos}/{pontos}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ATRIBUTOS.map(([chave, rotulo]) => {
+              if (atributos[chave] == null) return null;
+
+              const base = Number(atributos[chave]);
+              const aumento = aumentos[chave] ?? 0;
+
+              return (
+                <div key={chave} className="flex justify-between gap-2 text-sm">
+                  <span>{rotulo} {base} → {base + aumento}</span>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      className={botao}
+                      aria-label={`Remover aumento de ${rotulo}`}
+                      disabled={aumento === 0}
+                      onClick={() => ajustar(chave, -1)}
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      className={botao}
+                      aria-label={`Simular aumento de ${rotulo}`}
+                      disabled={base + aumento >= 20 || gastos >= pontos}
+                      onClick={() => ajustar(chave, 1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const nivelAtual = nivelValido(ficha.level ?? ficha.total_level);
   const [aba, setAba] = useState('simular');
@@ -128,6 +216,8 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
 
     const classeCompendio = id === 'monge' ? 'monk' : id === 'ladino' ? 'rogue' : id;
 
+    let permiteMelhoria2024 = false;
+
     if (edicaoCompendio === '2024') {
       const niveisTalento = {
         monk: [4, 8, 12, 16],
@@ -137,6 +227,9 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
       if (niveisTalento) {
         if (nivel === 3) linhas.push('Escolha de subclasse');
         if (niveisTalento.includes(nivel)) {
+          permiteMelhoria2024 = true;
+          linhas.push('Melhoria de atributo ou outro talento elegível');
+        } {
           linhas.push('Melhoria de atributo ou outro talento elegível');
         }
         if (nivel === 19) linhas.push('Dádiva Épica ou outro talento elegível');
@@ -194,6 +287,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         nome: anterior?.nome || nome,
         nivel,
         asi,
+        permiteMelhoria2024,
         linhas,
       });
     }
@@ -659,6 +753,15 @@ function compararRascunhos() {
                 })}
               </div>
             </div>
+            )}
+
+            {edicaoCompendio === '2024' && (
+              <Atributos2024
+                key={JSON.stringify([personagemId, nivelAtual, trajetoria])}
+                marcos={marcos}
+                atributos={atributos}
+                botao={botao}
+              />
             )}
 
             <p className="text-xs text-[#b5a78e]">
