@@ -57,9 +57,10 @@ function montarClasses(ficha, nivelAtual) {
   return ficha.class && nivelAtual ? [{ nome: ficha.class, nivel: nivelAtual }] : [];
 }
 
-function Atributos2024({ marcos, atributos, botao }) {
-  const [melhorias, setMelhorias] = useState(0);
-  const [aumentos, setAumentos] = useState({});
+function Atributos2024({
+  marcos, atributos, botao,
+  melhorias, setMelhorias, aumentos, setAumentos,
+}) {
 
   const escolhas = marcos.filter(marco => marco.permiteMelhoria2024).length;
   if (escolhas === 0) return null;
@@ -90,7 +91,6 @@ function Atributos2024({ marcos, atributos, botao }) {
           value={melhorias}
           onChange={e => {
             setMelhorias(Number(e.target.value));
-            setAumentos({});
           }}
           className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1"
         >
@@ -163,6 +163,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const [mensagemRascunho, setMensagemRascunho] = useState('');
   const [slotRascunho, setSlotRascunho] = useState('a');
   const [comparacaoRascunhos, setComparacaoRascunhos] = useState(null);
+  const [planoAsi2024, setPlanoAsi2024] = useState(null);
 
   useEffect(() => {
     let ativo = true;
@@ -198,6 +199,10 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   
   const marcos = [];
 
+  const chaveAsi2024 = JSON.stringify([personagemId, nivelAtual, trajetoria]);
+  const asi2024Atual = planoAsi2024?.chave === chaveAsi2024
+    ? planoAsi2024
+    : { chave: chaveAsi2024, melhorias: 0, aumentos: {} };
 
   trajetoria.forEach((nome, indice) => {
     const id = chaveClasse(nome);
@@ -219,22 +224,22 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     let permiteMelhoria2024 = false;
 
     if (edicaoCompendio === '2024') {
-      const niveisTalento = {
-        monk: [4, 8, 12, 16],
-        rogue: [4, 8, 10, 12, 16],
-      }[classeCompendio];
+      const progressao = habilidadesCompendio.find(
+        entrada => entrada.categoria === 'classe' && entrada.slug === classeCompendio
+      )?.mecanica;
 
-      if (niveisTalento) {
-        if (nivel === 3) linhas.push('Escolha de subclasse');
-        if (niveisTalento.includes(nivel)) {
-          permiteMelhoria2024 = true;
-          linhas.push('Melhoria de atributo ou outro talento elegível');
-        } 
-        if (nivel === 19) linhas.push('Dádiva Épica ou outro talento elegível');
+      if (progressao?.nivel_subclasse === nivel) {
+        linhas.push('Escolha de subclasse');
       }
-
-      if (classeCompendio === 'rogue' && [9, 13, 17].includes(nivel)) {
-        linhas.push('Habilidade da subclasse de Ladino');
+      if (progressao?.niveis_talento?.includes(nivel)) {
+        permiteMelhoria2024 = true;
+        linhas.push('Melhoria de atributo ou outro talento elegível');
+      }
+      if (progressao?.nivel_dadiva_epica === nivel) {
+        linhas.push('Dádiva Épica ou outro talento elegível');
+      }
+      if (progressao?.niveis_habilidade_subclasse?.includes(nivel)) {
+        linhas.push('Habilidade da subclasse');
       }
     }
 
@@ -362,9 +367,10 @@ function salvarRascunho() {
     localStorage.setItem(chaveRascunho, JSON.stringify({
       base: baseRascunho,
       baseAtributos: baseAtributosRascunho,
-      aumentos: edicaoCompendio === '2014' ? aumentos : {},
       trajetoria,
-      edicaoSimulacao,
+      edicaoSimulacao: edicaoCompendio,
+      aumentos: edicaoCompendio === '2024' ? asi2024Atual.aumentos : aumentos,
+      melhorias2024: edicaoCompendio === '2024' ? asi2024Atual.melhorias : 0,
       subclasseMonge2024,
     }));
     setComparacaoRascunhos(null);
@@ -375,12 +381,7 @@ function salvarRascunho() {
 }
 
 function lerAumentosRascunho(salvo) {
-  const edicao = salvo.edicaoSimulacao || edicaoFicha;
-
-  if (edicao !== '2014' || salvo.baseAtributos !== baseAtributosRascunho) {
-    return {};
-  }
-
+  if (salvo.baseAtributos !== baseAtributosRascunho) return {};
   return salvo.aumentos ?? {};
 }
 
@@ -412,7 +413,19 @@ function retomarRascunho() {
       ? salvo.edicaoSimulacao
       : '');
     setSubclasseMonge2024(salvo.subclasseMonge2024 === 'open-hand' ? 'open-hand' : '');
-    setAumentos(lerAumentosRascunho(salvo));
+    
+    const edicaoSalva = salvo.edicaoSimulacao || edicaoFicha;
+    const aumentosSalvos = lerAumentosRascunho(salvo);
+
+    setAumentos(edicaoSalva === '2014' ? aumentosSalvos : {});
+    setPlanoAsi2024(edicaoSalva === '2024' ? {
+      chave: JSON.stringify([personagemId, nivelAtual, salvo.trajetoria]),
+      melhorias: salvo.baseAtributos === baseAtributosRascunho
+        ? salvo.melhorias2024 ?? 0
+        : 0,
+      aumentos: aumentosSalvos,
+    } : null);
+
     setMensagemRascunho('Rascunho retomado.');
   } catch {
     setMensagemRascunho('Não foi possível ler o rascunho salvo.');
@@ -759,6 +772,20 @@ function compararRascunhos() {
                 marcos={marcos}
                 atributos={atributos}
                 botao={botao}
+                melhorias={asi2024Atual.melhorias}
+                aumentos={asi2024Atual.aumentos}
+                setMelhorias={melhorias => setPlanoAsi2024({
+                  chave: chaveAsi2024,
+                  melhorias,
+                  aumentos: {},
+                })}
+                setAumentos={atualizar => setPlanoAsi2024(anterior => {
+                  const atual = anterior?.chave === chaveAsi2024 ? anterior : asi2024Atual;
+                  const novos = typeof atualizar === 'function'
+                    ? atualizar(atual.aumentos)
+                    : atualizar;
+                  return { ...atual, aumentos: novos };
+                })}
               />
             )}
 
