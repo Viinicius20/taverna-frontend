@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { cinzel, crimson } from '../estilos';
 import api from '../services/api';
 
@@ -66,8 +66,13 @@ function ResultadosSrd({ edicao, termo }) {
 }
 
 export default function Compendio() {
-  const [edicao, setEdicao] = useState('2024');
-  const [busca, setBusca] = useState('');
+  const [params] = useSearchParams();
+  const slugDoLink = params.get('slug');
+  const [edicao, setEdicao] = useState(
+  () => params.get('edicao') === '2014' ? '2014' : '2024'
+  );
+  const [busca, setBusca] = useState(() => params.get('q') ?? '');
+
   const [resultado, setResultado] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
@@ -147,6 +152,7 @@ export default function Compendio() {
               {resultado.data.map(regra => (
                 <details
                   key={`${regra.edicao}-${regra.slug}`}
+                  open={regra.slug === slugDoLink || undefined}
                   className="rounded-sm border border-[#c8a84b25] bg-[#161410]"
                 >
                   <summary className="cursor-pointer px-4 py-3">

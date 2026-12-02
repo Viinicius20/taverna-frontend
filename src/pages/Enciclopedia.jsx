@@ -134,13 +134,25 @@ export default function Enciclopedia() {
                     )}
                     <p>{item.reliquia.historia || 'História desconhecida.'}</p>
                     <p>Último registro · {item.reliquia.ultimo_registro || 'Desconhecido'}</p>
-                    {item.reliquia.propriedades.length > 0 && (
-                      <ul className="list-disc space-y-1 pl-5">
-                        {item.reliquia.propriedades.map((texto, i) => (
-                          <li key={i}>{texto || 'Propriedade desconhecida'}</li>
-                        ))}
-                      </ul>
-                    )}
+                    {item.reliquia.propriedades.map((texto, i) => {
+                      const citaMagiaComando =
+                        typeof texto === 'string' &&
+                        /\bconjur\p{L}*\b[^.!?;\n]*\bComando\b/iu.test(texto);
+
+                      return (
+                        <li key={i}>
+                          {texto || 'Propriedade desconhecida'}
+                          {citaMagiaComando && (
+                            <Link
+                              to="/compendio?edicao=2014&q=Comando&slug=command"
+                              className="ml-2 text-xs text-[#c8a84b] hover:underline"
+                            >
+                              Ver magia Comando ↗
+                            </Link>
+                          )}
+                        </li>
+                      );
+                    })}
                   </div>
                 </details>
               ))}
