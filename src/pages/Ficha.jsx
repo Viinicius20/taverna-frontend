@@ -3812,7 +3812,7 @@ useEffect(() => {
   document.body
 )}
 
-{modalAsi && createPortal(
+{modalAsi && String(ficha?.ruleset ?? '2014') === '2014' && createPortal(
   <ModalAsi
     aberto={modalAsi}
     atributos={ficha?.atributos || ficha?.attributes || {}}
