@@ -2429,18 +2429,6 @@ useEffect(() => {
   )}
 </div>
 
-{novoItemRaridade === 'Lendário' && (
-  <label className="flex items-center gap-2 text-sm text-[#e1c77c]">
-    <input
-      type="checkbox"
-      checked={novoItemReliquia}
-      onChange={e => setNovoItemReliquia(e.target.checked)}
-      className="accent-[#c8a84b]"
-    />
-    Catalogar como relíquia
-  </label>
-)}
-
 {/* ALMANAQUE DE ITENS MÁGICOS */}
 <div className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
@@ -2506,6 +2494,19 @@ useEffect(() => {
       ))}
     </select>
   </div>
+
+  {novoItemRaridade === 'Lendário' && (
+  <label className="flex items-center gap-2 text-sm text-[#e1c77c]">
+    <input
+      type="checkbox"
+      checked={novoItemReliquia}
+      onChange={e => setNovoItemReliquia(e.target.checked)}
+      className="accent-[#c8a84b]"
+    />
+    Catalogar como relíquia
+  </label>
+)}
+
 
   {/* Lista */}
   {loadingItems ? (
