@@ -139,8 +139,8 @@ function CompararRegra({ slug, edicao }) {
   );
 }
 
-function OraculoRegras({ edicao }) {
-  const [assunto, setAssunto] = useState('');
+function OraculoRegras({ edicao, assuntoInicial = '' }) {
+  const [assunto, setAssunto] = useState(assuntoInicial);
   const [pergunta, setPergunta] = useState('');
   const [resultado, setResultado] = useState(null);
   const [erro, setErro] = useState('');
@@ -173,7 +173,9 @@ function OraculoRegras({ edicao }) {
     'w-full rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-3 py-2 text-sm';
 
   return (
-    <details className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410]">
+    <details className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410]"
+    open={Boolean(assuntoInicial)}
+    >
       <summary style={cinzel} className="cursor-pointer px-4 py-3 text-[#e1c77c]">
         Oráculo de Regras · {edicao}
       </summary>
@@ -247,6 +249,8 @@ export default function Compendio() {
   const [resultado, setResultado] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
+  const [pedidoOraculo, setPedidoOraculo] = useState(null);
+  const pedidoAtual = pedidoOraculo?.edicao === edicao ? pedidoOraculo : null;
 
   useEffect(() => {
     let ativo = true;
@@ -343,6 +347,20 @@ export default function Compendio() {
                       {resultado.fonte.nome} · {regra.secao_fonte}
                     </a>
                     <CompararRegra slug={regra.slug} edicao={regra.edicao} />
+                    <button
+                      type="button"
+                      className="text-xs text-[#c8a84b] hover:underline"
+                      onClick={() => {
+                        setPedidoOraculo(anterior => ({
+                          id: (anterior?.id ?? 0) + 1,
+                          edicao: regra.edicao,
+                          nome: regra.nome,
+                        }));
+                        document.getElementById('oraculo-regras')?.scrollIntoView({ block: 'start' });
+                      }}
+                    >
+                      Perguntar ao Oráculo ↑
+                    </button>
                   </div>
                 </details>
               ))}
@@ -356,7 +374,13 @@ export default function Compendio() {
             />
             )}
 
-            <OraculoRegras key={edicao} edicao={edicao} />
+            <div id="oraculo-regras" className="scroll-mt-4">
+              <OraculoRegras
+                key={`${edicao}:${pedidoAtual?.id ?? 0}`}
+                edicao={edicao}
+                assuntoInicial={pedidoAtual?.nome ?? ''}
+              />
+            </div>
 
             <details className="mt-8 text-sm text-[#a09880]">
               <summary className="cursor-pointer">Fontes e licenças</summary>
