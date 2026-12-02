@@ -348,6 +348,28 @@ function TalentosFicha({
       return;
     }
 
+    const escolhaSelecionada = escolhasPendentes.find(item => item.id === escolhaId);
+
+    if (escolhaSelecionada?.categoria === 'origem') {
+      const veioDoCatalogo2024 =
+        edicaoDoTalento === '2024' &&
+        talentoConsultado?.mecanica?.tipo_talento === 'origem' &&
+        talentoConsultado.nome.trim().toLowerCase() === titulo.toLowerCase();
+
+      if (!veioDoCatalogo2024) {
+        setMensagem('Selecione um Talento de Origem de 2024 no Compêndio.');
+        return;
+      }
+
+      if (
+        escolhaSelecionada.talento_slug &&
+        talentoConsultado.slug !== escolhaSelecionada.talento_slug
+      ) {
+        setMensagem('Esse talento não corresponde ao antecedente desta escolha.');
+        return;
+      }
+    }
+
     onAdicionar({
       nome: titulo,
       descricao: descricao.trim(),
