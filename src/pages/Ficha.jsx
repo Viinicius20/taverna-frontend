@@ -312,6 +312,7 @@ function TalentosFicha({
   edicaoDefinida,
   onAdicionar,
   escolhasPendentes = [],
+  historicoEscolhas = [],
   escolhaInicial = '',
 }) {
   const [nome, setNome] = useState('');
@@ -424,6 +425,45 @@ function TalentosFicha({
           </details>
         );
       })}
+
+      {historicoEscolhas.length > 0 && (
+        <section className="space-y-2 border-t border-[#c8a84b20] pt-3">
+          <h3 style={cinzel} className="text-sm text-[#e1c77c]">
+            Escolhas da ficha
+          </h3>
+
+          <ul className="space-y-2 text-sm">
+            {historicoEscolhas.map(escolha => {
+              const rotulo = escolha.rotulo || `${escolha.classe} ${escolha.nivel}`;
+              const resultado = escolha.tipo === 'atributos'
+                ? 'Melhoria de Atributo'
+                : escolha.talento || 'Resolvida';
+
+              return (
+                <li key={escolha.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>{rotulo}</span>
+
+                  {escolha.resolvida ? (
+                    <span className="text-[#b5a78e]">→ {resultado}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={botao}
+                      aria-pressed={escolhaId === escolha.id}
+                      onClick={() => {
+                        setEscolhaId(escolha.id);
+                        setMensagem('');
+                      }}
+                    >
+                      {escolhaId === escolha.id ? 'Escolha selecionada' : 'Usar esta escolha'}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <form onSubmit={registrar} className="space-y-2 border-t border-[#c8a84b20] pt-3">
         <p className="text-xs text-[#b5a78e]">
@@ -2961,6 +3001,7 @@ useEffect(() => {
                 key={escolhaTalentoInicial || 'talentos'}
                 escolhaInicial={escolhaTalentoInicial}
                 escolhasPendentes={(ficha.escolhas_level_up ?? []).filter(item => !item.resolvida)}
+                historicoEscolhas={ficha.escolhas_level_up ?? []}
                 onAdicionar={(talento, escolhaId) => setFicha(atual => {
                   const escolhas = atual.escolhas_level_up ?? [];
 
