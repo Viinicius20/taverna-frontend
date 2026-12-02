@@ -306,13 +306,17 @@ const SLUGS_COMPENDIO = new Map([
   ['stunning strike', 'stunning-strike'],
 ]);
 
-function TalentosFicha({ talentos, edicao, onAdicionar, escolhasPendentes = [] }) {
+function TalentosFicha({
+    talentos, edicao, edicaoDefinida, onAdicionar, escolhasPendentes = [],
+  }) {
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [catalogo, setCatalogo] = useState(null);
   const [buscando, setBuscando] = useState(false);
   const [mensagem, setMensagem] = useState('');
   const [escolhaId, setEscolhaId] = useState('');
+  const [edicaoBusca, setEdicaoBusca] = useState(edicao);
+  const [talentoConsultado, setTalentoConsultado] = useState(null);
 
   function registrar(e) {
     e.preventDefault();
@@ -339,7 +343,7 @@ function TalentosFicha({ talentos, edicao, onAdicionar, escolhasPendentes = [] }
 
     try {
       const { data } = await api.get('/compendio', {
-        params: { edicao, categoria: 'talento', limite: 100 },
+        params: { edicao: edicaoBusca, categoria: 'talento', limite: 100 },
       });
       setCatalogo(data.data ?? []);
     } catch {
@@ -375,9 +379,33 @@ function TalentosFicha({ talentos, edicao, onAdicionar, escolhasPendentes = [] }
       })}
 
       <form onSubmit={registrar} className="space-y-2 border-t border-[#c8a84b20] pt-3">
-        <button type="button" className={botao} disabled={buscando} onClick={buscarCatalogo}>
-          {buscando ? 'Buscando…' : `Buscar talentos de ${edicao}`}
-        </button>
+        <p className="text-xs text-[#b5a78e]">
+          {edicaoDefinida
+            ? `Edição da ficha: ${edicao}`
+            : 'Ficha sem edição definida · usando 2014'}
+        </p>
+
+        <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
+          <select
+            aria-label="Edição do catálogo de talentos"
+            className={campo}
+            value={edicaoBusca}
+            disabled={buscando}
+            onChange={e => {
+              setEdicaoBusca(e.target.value);
+              setCatalogo(null);
+              setTalentoConsultado(null);
+              setMensagem('');
+            }}
+          >
+            <option value="2014">5e · 2014</option>
+            <option value="2024">5e · 2024</option>
+          </select>
+
+          <button type="button" className={botao} disabled={buscando} onClick={buscarCatalogo}>
+            {buscando ? 'Buscando…' : `Buscar talentos de ${edicaoBusca}`}
+          </button>
+        </div>
 
         {catalogo?.length === 0 && (
           <p className="text-xs text-[#b5a78e]">Ainda não há cartões de talento nesta edição.</p>
@@ -391,12 +419,29 @@ function TalentosFicha({ talentos, edicao, onAdicionar, escolhasPendentes = [] }
             onChange={e => {
               const talento = catalogo.find(item => item.slug === e.target.value);
               if (!talento) return;
-              setNome(talento.nome);
-              setDescricao(talento.descricao);
+
+              setTalentoConsultado(talento);
               setMensagem('');
+
+              if (edicaoBusca === edicao) {
+                setNome(talento.nome);
+                setDescricao(talento.descricao);
+              }
             }}
           >
             <option value="">Escolher talento do Compêndio…</option>
+
+            {talentoConsultado && edicaoBusca !== edicao && (
+              <div className="rounded-sm border border-[#c8a84b25] p-3 text-sm">
+                <p className="text-[#e1c77c]">
+                  {talentoConsultado.nome} · {edicaoBusca}
+                </p>
+                <p className="mt-1 text-[#b5a78e]">{talentoConsultado.descricao}</p>
+                <p className="mt-2 text-xs text-[#b5a78e]">
+                  Consulta de outra edição. A ficha continua usando {edicao}.
+                </p>
+              </div>
+            )}
 
             {catalogo.map(item => {
               const tipo = {
@@ -2731,6 +2776,7 @@ useEffect(() => {
               <TalentosFicha
                 talentos={ficha.feats ?? []}
                 edicao={String(ficha.ruleset) === '2024' ? '2024' : '2014'}
+                edicaoDefinida={['2014', '2024'].includes(String(ficha.ruleset))}
                 escolhasPendentes={(ficha.escolhas_level_up ?? []).filter(item => !item.resolvida)}
                 onAdicionar={(talento, escolhaId) => setFicha(atual => {
                   const escolhas = atual.escolhas_level_up ?? [];
