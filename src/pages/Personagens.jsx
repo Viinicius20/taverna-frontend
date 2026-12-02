@@ -129,50 +129,50 @@ usePolling(async () => {
       <div className="max-w-5xl mx-auto px-8 py-12">
 
         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[4px] mb-2 opacity-70">ÁREA DO JOGADOR</p>
-<h1 style={cinzel} className="text-3xl text-[#f0e8d8] font-bold mb-2">Meus Personagens</h1>
-<p className="text-[#7a7060] mb-10 font-light">
-  Todos os seus aventureiros em um só lugar. <span className="text-[#8a7e68]">Clique em uma habilidade para ver sua descrição.</span>
-</p>
+          <h1 style={cinzel} className="text-3xl text-[#f0e8d8] font-bold mb-2">Meus Personagens</h1>
+          <p className="text-[#7a7060] mb-10 font-light">
+            Todos os seus aventureiros em um só lugar. <span className="text-[#8a7e68]">Clique em uma habilidade para ver sua descrição.</span>
+          </p>
 
-{personagens.length > 1 && (
-  <select
-    aria-label="Trocar personagem"
-    value=""
-    onChange={e => {
-      if (e.target.value) navigate(`/personagens/${e.target.value}`);
-    }}
-    className="mb-6 rounded-sm border border-[#c8a84b40] bg-[#161410] px-3 py-2 text-sm text-[#e1c77c]"
-  >
-    <option value="">Abrir outra ficha…</option>
+          {personagens.length > 1 && (
+            <select
+              aria-label="Trocar personagem"
+              value=""
+              onChange={e => {
+                if (e.target.value) navigate(`/personagens/${e.target.value}`);
+              }}
+              className="mb-6 rounded-sm border border-[#c8a84b40] bg-[#161410] px-3 py-2 text-sm text-[#e1c77c]"
+            >
+              <option value="">Abrir outra ficha…</option>
 
-    {personagens.map(p => (
-      <option key={p.id} value={p.id}>{p.name}</option>
-    ))}
-  </select>
-)}
+              {personagens.map(p => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          )}
 
         {/* CARREGANDO */}
-{carregando && (
-  <div className="flex flex-col gap-px border border-[#c8a84b15]">
-    {[1, 2, 3].map(i => (
-      <div key={i} className="bg-[#161410] p-6 flex items-start gap-4">
-        <div className="skeleton w-14 h-14 flex-shrink-0" />
-        <div className="flex-1 flex flex-col gap-3">
-          <div className="skeleton h-5 w-48" />
-          <div className="skeleton h-3 w-72" />
-          <div className="flex gap-4 mt-2">
-            {[1,2,3,4,5,6].map(j => (
-              <div key={j} className="flex flex-col items-center gap-1">
-                <div className="skeleton h-3 w-8" />
-                <div className="skeleton h-5 w-8" />
+        {carregando && (
+          <div className="flex flex-col gap-px border border-[#c8a84b15]">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="bg-[#161410] p-6 flex items-start gap-4">
+                <div className="skeleton w-14 h-14 flex-shrink-0" />
+                <div className="flex-1 flex flex-col gap-3">
+                  <div className="skeleton h-5 w-48" />
+                  <div className="skeleton h-3 w-72" />
+                  <div className="flex gap-4 mt-2">
+                    {[1,2,3,4,5,6].map(j => (
+                      <div key={j} className="flex flex-col items-center gap-1">
+                        <div className="skeleton h-3 w-8" />
+                        <div className="skeleton h-5 w-8" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
-        </div>
-      </div>
-    ))}
-  </div>
-)}
+        )}
 
         {/* ERRO */}
         {erro && !carregando && (
