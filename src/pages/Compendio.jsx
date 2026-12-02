@@ -182,12 +182,12 @@ function OraculoRegras({ edicao, assuntoInicial = '' }) {
 
       <form onSubmit={perguntar} className="space-y-3 border-t border-[#c8a84b20] p-4">
         <label className="block text-sm">
-          Regra ou magia
+          Regras ou magias
           <input
             className={`${campo} mt-1`}
             value={assunto}
             onChange={e => setAssunto(e.target.value)}
-            placeholder="Ex.: Rajada de Golpes"
+            placeholder="Ex.: Hex + Rajada de Golpes"
             minLength={2}
             maxLength={80}
             required
