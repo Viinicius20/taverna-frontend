@@ -504,6 +504,68 @@ function TalentosFicha({
   );
 }
 
+function MelhoriaAtributo2024({ escolha, atributos, rotulos, onAplicar }) {
+  const [primeiro, setPrimeiro] = useState('');
+  const [segundo, setSegundo] = useState('');
+
+  const disponiveis = Object.entries(rotulos).filter(([chave]) =>
+    atributos[chave] != null &&
+    Number.isFinite(Number(atributos[chave])) &&
+    Number(atributos[chave]) < 20
+  );
+
+  const podeAplicar = Boolean(primeiro && segundo) &&
+    (primeiro !== segundo || Number(atributos[primeiro]) <= 18);
+
+  const campo =
+    'rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-3 py-2 text-sm';
+
+  return (
+    <section className="mb-4 space-y-3 rounded-sm border border-[#c8a84b25] bg-[#161410] p-4">
+      <h3 style={cinzel} className="text-[#e1c77c]">
+        Melhoria de Atributo · {escolha.classe} {escolha.nivel}
+      </h3>
+
+      <p className="text-sm text-[#b5a78e]">
+        Distribua dois aumentos de +1, até o máximo de 20 por atributo.
+        Isso usa a escolha de nível que também aparece em Talentos.
+      </p>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[
+          ['Primeiro +1', primeiro, setPrimeiro],
+          ['Segundo +1', segundo, setSegundo],
+        ].map(([rotulo, valor, alterar]) => (
+          <label key={rotulo} className="grid gap-1 text-sm">
+            {rotulo}
+            <select className={campo} value={valor} onChange={e => alterar(e.target.value)}>
+              <option value="">Escolher atributo…</option>
+              {disponiveis.map(([chave, nome]) => (
+                <option key={chave} value={chave}>
+                  {nome} ({atributos[chave]})
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+
+      {primeiro && segundo && !podeAplicar && (
+        <p className="text-xs text-[#e5a078]">Essa distribuição passa de 20.</p>
+      )}
+
+      <button
+        type="button"
+        disabled={!podeAplicar}
+        onClick={() => onAplicar(escolha.id, primeiro, segundo)}
+        className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] disabled:opacity-40"
+      >
+        Usar escolha em Atributos
+      </button>
+    </section>
+  );
+}
+
 function SinergiasFicha({ ficha }) {
   const edicao = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
   const nomes = new Set(
@@ -997,6 +1059,49 @@ async function salvarNotaDiario(sessionNumber) {
       );
     }
     setSalvando(false);
+  }
+
+  function aplicarMelhoria2024(escolhaId, primeiro, segundo) {
+    setFicha(atual => {
+      if (String(atual.ruleset) !== '2024') return atual;
+
+      const escolhas = atual.escolhas_level_up ?? [];
+      const escolha = escolhas.find(item =>
+        item.id === escolhaId && !item.resolvida && item.classe && Number.isInteger(item.nivel)
+      );
+      if (!escolha) return atual;
+
+      const base = atual.atributos ?? atual.attributes ?? {};
+      const mudancas = {};
+
+      for (const chave of [primeiro, segundo]) {
+        if (!Object.hasOwn(attrLabel, chave) || base[chave] == null) return atual;
+        const novo = (mudancas[chave] ?? Number(base[chave])) + 1;
+        if (!Number.isFinite(novo) || novo > 20) return atual;
+        mudancas[chave] = novo;
+      }
+
+      const conAntes = Number(base.con);
+      const conDepois = mudancas.con ?? conAntes;
+      const hpMax = Number(atual.combat?.hp_max);
+      const nivel = Number(atual.level ?? atual.total_level);
+      const ganhoHp =
+        (Math.floor((conDepois - 10) / 2) - Math.floor((conAntes - 10) / 2)) * nivel;
+
+      return {
+        ...atual,
+        ...(atual.atributos && { atributos: { ...atual.atributos, ...mudancas } }),
+        ...(atual.attributes && { attributes: { ...atual.attributes, ...mudancas } }),
+        ...(ganhoHp > 0 && hpMax > 0 && {
+          combat: { ...atual.combat, hp_max: hpMax + ganhoHp },
+        }),
+        escolhas_level_up: escolhas.map(item =>
+          item.id === escolhaId
+            ? { ...item, resolvida: true, tipo: 'atributos', atributos: mudancas }
+            : item
+        ),
+      };
+    });
   }
 
 async function abrirSkill(skillName) {
@@ -2730,6 +2835,19 @@ useEffect(() => {
             </div>
           </div>
         )}
+
+        {abaAtiva === 'atributos' && !exportandoPDF && String(ficha.ruleset) === '2024' &&
+        (ficha.escolhas_level_up ?? [])
+          .filter(item => !item.resolvida && item.classe && Number.isInteger(item.nivel))
+          .map(escolha => (
+            <MelhoriaAtributo2024
+              key={escolha.id}
+              escolha={escolha}
+              atributos={ficha.atributos ?? ficha.attributes ?? {}}
+              rotulos={attrLabel}
+              onAplicar={aplicarMelhoria2024}
+            />
+        ))}
 
         {/* PERÍCIAS */}
           {(abaAtiva === 'atributos' || exportandoPDF) && ficha.attributes && (
