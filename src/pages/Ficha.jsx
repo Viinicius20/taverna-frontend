@@ -306,6 +306,119 @@ const SLUGS_COMPENDIO = new Map([
   ['stunning strike', 'stunning-strike'],
 ]);
 
+function TalentosFicha({ talentos, edicao, onAdicionar }) {
+  const [nome, setNome] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [catalogo, setCatalogo] = useState(null);
+  const [buscando, setBuscando] = useState(false);
+  const [mensagem, setMensagem] = useState('');
+
+  function registrar(e) {
+    e.preventDefault();
+    const titulo = nome.trim();
+    if (!titulo) return;
+
+    const duplicado = talentos.some(talento => {
+      const salvo = typeof talento === 'string' ? talento : talento?.nome || talento?.name;
+      return salvo?.trim().toLowerCase() === titulo.toLowerCase();
+    });
+
+    if (duplicado) {
+      setMensagem('Esse talento já está na ficha.');
+      return;
+    }
+
+    onAdicionar({ nome: titulo, descricao: descricao.trim() });
+    setNome('');
+    setDescricao('');
+    setMensagem('Talento adicionado. Use Salvar Ficha pra gravar.');
+  }
+
+  async function buscarCatalogo() {
+    setBuscando(true);
+    setMensagem('');
+
+    try {
+      const { data } = await api.get('/compendio', {
+        params: { edicao, categoria: 'talento', limite: 100 },
+      });
+      setCatalogo(data.data ?? []);
+    } catch {
+      setMensagem('Não foi possível carregar os talentos do Compêndio.');
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  const campo =
+    'w-full rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-3 py-2 text-sm text-[#e8e0d8]';
+  const botao =
+    'rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-50';
+
+  return (
+    <section className="mb-6 space-y-4 rounded-sm border border-[#c8a84b25] bg-[#161410] p-4">
+      <h2 style={cinzel} className="text-[#e1c77c]">Talentos da ficha</h2>
+
+      {talentos.length === 0 && (
+        <p className="text-sm text-[#b5a78e]">Nenhum talento registrado.</p>
+      )}
+
+      {talentos.map((talento, i) => {
+        const titulo = typeof talento === 'string' ? talento : talento?.nome || talento?.name;
+        const texto = typeof talento === 'object' ? talento?.descricao || talento?.description : '';
+
+        return (
+          <details key={i} className="rounded-sm border border-[#c8a84b20] p-3">
+            <summary className="cursor-pointer text-sm text-[#e1c77c]">{titulo}</summary>
+            {texto && <p className="mt-2 whitespace-pre-wrap text-sm">{texto}</p>}
+          </details>
+        );
+      })}
+
+      <form onSubmit={registrar} className="space-y-2 border-t border-[#c8a84b20] pt-3">
+        <button type="button" className={botao} disabled={buscando} onClick={buscarCatalogo}>
+          {buscando ? 'Buscando…' : 'Buscar no Compêndio'}
+        </button>
+
+        {catalogo?.length === 0 && (
+          <p className="text-xs text-[#b5a78e]">Ainda não há cartões de talento nesta edição.</p>
+        )}
+
+        {!!catalogo?.length && (
+          <select
+            className={campo}
+            aria-label="Talento do Compêndio"
+            value=""
+            onChange={e => {
+              const talento = catalogo.find(item => item.slug === e.target.value);
+              if (!talento) return;
+              setNome(talento.nome);
+              setDescricao(talento.descricao);
+              setMensagem('');
+            }}
+          >
+            <option value="">Escolher talento do Compêndio…</option>
+            {catalogo.map(item => (
+              <option key={item.slug} value={item.slug}>{item.nome}</option>
+            ))}
+          </select>
+        )}
+
+        <input className={campo} aria-label="Nome do talento" placeholder="Nome do talento"
+          value={nome} onChange={e => setNome(e.target.value)} maxLength={100} required />
+        <textarea className={campo} aria-label="Descrição do talento" placeholder="Descrição ou regra da mesa"
+          value={descricao} onChange={e => setDescricao(e.target.value)} rows={3} />
+
+        <button type="submit" className={botao} disabled={!nome.trim()}>
+          Registrar talento
+        </button>
+      </form>
+
+      {mensagem && <p role="status" className="text-xs text-[#b5a78e]">{mensagem}</p>}
+    </section>
+  );
+}
+
 function SinergiasFicha({ ficha }) {
   const edicao = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
   const nomes = new Set(
@@ -399,7 +512,6 @@ function SinergiasFicha({ ficha }) {
 export default function Ficha() {
   const { id } = useParams();
   const navigate = useNavigate();
-
   const [personagem, setPersonagem] = useState(null);
   const [ficha, setFicha] = useState(null);
   const [carregando, setCarregando] = useState(true);
@@ -416,21 +528,15 @@ export default function Ficha() {
   const [modal, setModal] = useState(null);
   const [descricaoSkill, setDescricaoSkill] = useState(null);
   const [carregandoSkill, setCarregandoSkill] = useState(false);
-
   const [modalAddSpell, setModalAddSpell] = useState(false);
   const [availableSpells, setAvailableSpells] = useState([]);
   const [loadingSpells, setLoadingSpells] = useState(false);
-
   const [tab, setTab] = useState('procurar'); 
   const [homebrewInput, setHomebrewInput] = useState('');
   const [criandoHomebrew, setCriandoHomebrew] = useState(false);
-
   const [spellDetalhes, setSpellDetalhes] = useState(null);
-
   const [abaInventario, setAbaInventario] = useState('todos');
-
   const [itemInventarioDetalhes, setItemInventarioDetalhes] = useState(null);
-
   const [mensagensSecretas, setMensagensSecretas] = useState([]);
   const [erroRevisao, setErroRevisao] = useState('');
   const [fichaPreview, setFichaPreview] = useState(null);
@@ -440,20 +546,15 @@ export default function Ficha() {
   const [modoHp, setModoHp] = useState('fixo');
   const [levelUpDiff, setLevelUpDiff] = useState([]);
   const [modalRevisao, setModalRevisao] = useState(false);
-
   const [modalArquetipo, setModalArquetipo] = useState(false);
   const [arquetiposDisponiveis, setArquetiposDisponiveis] = useState([]);
   const [arquetipoSelecionado, setArquetipoSelecionado] = useState('');
   const [pendingLevelUp, setPendingLevelUp] = useState(null);
-
   const [ataques, setAtaques] = useState(ficha?.ataques || []);
   const [novoAtaque, setNovoAtaque] = useState({ nome: '', bonus: '', dano: '', tipo: '' });
   const [adicionandoAtaque, setAdicionandoAtaque] = useState(false);
   const [resultadoRolagem, setResultadoRolagem] = useState(null);
-
-
   const [notas, setNotas] = useState(ficha?.notas_privadas || '');
-
   const [modalEnviarItem, setModalEnviarItem] = useState(null); 
   const [personagens, setPersonagens] = useState([]); 
   const [enviarCopia, setEnviarCopia] = useState(false); 
@@ -479,20 +580,16 @@ export default function Ficha() {
   const [criandoManual, setCriandoManual] = useState(false);
 
   const [exportandoPDF, setExportandoPDF] = useState(false);
-
   const [changelogNaoLido, setChangelogNaoLido] = useState([]);
   const [caixaMundoMudou, setCaixaMundoMudou] = useState(false);
   const changelogsJaMostrados = useRef(new Set());
-
   const [gazetaAtual, setGazetaAtual] = useState(null);
   const [modalGazeta, setModalGazeta] = useState(false);
-
   const [atividadeDowntime, setAtividadeDowntime] = useState('');
   const [focoDowntime, setFocoDowntime] = useState('');
   const [enviandoDowntime, setEnviandoDowntime] = useState(false);
   const [downtimeResolvidos, setDowntimeResolvidos] = useState([]);
   const [modalDowntimeResultado, setModalDowntimeResultado] = useState(false);
-
   const [handoutsRecebidos, setHandoutsRecebidos] = useState([]);
   const [documentoDoDiario, setDocumentoDoDiario] = useState(null);
   const [diario, setDiario] = useState(null);
@@ -500,15 +597,12 @@ export default function Ficha() {
   const [notasDiario, setNotasDiario] = useState({}); 
   const [notaAberta, setNotaAberta] = useState(null);
   const [salvandoNota, setSalvandoNota] = useState(false);
-
   const [wikiPaginas, setWikiPaginas] = useState([]);
   const [wikiAberta, setWikiAberta] = useState(null);
-
   const downtimeJaMostrados = useRef(new Set());
-
   const [respostasCofre, setRespostasCofre] = useState({});
   const [abrindoCofre, setAbrindoCofre] = useState(null);
-
+  const [secaoHabilidades, setSecaoHabilidades] = useState('classe');
 
 
   const ACOES_COMBATE = {
@@ -882,7 +976,9 @@ async function abrirSkill(skillName) {
       const classNameOriginal = (ficha.classes && ficha.classes.length > 0) 
         ? ficha.classes[0].name 
         : 'Wizard';
-      const className = normalizarClasseParaEN(classNameOriginal);
+      const className = temSubclasseConjuradora
+        ? 'Wizard'
+        : normalizarClasseParaEN(classNameOriginal);
       const res = await api.get(`/spells?class_name=${className}`);
       setAvailableSpells(res.data.data);
     } catch {
@@ -921,7 +1017,7 @@ async function abrirSkill(skillName) {
       ...prev,
       spellcasting: {
         ...prev.spellcasting,
-        spells: [...(prev.spellcasting.spells || []), 
+        spells: [...(prev.spellcasting?.spells || []), 
           { 
             name: spell.name, 
             level: spell.level, 
@@ -1601,6 +1697,43 @@ async function abrirCofre(h) {
   console.log("RENDER — modalArquetipo:", modalArquetipo);
 
   // ===== FIM FUNÇÕES LEVEL UP =====
+
+  const temSubclasseConjuradora = [
+  ...Object.values(ficha?.arquetipos ?? {}),
+  ficha?.arquetipo,
+  ficha?.subclass,
+].some(valor => {
+  if (typeof valor !== 'string') return false;
+
+  const nome = valor.normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+  return [
+    'cavaleiro arcano',
+    'cavaleiro eldritch',
+    'eldritch knight',
+    'trapaceiro arcano',
+    'arcane trickster',
+  ].includes(nome);
+});
+
+const temMagiasNaFicha = Boolean(ficha?.spellcasting);
+
+useEffect(() => {
+  if (!temSubclasseConjuradora || temMagiasNaFicha) return;
+
+  setFicha(atual => {
+    if (!atual || atual.spellcasting) return atual;
+
+    return {
+      ...atual,
+      spellcasting: { ability: 'int', dc: 0, spells: [] },
+    };
+  });
+}, [temSubclasseConjuradora, temMagiasNaFicha]);
+
   if (carregando) return (
     <div className="min-h-screen bg-[#0f0e0c] flex items-center justify-center" style={crimson}>
       <div className="flex flex-col items-center gap-4">
@@ -2530,8 +2663,40 @@ async function abrirCofre(h) {
           <SinergiasFicha ficha={ficha} />
         )}
 
+        {abaAtiva === 'habilidades' && !exportandoPDF && (
+          <>
+            <div className="mb-4 flex gap-2">
+              {[
+                ['classe', 'Habilidades'],
+                ['talentos', 'Talentos'],
+              ].map(([idSecao, rotulo]) => (
+                <button
+                  key={idSecao}
+                  type="button"
+                  aria-pressed={secaoHabilidades === idSecao}
+                  onClick={() => setSecaoHabilidades(idSecao)}
+                  className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] aria-pressed:bg-[#c8a84b25]"
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+
+            {secaoHabilidades === 'talentos' && (
+              <TalentosFicha
+                talentos={ficha.feats ?? []}
+                edicao={String(ficha.ruleset) === '2024' ? '2024' : '2014'}
+                onAdicionar={talento => setFicha(atual => ({
+                  ...atual,
+                  feats: [...(atual.feats ?? []), talento],
+                }))}
+              />
+            )}
+          </>
+        )}
+
         {/* HABILIDADES DE CLASSE */}
-        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
+        {(abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF && ficha.features && (
           <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
             <div className="px-6 py-4 border-b border-[#c8a84b15]">
               <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">HABILIDADES DE CLASSE</p>
@@ -2559,7 +2724,7 @@ async function abrirCofre(h) {
         )}
 
         {/* FEATURES RACIAIS & ANTECEDENTE */}
-        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && ficha.features.some(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente')) && (
+        {(abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF && ficha.features && ficha.features.some(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente')) && (
           <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
             <div className="px-6 py-4 border-b border-[#c8a84b15]">
               <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">RAÇA & ANTECEDENTE</p>
@@ -2580,7 +2745,7 @@ async function abrirCofre(h) {
         )}
 
         {/* AÇÕES EM COMBATE */}
-        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
+        {(abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF && ficha.features && (
           <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
             <div className="px-6 py-4 border-b border-[#c8a84b15]">
               <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">AÇÕES EM COMBATE</p>
