@@ -58,6 +58,11 @@ export default function Enciclopedia() {
   const aberta = paginas.find(p => p.id === paginaAberta);
   const secao = SECOES.find(s => s.chave === aba);
 
+  const reliquias = (dados.itens || []).filter(item => item.reliquia);
+  const itensDaSecao = (dados[secao?.chave] || []).filter(
+    item => secao?.chave !== 'itens' || !item.reliquia
+  );
+
   return (
     <div className="min-h-screen bg-[#0f0e0c] text-[#e8e0d0]" style={crimson}>
       <nav className="flex items-center justify-between px-6 py-4 border-b border-[#c8a84b20]">
@@ -101,11 +106,48 @@ export default function Enciclopedia() {
           </div>
         ))}
 
-        {secao && (
-          (dados[secao.chave] || []).length === 0
-            ? <p className="text-[#8a7e68] text-sm">Nada descoberto aqui ainda.</p>
-            : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {dados[secao.chave].map(x => (
+        {aba === 'itens' && reliquias.length > 0 && (
+          <section className="mb-6">
+            <h2 style={cinzel} className="mb-3 text-xl text-[#e1c77c]">
+              Relíquias &amp; Lendas
+            </h2>
+            <div className="grid items-start gap-3 sm:grid-cols-2">
+              {reliquias.map(item => (
+                <details key={item.id} className="rounded-sm border border-[#c8a84b30] bg-[#161410]">
+                  <summary className="cursor-pointer px-4 py-3 text-[#e8e0d8]" style={cinzel}>
+                    {item.nome}
+                    {item.subtitulo && (
+                      <span className="ml-2 text-xs text-[#b5a78e]">{item.subtitulo}</span>
+                    )}
+                  </summary>
+                  <div className="space-y-3 border-t border-[#c8a84b20] p-4 text-sm text-[#b5a78e]">
+                    {item.imagem && (
+                      <img src={item.imagem} alt={item.nome} loading="lazy"
+                        className="max-h-64 w-full rounded-sm object-contain" />
+                    )}
+                    <p>{item.reliquia.historia || 'História desconhecida.'}</p>
+                    <p>Último registro · {item.reliquia.ultimo_registro || 'Desconhecido'}</p>
+                    {item.reliquia.propriedades.length > 0 && (
+                      <ul className="list-disc space-y-1 pl-5">
+                        {item.reliquia.propriedades.map((texto, i) => (
+                          <li key={i}>{texto || 'Propriedade desconhecida'}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+
+          {secao && (
+            itensDaSecao.length === 0
+              ? (aba === 'itens' && reliquias.length > 0
+                  ? null
+                  : <p className="text-[#8a7e68] text-sm">Nada descoberto aqui ainda.</p>)
+              : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {itensDaSecao.map(x => (
                   <div
                     key={x.id}
                     id={secao.tipo === 'npc' ? `enc-npc-${x.id}` : undefined}
@@ -128,8 +170,8 @@ export default function Enciclopedia() {
                   </div>
                 ))}
               </div>
-        )}
-      </div>
-    </div>
-  );
-}
+            )}
+          </div>
+        </div>
+      );
+    }

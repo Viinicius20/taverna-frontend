@@ -33,6 +33,105 @@ const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
 const NIVEIS_SEGREDO = ['🔒 Trancado', '👁️ Pista', '❓ Suspeita', '💡 Descoberta parcial', '🔓 Verdade'];
 
+function RevisarReliquia({ itemId }) {
+  const [dados, setDados] = useState(null);
+  const [mensagem, setMensagem] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const url = `/magic-items/${itemId}/reliquia`;
+
+  async function carregar() {
+    setOcupado(true);
+    setMensagem('');
+    try {
+      const res = await api.get(url);
+      setDados(res.data.data);
+      if (!res.data.data) setMensagem('Este item não está catalogado como relíquia.');
+    } catch {
+      setMensagem('Não foi possível carregar a relíquia.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function salvar() {
+    setOcupado(true);
+    setMensagem('');
+    try {
+      const res = await api.patch(url, {
+        historia_revelada: dados.historia_revelada,
+        registro_revelado: dados.registro_revelado,
+        propriedades_reveladas: dados.propriedades_reveladas,
+        boatos_aprovados: dados.boatos_aprovados,
+      });
+      setDados(res.data.data);
+      setMensagem('Revisão salva.');
+    } catch {
+      setMensagem('Não foi possível salvar a revisão.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const alterar = (campo, valor) => setDados(atual => ({ ...atual, [campo]: valor }));
+  const botao = 'rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-40';
+
+  return (
+    <section className="mt-4 border-t border-[#c8a84b20] pt-4 text-sm">
+      {!dados ? (
+        <button type="button" className={botao} disabled={ocupado} onClick={carregar}>
+          Revisar relíquia
+        </button>
+      ) : (
+        <fieldset disabled={ocupado} className="space-y-3">
+          <label className="block">
+            <input type="checkbox" checked={dados.historia_revelada}
+              onChange={e => alterar('historia_revelada', e.target.checked)} />
+            {' '}Revelar história
+          </label>
+          <p>{dados.historia}</p>
+
+          {dados.ultimo_registro && (
+            <label className="block">
+              <input type="checkbox" checked={dados.registro_revelado}
+                onChange={e => alterar('registro_revelado', e.target.checked)} />
+              {' '}Revelar último registro · {dados.ultimo_registro}
+            </label>
+          )}
+
+          {dados.propriedades.map((texto, i) => (
+            <label key={i} className="block">
+              <input type="checkbox" checked={dados.propriedades_reveladas.includes(i)}
+                onChange={e => alterar(
+                  'propriedades_reveladas',
+                  e.target.checked
+                    ? [...dados.propriedades_reveladas, i]
+                    : dados.propriedades_reveladas.filter(indice => indice !== i)
+                )} />
+              {' '}{texto}
+            </label>
+          ))}
+
+          <ul className="space-y-1 border-t border-[#c8a84b20] pt-3">
+            {dados.boatos.map((boato, i) => (
+              <li key={i}>
+                <strong>{boato.falso ? 'Falso' : 'Verdadeiro'}</strong> · {boato.texto}
+              </li>
+            ))}
+          </ul>
+
+          <label className="block">
+            <input type="checkbox" checked={dados.boatos_aprovados}
+              onChange={e => alterar('boatos_aprovados', e.target.checked)} />
+            {' '}Liberar boatos no sorteio quando a relíquia for revelada ao grupo
+          </label>
+          <button type="button" className={botao} onClick={salvar}>Salvar revisão</button>
+        </fieldset>
+      )}
+      {mensagem && <p role="status" className="mt-2 text-xs text-[#b5a78e]">{mensagem}</p>}
+    </section>
+  );
+}
+
 export default function Mestre() {
   const navigate = useNavigate();
   const [npcs, setNpcs] = useState([]);
@@ -68,6 +167,7 @@ export default function Mestre() {
   const [criandoItem, setCriandoItem] = useState(false);
   const [itemDetalhes, setItemDetalhes] = useState(null);
   const [novoItemRaridade, setNovoItemRaridade] = useState('');
+  const [novoItemReliquia, setNovoItemReliquia] = useState(false);
   const [rulesQuery, setRulesQuery] = useState('');
   const [rulesResult, setRulesResult] = useState(null);
   const [buscandoRegra, setBuscandoRegra] = useState(false);
@@ -543,7 +643,8 @@ async function criarItemHomebrew() {
       rarity: novoItemRaridade,
       identificado: novoItemIdentificado,
       nome_misterioso: novoItemNomeMisterioso,
-      contexto: novoItemContexto
+      contexto: novoItemContexto,
+      reliquia: novoItemRaridade === 'Lendário' && novoItemReliquia,
     });
     setNovoItemContexto('');
     setMagicItems(prev => [res.data.data, ...prev]);
@@ -551,6 +652,7 @@ async function criarItemHomebrew() {
     setNovoItemRaridade('');
     setNovoItemIdentificado(true);
     setNovoItemNomeMisterioso('');
+    setNovoItemReliquia(false);
   } catch {
     setErro('Erro ao criar item mágico.');
   }
@@ -2327,6 +2429,18 @@ useEffect(() => {
   )}
 </div>
 
+{novoItemRaridade === 'Lendário' && (
+  <label className="flex items-center gap-2 text-sm text-[#e1c77c]">
+    <input
+      type="checkbox"
+      checked={novoItemReliquia}
+      onChange={e => setNovoItemReliquia(e.target.checked)}
+      className="accent-[#c8a84b]"
+    />
+    Catalogar como relíquia
+  </label>
+)}
+
 {/* ALMANAQUE DE ITENS MÁGICOS */}
 <div className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
@@ -2465,6 +2579,10 @@ useEffect(() => {
                   <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">MECÂNICA</p>
                   <p className="text-[#9a8e78] text-sm leading-relaxed">{limparMarkdown(sel.mechanics)}</p>
                 </div>
+              )}
+
+              {sel.rarity === 'Lendário' && (
+                <RevisarReliquia key={sel.id} itemId={sel.id} />
               )}
 
               <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#c8a84b10]">
