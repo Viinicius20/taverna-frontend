@@ -74,6 +74,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const [subclasseMonge2024, setSubclasseMonge2024] = useState('');
   const [mensagemRascunho, setMensagemRascunho] = useState('');
   const [slotRascunho, setSlotRascunho] = useState('a');
+  const [comparacaoRascunhos, setComparacaoRascunhos] = useState(null);
 
   useEffect(() => {
     let ativo = true;
@@ -267,6 +268,7 @@ function salvarRascunho() {
       edicaoSimulacao,
       subclasseMonge2024,
     }));
+    setComparacaoRascunhos(null);
     setMensagemRascunho('Rascunho salvo neste navegador.');
   } catch {
     setMensagemRascunho('Não foi possível salvar o rascunho neste navegador.');
@@ -305,6 +307,58 @@ function retomarRascunho() {
     setMensagemRascunho('Rascunho retomado.');
   } catch {
     setMensagemRascunho('Não foi possível ler o rascunho salvo.');
+  }
+}
+
+function compararRascunhos() {
+  setComparacaoRascunhos(null);
+
+  try {
+    const chaves = [chaveBaseRascunho, `${chaveBaseRascunho}:b`];
+    const salvos = chaves.map(chave =>
+      JSON.parse(localStorage.getItem(chave) ?? 'null')
+    );
+
+    if (salvos.some(salvo => !salvo)) {
+      setMensagemRascunho('Salve um rascunho no A e outro no B pra comparar.');
+      return;
+    }
+
+    if (salvos.some(salvo => salvo.base !== baseRascunho)) {
+      setMensagemRascunho('Um dos rascunhos foi salvo com níveis diferentes dos atuais.');
+      return;
+    }
+
+    const comparacao = salvos.map(salvo => {
+      const classes = new Map(
+        classesAtuais.map(classe => [chaveClasse(classe.nome), { ...classe }])
+      );
+
+      for (const nome of salvo.trajetoria) {
+        const id = chaveClasse(nome);
+        const anterior = classes.get(id);
+        classes.set(id, {
+          nome: anterior?.nome ?? nome,
+          nivel: (anterior?.nivel ?? 0) + 1,
+        });
+      }
+
+      const total = nivelAtual + salvo.trajetoria.length;
+      const edicao = salvo.edicaoSimulacao || edicaoFicha;
+
+      return {
+        total,
+        edicao,
+        proficiencia: 2 + Math.floor((total - 1) / 4),
+        classes: [...classes.values()],
+        maoAberta: edicao === '2024' && salvo.subclasseMonge2024 === 'open-hand',
+      };
+    });
+
+    setMensagemRascunho('');
+    setComparacaoRascunhos(comparacao);
+  } catch {
+    setMensagemRascunho('Não foi possível ler os rascunhos salvos.');
   }
 }
 
@@ -449,6 +503,19 @@ function retomarRascunho() {
                 Retomar rascunho
               </button>
 
+              <button
+                type="button"
+                className={botao}
+                disabled={!consistentes}
+                aria-expanded={Boolean(comparacaoRascunhos)}
+                onClick={() => {
+                  if (comparacaoRascunhos) setComparacaoRascunhos(null);
+                  else compararRascunhos();
+                }}
+              >
+                {comparacaoRascunhos ? 'Fechar comparação' : 'Comparar A e B'}
+              </button>
+
               <select
                 aria-label="Rascunho selecionado"
                 value={slotRascunho}
@@ -468,6 +535,30 @@ function retomarRascunho() {
                 </span>
               )}
             </div>
+
+            {comparacaoRascunhos && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {comparacaoRascunhos.map((plano, indice) => (
+                  <section
+                    key={indice}
+                    className="rounded-sm border border-[#c8a84b25] bg-[#0f0e0c] p-3 text-sm"
+                  >
+                    <h3 style={cinzel} className="mb-2 text-[#e1c77c]">
+                      Rascunho {indice === 0 ? 'A' : 'B'} · {plano.edicao}
+                    </h3>
+                    <p>Nível total {plano.total} · Proficiência +{plano.proficiencia}</p>
+                    <ul className="mt-2 space-y-1">
+                      {plano.classes.map(classe => (
+                        <li key={classe.nome}>{classe.nome} {classe.nivel}</li>
+                      ))}
+                    </ul>
+                    {plano.maoAberta && (
+                      <p className="mt-2 text-[#b5a78e]">Guerreiro da Mão Aberta</p>
+                    )}
+                  </section>
+                ))}
+              </div>
+            )}
 
             <p role="status" className="text-xs text-[#b5a78e]">
               {compendioAtual?.erro
