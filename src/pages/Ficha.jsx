@@ -343,7 +343,13 @@ function SinergiasFicha({ ficha }) {
     });
   }
 
-  if (!dicas.length) return null;
+  if (!dicas.length) {
+    return (
+      <p className="mb-4 text-xs text-[#b5a78e]">
+        Nenhuma combinação cadastrada para as habilidades desta ficha.
+      </p>
+    );
+  }
 
   return (
     <section className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410] p-4">
@@ -2465,7 +2471,7 @@ async function abrirCofre(h) {
             </div>
           )}
 
-        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
+        {abaAtiva === 'habilidades' && !exportandoPDF && (
           <SinergiasFicha ficha={ficha} />
         )}
 
