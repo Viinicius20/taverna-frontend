@@ -761,6 +761,7 @@ export default function Ficha() {
   const [modalAddSpell, setModalAddSpell] = useState(false);
   const [availableSpells, setAvailableSpells] = useState([]);
   const [loadingSpells, setLoadingSpells] = useState(false);
+  const [listaMagiasAtiva, setListaMagiasAtiva] = useState('');
   const [tab, setTab] = useState('procurar'); 
   const [homebrewInput, setHomebrewInput] = useState('');
   const [criandoHomebrew, setCriandoHomebrew] = useState(false);
@@ -1244,22 +1245,29 @@ async function abrirSkill(skillName) {
   setCarregandoSkill(false);
 }
 
-  async function abrirModalAddSpell() {
-    setModalAddSpell(true);
+  async function buscarFeiticosDaLista(className) {
+    setListaMagiasAtiva(className);
     setLoadingSpells(true);
+    setAvailableSpells([]);
+
     try {
-      const classNameOriginal = (ficha.classes && ficha.classes.length > 0) 
-        ? ficha.classes[0].name 
-        : 'Wizard';
-      const className = temSubclasseConjuradora
-        ? 'Wizard'
-        : normalizarClasseParaEN(classNameOriginal);
-      const res = await api.get(`/spells?class_name=${className}`);
-      setAvailableSpells(res.data.data);
+      const { data } = await api.get('/spells', {
+        params: { class_name: className },
+      });
+      setAvailableSpells(data.data ?? []);
     } catch {
       setAvailableSpells([]);
+    } finally {
+      setLoadingSpells(false);
     }
-    setLoadingSpells(false);
+  }
+
+  function abrirModalAddSpell() {
+    const classeOriginal = ficha.classes?.[0]?.name || ficha.class || 'Wizard';
+    const listaInicial = listasDeMagia[0] || normalizarClasseParaEN(classeOriginal);
+
+    setModalAddSpell(true);
+    buscarFeiticosDaLista(listaInicial);
   }
 
   async function criarMagiaManual() {
@@ -1994,6 +2002,22 @@ async function abrirCofre(h) {
   ficha?.subclass,
 ].some(valor => {
   if (typeof valor !== 'string') return false;
+
+    const classesComLista = new Set([
+    'Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin',
+    'Ranger', 'Sorcerer', 'Warlock', 'Wizard',
+  ]);
+
+  const classesDaFicha = ficha?.classes?.length
+    ? ficha.classes.map(classe => classe.name)
+    : [ficha?.class];
+
+  const listasDeMagia = [...new Set([
+    ...classesDaFicha
+      .map(nome => normalizarClasseParaEN(nome))
+      .filter(nome => classesComLista.has(nome)),
+    ...(temSubclasseConjuradora ? ['Wizard'] : []),
+  ])];
 
   const nome = valor.normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -2746,6 +2770,24 @@ useEffect(() => {
                     CRIAR COM IA
                   </button>
                 </div>
+
+                {listasDeMagia.length > 1 && (
+                <label className="mb-3 block text-sm text-[#b5a78e]">
+                  Lista de magias
+                  <select
+                    value={listaMagiasAtiva}
+                    disabled={loadingSpells}
+                    onChange={e => buscarFeiticosDaLista(e.target.value)}
+                    className="mt-1 block w-full rounded-sm border border-[#c8a84b40] bg-[#0f0e0c] px-3 py-2"
+                  >
+                    {listasDeMagia.map(lista => (
+                      <option key={lista} value={lista}>
+                        {({ Wizard: 'Mago', Warlock: 'Bruxo' })[lista] ?? lista}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
                 {tab === 'procurar' && (
                   <div className="space-y-2 max-h-64 overflow-y-auto">
