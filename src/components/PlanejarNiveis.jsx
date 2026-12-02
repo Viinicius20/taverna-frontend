@@ -119,14 +119,25 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
       linhas.push(`Escolha de subclasse: ${regra.arquetipos.join(', ')}`);
     }
 
-    const classeCompendio = id === 'monge' ? 'monk' : id;
+    const classeCompendio = id === 'monge' ? 'monk' : id === 'ladino' ? 'rogue' : id;
 
-    if (edicaoCompendio === '2024' && classeCompendio === 'monk') {
-      if (nivel === 3) linhas.push('Escolha de subclasse de Monge');
-      if ([4, 8, 12, 16].includes(nivel)) {
-        linhas.push('Melhoria de atributo ou outro talento elegível');
+    if (edicaoCompendio === '2024') {
+      const niveisTalento = {
+        monk: [4, 8, 12, 16],
+        rogue: [4, 8, 10, 12, 16],
+      }[classeCompendio];
+
+      if (niveisTalento) {
+        if (nivel === 3) linhas.push('Escolha de subclasse');
+        if (niveisTalento.includes(nivel)) {
+          linhas.push('Melhoria de atributo ou outro talento elegível');
+        }
+        if (nivel === 19) linhas.push('Dádiva Épica ou outro talento elegível');
       }
-      if (nivel === 19) linhas.push('Dádiva Épica ou outro talento elegível');
+
+      if (classeCompendio === 'rogue' && [9, 13, 17].includes(nivel)) {
+        linhas.push('Habilidade da subclasse de Ladino');
+      }
     }
 
     for (const habilidade of habilidadesCompendio) {
@@ -348,6 +359,7 @@ useEffect(() => {
               </div>
             ))}
 
+            {edicaoCompendio === '2014' && (
             <div className="space-y-2 border-t border-[#c8a84b20] pt-3">
               <p className="text-sm text-[#b5a78e]">Pontos para simular: {pontos - gastos}/{pontos}</p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -374,6 +386,7 @@ useEffect(() => {
                 })}
               </div>
             </div>
+            )}
 
             <p className="text-xs text-[#b5a78e]">
               Fechar descarta o rascunho. Requisitos de multiclasse, efeitos de talentos,
