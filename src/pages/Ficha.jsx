@@ -344,6 +344,9 @@ export default function Ficha() {
   const [mensagensSecretas, setMensagensSecretas] = useState([]);
   const [erroRevisao, setErroRevisao] = useState('');
   const [fichaPreview, setFichaPreview] = useState(null);
+  const [hpLevelUp, setHpLevelUp] = useState(null);
+  const [rolagemHp, setRolagemHp] = useState(null);
+  const [modoHp, setModoHp] = useState('fixo');
   const [levelUpDiff, setLevelUpDiff] = useState([]);
   const [modalRevisao, setModalRevisao] = useState(false);
 
@@ -1069,6 +1072,10 @@ await fazerLevelUpComClasse(proximoNivel, null);
       }
     }
 
+    setHpLevelUp(res.data.hp_level_up ?? null);
+    setRolagemHp(null);
+    setModoHp('fixo');
+
     setFichaPreview(novaFicha);
     setLevelUpDiff(diff);
 
@@ -1177,6 +1184,29 @@ async function confirmarLevelUp() {
           nivelAlvo: nivel,
         }));
     });
+
+    function escolherHpLevelUp(modo) {
+      if (!hpLevelUp || salvando) return;
+
+      let resultado = rolagemHp;
+      if (modo === 'rolado' && resultado === null) {
+        resultado = Math.floor(Math.random() * hpLevelUp.dado) + 1;
+        setRolagemHp(resultado);
+      }
+
+      const base = modo === 'rolado' ? resultado : hpLevelUp.valor_fixo;
+      const ganho = Math.max(1, base + hpLevelUp.mod_con);
+      const hpMax = hpLevelUp.hp_max_anterior + ganho;
+
+      setModoHp(modo);
+      setFichaPreview(prev => ({
+        ...prev,
+        combat: { ...prev.combat, hp_max: hpMax, hp: hpMax },
+      }));
+      setLevelUpDiff(prev => prev.map(m =>
+        m.campo === 'combat.hp_max' ? { ...m, para: hpMax } : m
+      ));
+    }
 
     await api.put(`/characters/${id}`, {
       data: novaFicha,
@@ -3000,6 +3030,37 @@ async function abrirCofre(h) {
           </p>
         )}
 
+        {hpLevelUp && (
+          <div className="space-y-2 border-b border-[#c8a84b20] pb-3">
+            <p className="text-sm text-[#b5a78e]">
+              Pontos de vida · d{hpLevelUp.dado} · CON {hpLevelUp.mod_con >= 0 ? '+' : ''}
+              {hpLevelUp.mod_con}
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={salvando}
+                aria-pressed={modoHp === 'fixo'}
+                onClick={() => escolherHpLevelUp('fixo')}
+                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] aria-pressed:bg-[#c8a84b25]"
+              >
+                Valor fixo ({hpLevelUp.valor_fixo})
+              </button>
+
+              <button
+                type="button"
+                disabled={salvando}
+                aria-pressed={modoHp === 'rolado'}
+                onClick={() => escolherHpLevelUp('rolado')}
+                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] aria-pressed:bg-[#c8a84b25]"
+              >
+                {rolagemHp === null ? 'Rolar dado de vida' : `Usar rolagem (${rolagemHp})`}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Mudanças numéricas — editáveis */}
         {levelUpDiff.filter(m => m.tipo === 'numero').length > 0 && (
           <div>
@@ -3011,23 +3072,29 @@ async function abrirCofre(h) {
                   <div className="flex items-center gap-3">
                     <span style={cinzel} className="text-[#8a7e68] text-sm line-through">{m.de ?? '—'}</span>
                     <span className="text-[#8a7e68]">→</span>
-                    <input
-                      type="number"
-                      defaultValue={m.para}
-                      onChange={e => {
-                        const val = Number(e.target.value);
-                        setFichaPreview(prev => {
-                          const copia = structuredClone(prev);
-                          const partes = m.campo.split('.');
-                          if (partes.length === 1) copia[partes[0]] = val;
-                          else if (partes.length === 2) copia[partes[0]][partes[1]] = val;
-                          else if (partes.length === 3) copia[partes[0]][partes[1]][partes[2]] = val;
-                          return copia;
-                        });
-                      }}
-                      className="bg-[#161410] border border-[#c8a84b40] text-[#c8a84b] text-center text-sm w-16 py-1 focus:outline-none focus:border-[#c8a84b80]"
-                      style={{ ...cinzel, borderRadius: '2px' }}
-                    />
+                    {m.campo === 'combat.hp_max' && hpLevelUp ? (
+                      <span className="text-[#c8a84b] text-sm">
+                        {m.para}
+                      </span>
+                    ) : (
+                      <input
+                        type="number"
+                        defaultValue={m.para}
+                        onChange={e => {
+                          const val = Number(e.target.value);
+                          setFichaPreview(prev => {
+                            const copia = structuredClone(prev);
+                            const partes = m.campo.split('.');
+                            if (partes.length === 1) copia[partes[0]] = val;
+                            else if (partes.length === 2) copia[partes[0]][partes[1]] = val;
+                            else if (partes.length === 3) copia[partes[0]][partes[1]][partes[2]] = val;
+                            return copia;
+                          });
+                        }}
+                        className="bg-[#161410] border border-[#c8a84b40] text-[#c8a84b] text-center text-sm w-16 py-1"
+                        style={{ ...cinzel, borderRadius: '2px' }}
+                      />
+                    )}
                   </div>
                 </div>
               ))}
