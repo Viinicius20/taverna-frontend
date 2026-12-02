@@ -104,6 +104,8 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   
   const marcos = [];
 
+  const [subclasseMonge2024, setSubclasseMonge2024] = useState('');
+
   trajetoria.forEach((nome, indice) => {
     const id = chaveClasse(nome);
     const anterior = niveisPorClasse.get(id);
@@ -147,6 +149,22 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         linhas.push(`Compêndio · ${habilidade.nome}`);
       }
 
+      if (!['habilidade', 'habilidade_subclasse'].includes(habilidade.categoria)) {
+        continue;
+      }
+
+      if (
+        habilidade.categoria === 'habilidade_subclasse' &&
+        (
+          edicaoCompendio !== '2024' ||
+          classeCompendio !== 'monk' ||
+          !subclasseMonge2024 ||
+          habilidade.mecanica?.subclasse !== subclasseMonge2024
+        )
+      ) {
+        continue;
+      }
+
       if (!['monk-martial-arts', 'sneak-attack'].includes(habilidade.slug)) {
         continue;
       }
@@ -182,7 +200,6 @@ useEffect(() => {
   api.get('/compendio', {
     params: {
       edicao: edicaoCompendio,
-      categoria: 'habilidade',
       limite: 100,
     },
   }).then(({ data }) => {
@@ -368,6 +385,20 @@ useEffect(() => {
                 <option value="2024">5e · 2024</option>
               </select>
             </label>
+
+            {edicaoCompendio === '2024' && (
+              <label className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
+                Subclasse de Monge no rascunho
+                <select
+                  value={subclasseMonge2024}
+                  onChange={e => setSubclasseMonge2024(e.target.value)}
+                  className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1 text-[#e8e0d8]"
+                >
+                  <option value="">Sem subclasse selecionada</option>
+                  <option value="open-hand">Guerreiro da Mão Aberta</option>
+                </select>
+              </label>
+            )}
 
             {marcos.map(marco => (
               <div key={marco.nivelTotal} className="border-l-2 border-[#c8a84b60] pl-3 text-sm">
