@@ -3,6 +3,68 @@ import { Link } from 'react-router-dom';
 import { cinzel, crimson } from '../estilos';
 import api from '../services/api';
 
+function ResultadosSrd({ edicao, termo }) {
+  const [resultado, setResultado] = useState(null);
+  const [erro, setErro] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await api.get('/compendio/srd', {
+          params: { edicao, q: termo },
+        });
+        if (ativo) setResultado(data);
+      } catch {
+        if (ativo) setErro(true);
+      }
+    }, 250);
+
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+    };
+  }, [edicao, termo]);
+
+  return (
+    <section className="mt-6 space-y-2 border-t border-[#c8a84b20] pt-4">
+      <h2 style={cinzel} className="text-[#e1c77c]">No SRD oficial</h2>
+      {erro && <p role="alert">Não foi possível buscar no SRD.</p>}
+      {!erro && !resultado && <p role="status">Buscando no SRD…</p>}
+      {resultado?.data.length === 0 && (
+        <p className="text-sm text-[#a09880]">
+          Nenhuma página encontrada. Tente o nome em inglês.
+        </p>
+      )}
+
+      {resultado?.data.map(pagina => (
+        <details
+          key={pagina.pagina}
+          className="rounded-sm border border-[#c8a84b25] bg-[#161410]"
+        >
+          <summary className="cursor-pointer px-4 py-3 text-sm text-[#e1c77c]">
+            {resultado.fonte.nome} · Página {pagina.pagina}
+          </summary>
+          <div className="space-y-3 border-t border-[#c8a84b20] px-4 py-3">
+            <a
+              href={`${resultado.fonte.url.split('#')[0]}#page=${pagina.pagina}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-[#c8a84b] hover:underline"
+            >
+              Abrir página no PDF oficial ↗
+            </a>
+            <p lang="en" className="whitespace-pre-line text-sm leading-relaxed">
+              {pagina.texto}
+            </p>
+          </div>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 export default function Compendio() {
   const [edicao, setEdicao] = useState('2024');
   const [busca, setBusca] = useState('');
@@ -114,6 +176,14 @@ export default function Compendio() {
                 </details>
               ))}
             </div>
+
+            {busca.trim().length >= 2 && (
+            <ResultadosSrd
+                key={`${edicao}:${busca.trim()}`}
+                edicao={edicao}
+                termo={busca.trim()}
+            />
+            )}
 
             <details className="mt-8 text-sm text-[#a09880]">
               <summary className="cursor-pointer">Fontes e licenças</summary>
