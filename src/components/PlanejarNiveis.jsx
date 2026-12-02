@@ -73,6 +73,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const [compendio, setCompendio] = useState(null);
   const [subclasseMonge2024, setSubclasseMonge2024] = useState('');
   const [mensagemRascunho, setMensagemRascunho] = useState('');
+  const [slotRascunho, setSlotRascunho] = useState('a');
 
   useEffect(() => {
     let ativo = true;
@@ -246,13 +247,10 @@ useEffect(() => {
     setAumentos(prev => ({ ...prev, [chave]: novo }));
   }
 
-  const chaveRascunho = `taverna:planejador:${personagemId}`;
-const baseRascunho = JSON.stringify([
-  nivelAtual,
-  classesAtuais
-    .map(classe => `${chaveClasse(classe.nome)}:${classe.nivel}`)
-    .sort(),
-]);
+const chaveBaseRascunho = `taverna:planejador:${personagemId}`;
+const chaveRascunho = slotRascunho === 'b'
+  ? `${chaveBaseRascunho}:b`
+  : chaveBaseRascunho;
 
 function salvarRascunho() {
   try {
@@ -443,6 +441,19 @@ function retomarRascunho() {
               >
                 Retomar rascunho
               </button>
+
+              <select
+                aria-label="Rascunho selecionado"
+                value={slotRascunho}
+                onChange={e => {
+                  setSlotRascunho(e.target.value);
+                  setMensagemRascunho('');
+                }}
+                className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1 text-sm text-[#e8e0d8]"
+              >
+                <option value="a">Rascunho A</option>
+                <option value="b">Rascunho B</option>
+              </select>
 
               {mensagemRascunho && (
                 <span role="status" className="text-xs text-[#b5a78e]">
