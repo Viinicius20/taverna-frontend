@@ -367,21 +367,6 @@ function SinergiasFicha({ ficha }) {
     );
   }
 
-const edicaoDaMagia = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
-const nomeMagia = String(spellDetalhes?.name ?? '')
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .trim()
-  .toLowerCase();
-
-const magiaCompendio = {
-  comando: { slug: 'command', nome: 'Comando' },
-  command: { slug: 'command', nome: 'Comando' },
-  ...(edicaoDaMagia === '2024' ? {
-    hex: { slug: 'hex', nome: 'Hex' },
-  } : {}),
-}[nomeMagia];
-
   return (
     <section className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410] p-4">
       <h2 style={cinzel} className="mb-3 text-xs tracking-widest text-[#e1c77c]">
@@ -1634,6 +1619,21 @@ async function abrirCofre(h) {
     : ficha?.class;
 
   const combat = ficha.combat || {};
+
+  const edicaoDaMagia = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const nomeMagia = String(spellDetalhes?.name ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+  const magiaCompendio = {
+    comando: { slug: 'command', nome: 'Comando' },
+    command: { slug: 'command', nome: 'Comando' },
+    ...(edicaoDaMagia === '2024' ? {
+      hex: { slug: 'hex', nome: 'Hex' },
+    } : {}),
+  }[nomeMagia];
 
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
