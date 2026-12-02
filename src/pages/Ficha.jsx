@@ -1152,6 +1152,29 @@ await fazerLevelUpComClasse(proximoNivel, null);
   return mudancas;
 }
 
+function escolherHpLevelUp(modo) {
+  if (!hpLevelUp || salvando) return;
+
+  let resultado = rolagemHp;
+  if (modo === 'rolado' && resultado === null) {
+    resultado = Math.floor(Math.random() * hpLevelUp.dado) + 1;
+    setRolagemHp(resultado);
+  }
+
+  const base = modo === 'rolado' ? resultado : hpLevelUp.valor_fixo;
+  const ganho = Math.max(1, base + hpLevelUp.mod_con);
+  const hpMax = hpLevelUp.hp_max_anterior + ganho;
+
+  setModoHp(modo);
+  setFichaPreview(prev => ({
+    ...prev,
+    combat: { ...prev.combat, hp_max: hpMax, hp: hpMax },
+  }));
+  setLevelUpDiff(prev => prev.map(m =>
+    m.campo === 'combat.hp_max' ? { ...m, para: hpMax } : m
+  ));
+}
+
 async function confirmarLevelUp() {
   if (!fichaPreview || salvando) return;
 
@@ -1184,29 +1207,6 @@ async function confirmarLevelUp() {
           nivelAlvo: nivel,
         }));
     });
-
-    function escolherHpLevelUp(modo) {
-      if (!hpLevelUp || salvando) return;
-
-      let resultado = rolagemHp;
-      if (modo === 'rolado' && resultado === null) {
-        resultado = Math.floor(Math.random() * hpLevelUp.dado) + 1;
-        setRolagemHp(resultado);
-      }
-
-      const base = modo === 'rolado' ? resultado : hpLevelUp.valor_fixo;
-      const ganho = Math.max(1, base + hpLevelUp.mod_con);
-      const hpMax = hpLevelUp.hp_max_anterior + ganho;
-
-      setModoHp(modo);
-      setFichaPreview(prev => ({
-        ...prev,
-        combat: { ...prev.combat, hp_max: hpMax, hp: hpMax },
-      }));
-      setLevelUpDiff(prev => prev.map(m =>
-        m.campo === 'combat.hp_max' ? { ...m, para: hpMax } : m
-      ));
-    }
 
     await api.put(`/characters/${id}`, {
       data: novaFicha,
