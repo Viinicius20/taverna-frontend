@@ -71,6 +71,8 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const [edicaoSimulacao, setEdicaoSimulacao] = useState('');
   const edicaoCompendio = edicaoSimulacao || edicaoFicha;
   const [compendio, setCompendio] = useState(null);
+  const [subclasseMonge2024, setSubclasseMonge2024] = useState('');
+  const [mensagemRascunho, setMensagemRascunho] = useState('');
 
   useEffect(() => {
     let ativo = true;
@@ -97,63 +99,6 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     classesAtuais.map(classe => [chaveClasse(classe.nome), { ...classe }])
   );
 
-  const chaveRascunho = `taverna:planejador:${personagemId}`;
-const baseRascunho = JSON.stringify([
-  nivelAtual,
-  classesAtuais
-    .map(classe => `${chaveClasse(classe.nome)}:${classe.nivel}`)
-    .sort(),
-]);
-
-function salvarRascunho() {
-  try {
-    localStorage.setItem(chaveRascunho, JSON.stringify({
-      base: baseRascunho,
-      trajetoria,
-      edicaoSimulacao,
-      subclasseMonge2024,
-    }));
-    setMensagemRascunho('Rascunho salvo neste navegador.');
-  } catch {
-    setMensagemRascunho('Não foi possível salvar o rascunho neste navegador.');
-  }
-}
-
-function retomarRascunho() {
-  try {
-    const salvo = JSON.parse(localStorage.getItem(chaveRascunho) ?? 'null');
-
-    if (!salvo) {
-      setMensagemRascunho('Ainda não tem rascunho salvo pra este personagem.');
-      return;
-    }
-
-    if (salvo.base !== baseRascunho) {
-      setMensagemRascunho('Os níveis da ficha mudaram desde que você salvou o rascunho.');
-      return;
-    }
-
-    if (
-      !Array.isArray(salvo.trajetoria) ||
-      salvo.trajetoria.length > 20 - nivelAtual ||
-      salvo.trajetoria.some(nome => typeof nome !== 'string' || !nome.trim())
-    ) {
-      setMensagemRascunho('O rascunho salvo está inválido.');
-      return;
-    }
-
-    setTrajetoria(salvo.trajetoria);
-    setEdicaoSimulacao(['2014', '2024'].includes(salvo.edicaoSimulacao)
-      ? salvo.edicaoSimulacao
-      : '');
-    setSubclasseMonge2024(salvo.subclasseMonge2024 === 'open-hand' ? 'open-hand' : '');
-    setAumentos({});
-    setMensagemRascunho('Rascunho retomado.');
-  } catch {
-    setMensagemRascunho('Não foi possível ler o rascunho salvo.');
-  }
-}
-
 
   const consistentes = Boolean(nivelAtual) && classesAtuais.length > 0 &&
     classesAtuais.reduce((soma, classe) => soma + classe.nivel, 0) === nivelAtual;
@@ -163,7 +108,6 @@ function retomarRascunho() {
   
   const marcos = [];
 
-  const [subclasseMonge2024, setSubclasseMonge2024] = useState('');
 
   trajetoria.forEach((nome, indice) => {
     const id = chaveClasse(nome);
@@ -173,7 +117,6 @@ function retomarRascunho() {
     const linhas = [];
     const usaProgressao2014 = edicaoCompendio === '2014';
     const asi = usaProgressao2014 && Boolean(regra?.niveis_asi?.includes(nivel));
-    const [mensagemRascunho, setMensagemRascunho] = useState('');
 
     if (asi) linhas.push('Melhoria de atributo ou talento');
 
@@ -302,6 +245,63 @@ useEffect(() => {
     if (custo > pontos) return;
     setAumentos(prev => ({ ...prev, [chave]: novo }));
   }
+
+  const chaveRascunho = `taverna:planejador:${personagemId}`;
+const baseRascunho = JSON.stringify([
+  nivelAtual,
+  classesAtuais
+    .map(classe => `${chaveClasse(classe.nome)}:${classe.nivel}`)
+    .sort(),
+]);
+
+function salvarRascunho() {
+  try {
+    localStorage.setItem(chaveRascunho, JSON.stringify({
+      base: baseRascunho,
+      trajetoria,
+      edicaoSimulacao,
+      subclasseMonge2024,
+    }));
+    setMensagemRascunho('Rascunho salvo neste navegador.');
+  } catch {
+    setMensagemRascunho('Não foi possível salvar o rascunho neste navegador.');
+  }
+}
+
+function retomarRascunho() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(chaveRascunho) ?? 'null');
+
+    if (!salvo) {
+      setMensagemRascunho('Ainda não tem rascunho salvo pra este personagem.');
+      return;
+    }
+
+    if (salvo.base !== baseRascunho) {
+      setMensagemRascunho('Os níveis da ficha mudaram desde que você salvou o rascunho.');
+      return;
+    }
+
+    if (
+      !Array.isArray(salvo.trajetoria) ||
+      salvo.trajetoria.length > 20 - nivelAtual ||
+      salvo.trajetoria.some(nome => typeof nome !== 'string' || !nome.trim())
+    ) {
+      setMensagemRascunho('O rascunho salvo está inválido.');
+      return;
+    }
+
+    setTrajetoria(salvo.trajetoria);
+    setEdicaoSimulacao(['2014', '2024'].includes(salvo.edicaoSimulacao)
+      ? salvo.edicaoSimulacao
+      : '');
+    setSubclasseMonge2024(salvo.subclasseMonge2024 === 'open-hand' ? 'open-hand' : '');
+    setAumentos({});
+    setMensagemRascunho('Rascunho retomado.');
+  } catch {
+    setMensagemRascunho('Não foi possível ler o rascunho salvo.');
+  }
+}
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
