@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import { getCampanhaId } from '../utils/campanha';
 import { cinzel, crimson } from '../estilos';
@@ -106,6 +106,13 @@ export default function Enciclopedia() {
           </div>
         ))}
 
+        <Link
+          to="/compendio"
+          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+        >
+          Compêndio
+        </Link>
+
         {aba === 'itens' && reliquias.length > 0 && (
           <section className="mb-6">
             <h2 style={cinzel} className="mb-3 text-xl text-[#e1c77c]">
@@ -171,6 +178,7 @@ export default function Enciclopedia() {
                 ))}
               </div>
             )}
+            
           </div>
         </div>
       );

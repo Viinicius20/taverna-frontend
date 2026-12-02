@@ -36,6 +36,7 @@ import Atlas from './pages/Atlas';
 import Lendas from './pages/Lendas';
 import Enciclopedia from './pages/Enciclopedia';
 import BuscaGlobal from './components/BuscaGlobal';
+import Compendio from './pages/Compendio';
 
 instalarAlertGlobal();
 
@@ -87,6 +88,7 @@ return (
               <Route path="/personagens/:id/perfil" element={<PerfilPersonagem />} />
               <Route path="/lendas" element={<Lendas />} />
               <Route path="/enciclopedia" element={<Enciclopedia />} />
+              <Route path="/compendio" element={<Compendio />} />
               {process.env.NODE_ENV !== 'production' && <Route path="/erro-teste" element={<Quebra />} />}
               {process.env.NODE_ENV !== 'production' && <Route path="/cards-teste" element={<CardsTeste />} />}
             </Routes>
