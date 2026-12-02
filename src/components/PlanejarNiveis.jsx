@@ -252,6 +252,13 @@ const chaveRascunho = slotRascunho === 'b'
   ? `${chaveBaseRascunho}:b`
   : chaveBaseRascunho;
 
+const baseRascunho = JSON.stringify([
+  nivelAtual,
+  classesAtuais
+    .map(classe => `${chaveClasse(classe.nome)}:${classe.nivel}`)
+    .sort(),
+]);
+
 function salvarRascunho() {
   try {
     localStorage.setItem(chaveRascunho, JSON.stringify({
