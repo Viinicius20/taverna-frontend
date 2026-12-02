@@ -299,6 +299,13 @@ function Momentos({ momentos = [], onChange }) {
   );
 }
 
+const SLUGS_COMPENDIO = new Map([
+  ['rajada de golpes', 'flurry-of-blows'],
+  ['flurry of blows', 'flurry-of-blows'],
+  ['golpe atordoante', 'stunning-strike'],
+  ['stunning strike', 'stunning-strike'],
+]);
+
 export default function Ficha() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -718,21 +725,55 @@ async function salvarNotaDiario(sessionNumber) {
     setSalvando(false);
   }
 
-  async function abrirSkill(skillName) {
-    setModal({ skill: skillName });
-    setDescricaoSkill(null);
-    setCarregandoSkill(true);
-    try {
-      const context = `${ficha?.race || ''} ${ficha?.class || ''} nível ${ficha?.level || 1}`;
-      const res = await api.get(`/skill-description/${encodeURIComponent(skillName)}`, {
-        params: { system: personagem?.system || 'D&D 5e', character_context: context }
+async function abrirSkill(skillName) {
+  setModal({ skill: skillName });
+  setDescricaoSkill(null);
+  setCarregandoSkill(true);
+
+  const slug = SLUGS_COMPENDIO.get(skillName.trim().toLowerCase());
+  const edicao = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+
+  try {
+    if (slug) {
+      const { data } = await api.get('/compendio', {
+        params: { edicao, slug },
       });
-      setDescricaoSkill(res.data.data);
-    } catch {
-      setDescricaoSkill({ error: 'Não foi possível carregar a descrição.' });
+      const regra = data.data?.[0];
+
+      if (!regra) {
+        setDescricaoSkill({
+          error: `Regra ainda não cadastrada na edição ${edicao}.`,
+        });
+        return;
+      }
+
+      setDescricaoSkill({
+        name: regra.nome,
+        description: regra.descricao,
+        source: `${data.fonte.nome} · ${edicao} · ${regra.secao_fonte}`,
+        sourceUrl: data.fonte.url,
+      });
+      return;
     }
+
+    const context = `${ficha?.race || ''} ${ficha?.class || ''} nível ${ficha?.level || 1}`;
+    const res = await api.get(`/skill-description/${encodeURIComponent(skillName)}`, {
+      params: {
+        system: personagem?.system || 'D&D 5e',
+        character_context: context,
+      },
+    });
+    setDescricaoSkill(res.data.data);
+  } catch {
+    setDescricaoSkill({
+      error: slug
+        ? 'Não foi possível consultar o Compêndio.'
+        : 'Não foi possível carregar a descrição.',
+    });
+  } finally {
     setCarregandoSkill(false);
   }
+}
 
   function abrirAcaoFixa(nome, descricao) {
   setModal({ skill: nome });
@@ -3173,7 +3214,18 @@ async function abrirCofre(h) {
                     {descricaoSkill.source && (
                       <div>
                         <p style={cinzel} className="text-[#8a7e68] text-xs tracking-[2px] mb-1">ORIGEM</p>
-                        <p className="text-[#9a8e78] text-sm font-light">{descricaoSkill.source}</p>
+                        <p className="text-[#9a8e78] text-sm font-light">
+                          {descricaoSkill.sourceUrl ? (
+                            <a
+                              href={descricaoSkill.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#c8a84b] hover:underline"
+                            >
+                              {descricaoSkill.source}
+                            </a>
+                          ) : descricaoSkill.source}
+                        </p>
                       </div>
                     )}
                     {descricaoSkill.description && (
