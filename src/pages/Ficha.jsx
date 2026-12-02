@@ -306,6 +306,72 @@ const SLUGS_COMPENDIO = new Map([
   ['stunning strike', 'stunning-strike'],
 ]);
 
+function SinergiasFicha({ ficha }) {
+  const edicao = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const nomes = new Set(
+    (ficha?.features ?? []).map(entrada =>
+      String(typeof entrada === 'string' ? entrada : entrada?.nome || entrada?.name || '')
+        .trim()
+        .toLowerCase()
+    )
+  );
+
+  const tem = (...opcoes) => opcoes.some(nome => nomes.has(nome));
+
+  const rajada = tem('rajada de golpes', 'flurry of blows');
+  const atordoante = tem('golpe atordoante', 'stunning strike');
+  const folego = tem('retomar o fôlego', 'retomar o folego', 'second wind');
+  const dicas = [];
+
+  if (rajada && atordoante) {
+    dicas.push({
+      id: 'rajada-atordoante',
+      titulo: 'Golpe Atordoante + Rajada de Golpes',
+      texto: edicao === '2024'
+        ? 'Tente atordoar no primeiro acerto elegível. Se o alvo falhar, os ataques seguintes contra ele têm vantagem enquanto estiver atordoado. Se passar, só a próxima jogada de ataque contra ele tem vantagem até o início do seu próximo turno. Reserve 1 Foco para cada habilidade.'
+        : 'Faça a ação Atacar e tente atordoar no primeiro acerto elegível. Se o alvo falhar na salvaguarda, aproveite a vantagem nos ataques seguintes, incluindo os da Rajada. Reserve 1 Ki para cada habilidade.',
+      assunto: 'Rajada de Golpes + Golpe Atordoante',
+    });
+  }
+
+  if (rajada && folego) {
+    dicas.push({
+      id: 'rajada-folego',
+      titulo: 'Rajada e Retomar o Fôlego disputam a ação bônus',
+      texto: 'No mesmo turno, escolha entre fazer os golpes extras da Rajada e recuperar PV com Retomar o Fôlego.',
+      assunto: 'Rajada de Golpes + Retomar o Fôlego',
+    });
+  }
+
+  if (!dicas.length) return null;
+
+  return (
+    <section className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410] p-4">
+      <h2 style={cinzel} className="mb-3 text-xs tracking-widest text-[#e1c77c]">
+        Sinergias da ficha
+      </h2>
+
+      <ul className="space-y-3">
+        {dicas.map(dica => (
+          <li key={dica.id} className="space-y-1 text-sm">
+            <p className="font-semibold text-[#e8e0d8]">{dica.titulo}</p>
+            <p className="leading-relaxed text-[#b5a78e]">{dica.texto}</p>
+            <Link
+              to={{
+                pathname: '/compendio',
+                search: `?${new URLSearchParams({ edicao, oraculo: dica.assunto })}`,
+              }}
+              className="inline-block text-xs text-[#c8a84b] hover:underline"
+            >
+              Perguntar sobre essa combinação ↗
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function Ficha() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -2398,6 +2464,10 @@ async function abrirCofre(h) {
               </div>
             </div>
           )}
+
+        {abaAtiva === 'habilidades' && !exportandoPDF && (
+          <SinergiasFicha ficha={ficha} />
+        )}
 
         {/* HABILIDADES DE CLASSE */}
         {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
