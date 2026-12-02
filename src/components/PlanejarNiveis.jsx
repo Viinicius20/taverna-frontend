@@ -366,10 +366,11 @@ function salvarRascunho() {
   try {
     localStorage.setItem(chaveRascunho, JSON.stringify({
       base: baseRascunho,
-      baseAtributos: baseAtributosRascunho,
       trajetoria,
+      baseAtributos: baseAtributosRascunho,
       edicaoSimulacao: edicaoCompendio,
       aumentos: edicaoCompendio === '2024' ? asi2024Atual.aumentos : aumentos,
+      melhorias2024: edicaoCompendio === '2024' ? asi2024Atual.melhorias : 0,
       melhorias2024: edicaoCompendio === '2024' ? asi2024Atual.melhorias : 0,
       subclasseMonge2024,
     }));
