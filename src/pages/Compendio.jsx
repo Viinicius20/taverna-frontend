@@ -74,17 +74,10 @@ export default function Compendio() {
 
   useEffect(() => {
     let ativo = true;
-
     const timer = setTimeout(async () => {
       try {
         const { data } = await api.get('/compendio', {
-        params: {
-            edicao: '2014',
-            classe: 'monk',
-            categoria: 'habilidade',
-            nivel_de: 4,
-            nivel_ate: 5,
-        },
+            params: { edicao, q: busca.trim(), limite: 50 },
         });
 
         if (ativo) setResultado(data);
