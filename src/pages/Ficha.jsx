@@ -398,9 +398,19 @@ function TalentosFicha({ talentos, edicao, onAdicionar }) {
             }}
           >
             <option value="">Escolher talento do Compêndio…</option>
-            {catalogo.map(item => (
-              <option key={item.slug} value={item.slug}>{item.nome}</option>
-            ))}
+
+            {catalogo.map(item => {
+              const tipo = {
+                origem: 'Origem',
+                estilo_de_luta: 'Estilo de Luta',
+              }[item.mecanica?.tipo_talento];
+
+              return (
+                <option key={item.slug} value={item.slug}>
+                  {tipo ? `${item.nome} · ${tipo}` : item.nome}
+                </option>
+              );
+            })}
           </select>
         )}
 
