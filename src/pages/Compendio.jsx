@@ -139,6 +139,103 @@ function CompararRegra({ slug, edicao }) {
   );
 }
 
+function OraculoRegras({ edicao }) {
+  const [assunto, setAssunto] = useState('');
+  const [pergunta, setPergunta] = useState('');
+  const [resultado, setResultado] = useState(null);
+  const [erro, setErro] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  async function perguntar(e) {
+    e.preventDefault();
+    if (enviando || assunto.trim().length < 2 || pergunta.trim().length < 5) return;
+
+    setEnviando(true);
+    setResultado(null);
+    setErro('');
+
+    try {
+      const { data } = await api.post('/compendio/oraculo', {
+        edicao,
+        assunto: assunto.trim(),
+        pergunta: pergunta.trim(),
+      });
+      setResultado(data);
+    } catch (e) {
+      const detalhe = e.response?.data?.detail;
+      setErro(typeof detalhe === 'string' ? detalhe : 'Não foi possível consultar o Oráculo.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const campo =
+    'w-full rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-3 py-2 text-sm';
+
+  return (
+    <details className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410]">
+      <summary style={cinzel} className="cursor-pointer px-4 py-3 text-[#e1c77c]">
+        Oráculo de Regras · {edicao}
+      </summary>
+
+      <form onSubmit={perguntar} className="space-y-3 border-t border-[#c8a84b20] p-4">
+        <label className="block text-sm">
+          Regra ou magia
+          <input
+            className={`${campo} mt-1`}
+            value={assunto}
+            onChange={e => setAssunto(e.target.value)}
+            placeholder="Ex.: Rajada de Golpes"
+            minLength={2}
+            maxLength={80}
+            required
+          />
+        </label>
+
+        <label className="block text-sm">
+          Pergunta
+          <textarea
+            className={`${campo} mt-1`}
+            value={pergunta}
+            onChange={e => setPergunta(e.target.value)}
+            placeholder="Ex.: Posso usar sem fazer a ação Atacar?"
+            rows={2}
+            minLength={5}
+            maxLength={500}
+            required
+          />
+        </label>
+
+        <button
+          type="submit"
+          disabled={enviando}
+          className="rounded-sm bg-[#c8a84b] px-3 py-2 text-xs font-bold text-[#161410] disabled:opacity-50"
+        >
+          {enviando ? 'Consultando…' : 'Perguntar'}
+        </button>
+
+        {erro && <p role="alert" className="text-sm text-red-300">{erro}</p>}
+
+        {resultado && (
+          <div role="status" className="space-y-3 border-t border-[#c8a84b20] pt-3">
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{resultado.resposta}</p>
+            <ul className="flex flex-wrap gap-3 text-xs text-[#c8a84b]">
+              {resultado.referencias.map(ref => (
+                <li key={ref.pagina}>
+                  <a href={ref.url} target="_blank" rel="noopener noreferrer"
+                    className="hover:underline">
+                    {ref.nome} · Página {ref.pagina} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </form>
+    </details>
+  );
+}
+
 export default function Compendio() {
   const [params] = useSearchParams();
   const slugDoLink = params.get('slug');
@@ -258,6 +355,8 @@ export default function Compendio() {
                 termo={busca.trim()}
             />
             )}
+
+            <OraculoRegras key={edicao} edicao={edicao} />
 
             <details className="mt-8 text-sm text-[#a09880]">
               <summary className="cursor-pointer">Fontes e licenças</summary>
