@@ -1021,12 +1021,57 @@ await fazerLevelUpComClasse(proximoNivel, null);
     };
 
     const res = await api.post('/level-up', payload);
-    const novaFicha = res.data.data;
 
-    const diff = calcularDiff(ficha, novaFicha);
+    const novaFicha = res.data.data;
+    let diff = calcularDiff(ficha, novaFicha);
+
+    const nomeClasse = classNameAlvo || ficha.classes?.[0]?.name || ficha.class;
+    const classe = normalizarClasseParaEN(nomeClasse)?.trim().toLowerCase();
+
+    const acharClasse = (dados) => dados.classes?.find(
+      c => normalizarClasseParaEN(c.name)?.trim().toLowerCase() === classe
+    );
+
+    const nivelDe = Number(acharClasse(ficha)?.level ?? ficha.level);
+    const nivelAte = Number(acharClasse(novaFicha)?.level ?? novaFicha.level);
+    const edicao = String(ficha.ruleset) === '2024' ? '2024' : '2014';
+
+    if (classe && nivelAte === nivelDe + 1) {
+      try {
+        const { data } = await api.get('/compendio', {
+          params: {
+            edicao,
+            classe,
+            categoria: 'habilidade',
+            nivel_de: nivelDe,
+            nivel_ate: nivelAte,
+          },
+        });
+
+        const regrasNovas = data.data ?? [];
+        const chaveNome = nome => String(nome ?? '').trim().toLowerCase();
+        const nomesOficiais = new Set(
+          regrasNovas.flatMap(regra => [
+            chaveNome(regra.nome),
+            chaveNome(regra.nome_original),
+          ])
+        );
+
+        diff = [
+          ...diff.filter(m => m.tipo !== 'feature' || !nomesOficiais.has(chaveNome(m.label))),
+          ...regrasNovas.map(regra => ({
+            tipo: 'feature',
+            label: regra.nome,
+            descricao: `${regra.descricao} · ${data.fonte.nome} · ${regra.secao_fonte}`,
+          })),
+        ];
+      } catch {
+      }
+    }
 
     setFichaPreview(novaFicha);
     setLevelUpDiff(diff);
+
     setModalLevelUp(false);
     setShowClassLevelUpModal(false);
     setModalRevisao(true); // abre modal de revisão
