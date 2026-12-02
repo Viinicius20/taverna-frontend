@@ -2465,7 +2465,7 @@ async function abrirCofre(h) {
             </div>
           )}
 
-        {abaAtiva === 'habilidades' && !exportandoPDF && (
+        {(abaAtiva === 'habilidades' || exportandoPDF) && ficha.features && (
           <SinergiasFicha ficha={ficha} />
         )}
 
