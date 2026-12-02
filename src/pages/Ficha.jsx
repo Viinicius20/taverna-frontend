@@ -2696,7 +2696,7 @@ useEffect(() => {
         )}
 
         {/* HABILIDADES DE CLASSE */}
-        {(abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF && ficha.features && (
+        {((abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF) && ficha.features && (
           <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
             <div className="px-6 py-4 border-b border-[#c8a84b15]">
               <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">HABILIDADES DE CLASSE</p>
@@ -2724,7 +2724,7 @@ useEffect(() => {
         )}
 
         {/* FEATURES RACIAIS & ANTECEDENTE */}
-        {(abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF && ficha.features && ficha.features.some(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente')) && (
+        {((abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF) && ficha.features && ficha.features.some(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente')) && (
           <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
             <div className="px-6 py-4 border-b border-[#c8a84b15]">
               <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">RAÇA & ANTECEDENTE</p>
@@ -2745,7 +2745,7 @@ useEffect(() => {
         )}
 
         {/* AÇÕES EM COMBATE */}
-        {(abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF && ficha.features && (
+        {((abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF) && ficha.features && (
           <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
             <div className="px-6 py-4 border-b border-[#c8a84b15]">
               <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">AÇÕES EM COMBATE</p>
