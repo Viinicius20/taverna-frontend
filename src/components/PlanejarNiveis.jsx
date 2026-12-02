@@ -67,6 +67,8 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const [novaClasse, setNovaClasse] = useState('');
   const [aumentos, setAumentos] = useState({});
   const [erro, setErro] = useState('');
+  const edicaoCompendio = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const [compendio, setCompendio] = useState(null);
 
   useEffect(() => {
     let ativo = true;
@@ -102,9 +104,21 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     const nivel = (anterior?.nivel || 0) + 1;
     const regra = localizarRegra(nome);
     const linhas = [];
-    if (regra?.niveis_asi.includes(nivel)) linhas.push('Melhoria de atributo ou talento');
-    if (regra?.nivel_arquetipo === nivel && regra.arquetipos.length) {
+    const usaProgressao2014 = edicaoCompendio === '2014';
+    const asi = usaProgressao2014 && Boolean(regra?.niveis_asi?.includes(nivel));
+
+    if (asi) linhas.push('Melhoria de atributo ou talento');
+
+    if (usaProgressao2014 && regra?.nivel_arquetipo === nivel && regra.arquetipos?.length) {
       linhas.push(`Escolha de subclasse: ${regra.arquetipos.join(', ')}`);
+    }
+
+    const classeCompendio = id === 'monge' ? 'monk' : id;
+
+    for (const habilidade of habilidadesCompendio) {
+      if (habilidade.classe === classeCompendio && habilidade.nivel_classe === nivel) {
+        linhas.push(`Compêndio · ${habilidade.nome}`);
+      }
     }
     niveisPorClasse.set(id, { nome: anterior?.nome || nome, nivel });
     if (linhas.length) {
@@ -112,11 +126,36 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         nivelTotal: nivelAtual + indice + 1,
         nome: anterior?.nome || nome,
         nivel,
-        asi: regra.niveis_asi.includes(nivel),
+        asi,
         linhas,
       });
     }
   });
+
+useEffect(() => {
+  let ativo = true;
+
+  api.get('/compendio', {
+    params: {
+      edicao: edicaoCompendio,
+      categoria: 'habilidade',
+      limite: 100,
+    },
+  }).then(({ data }) => {
+    if (ativo) {
+      setCompendio({ edicao: edicaoCompendio, habilidades: data.data ?? [] });
+    }
+  }).catch(() => {
+    if (ativo) {
+      setCompendio({ edicao: edicaoCompendio, erro: true });
+    }
+  });
+
+  return () => { ativo = false; };
+}, [edicaoCompendio]);
+
+const compendioAtual = compendio?.edicao === edicaoCompendio ? compendio : null;
+const habilidadesCompendio = compendioAtual?.habilidades ?? [];
 
   const classesFuturas = [...niveisPorClasse.values()];
   const nivelFuturo = (nivelAtual || 0) + trajetoria.length;
@@ -267,6 +306,14 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
                 Adicionar nível nessa classe
               </button>
             </div>
+
+            <p role="status" className="text-xs text-[#b5a78e]">
+              {compendioAtual?.erro
+                ? 'Não foi possível consultar o Compêndio.'
+                : compendioAtual
+                  ? `Habilidades cadastradas no Compêndio · ${edicaoCompendio}`
+                  : 'Carregando habilidades do Compêndio…'}
+            </p>
 
             {marcos.map(marco => (
               <div key={marco.nivelTotal} className="border-l-2 border-[#c8a84b60] pl-3 text-sm">

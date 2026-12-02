@@ -16,7 +16,13 @@ export default function Compendio() {
     const timer = setTimeout(async () => {
       try {
         const { data } = await api.get('/compendio', {
-          params: { edicao, q: busca.trim(), limite: 50 },
+        params: {
+            edicao: '2014',
+            classe: 'monk',
+            categoria: 'habilidade',
+            nivel_de: 4,
+            nivel_ate: 5,
+        },
         });
 
         if (ativo) setResultado(data);
