@@ -321,6 +321,11 @@ function SinergiasFicha({ ficha }) {
   const rajada = tem('rajada de golpes', 'flurry of blows');
   const atordoante = tem('golpe atordoante', 'stunning strike');
   const folego = tem('retomar o fôlego', 'retomar o folego', 'second wind');
+  const magias = ficha?.spellcasting?.spells ?? [];
+  const hex = magias.some(magia => {
+    const nome = String(magia?.name ?? '').trim().toLowerCase();
+    return nome === 'hex' || nome.startsWith('hex (');
+  });
   const dicas = [];
 
   if (rajada && atordoante) {
@@ -343,6 +348,17 @@ function SinergiasFicha({ ficha }) {
     });
   }
 
+  if (rajada && hex) {
+    dicas.push({
+      id: 'hex-rajada',
+      titulo: 'Hex + Rajada de Golpes',
+      texto: edicao === '2024'
+        ? 'Se Hex já estiver ativo no alvo e você mantiver a concentração, cada golpe da Rajada que acertar causa 1d6 necrótico extra. Conjurar ou transferir Hex consome a ação bônus daquele turno.'
+        : 'Se Hex já estiver ativo no alvo, mantenha a concentração, faça a ação Atacar e use a ação bônus pra Rajada. Cada golpe que acertar causa 1d6 necrótico extra. Se precisar conjurar ou transferir Hex nesse turno, a ação bônus já foi usada.',
+      assunto: edicao === '2024' ? 'Hex + Rajada de Golpes' : null,
+    });
+  }
+
   if (!dicas.length) {
     return (
       <p className="mb-4 text-xs text-[#b5a78e]">
@@ -362,15 +378,17 @@ function SinergiasFicha({ ficha }) {
           <li key={dica.id} className="space-y-1 text-sm">
             <p className="font-semibold text-[#e8e0d8]">{dica.titulo}</p>
             <p className="leading-relaxed text-[#b5a78e]">{dica.texto}</p>
-            <Link
-              to={{
-                pathname: '/compendio',
-                search: `?${new URLSearchParams({ edicao, oraculo: dica.assunto })}`,
-              }}
-              className="inline-block text-xs text-[#c8a84b] hover:underline"
-            >
-              Perguntar sobre essa combinação ↗
-            </Link>
+            {dica.assunto && (
+              <Link
+                to={{
+                  pathname: '/compendio',
+                  search: `?${new URLSearchParams({ edicao, oraculo: dica.assunto })}`,
+                }}
+                className="inline-block text-xs text-[#c8a84b] hover:underline"
+              >
+                Perguntar sobre essa combinação ↗
+              </Link>
+            )}
           </li>
         ))}
       </ul>
