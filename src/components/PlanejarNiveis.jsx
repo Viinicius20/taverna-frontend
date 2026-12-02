@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { cinzel } from '../estilos';
+import { normalizarClasseParaEN } from '../utils/classTranslation';
 
 const ATRIBUTOS = [
   ['str', 'FOR'], ['dex', 'DES'], ['con', 'CON'],
@@ -219,7 +220,8 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
       linhas.push(`Escolha de subclasse: ${regra.arquetipos.join(', ')}`);
     }
 
-    const classeCompendio = id === 'monge' ? 'monk' : id === 'ladino' ? 'rogue' : id;
+    const classeCompendio =
+      normalizarClasseParaEN(nome)?.trim().toLowerCase() || id;
 
     let permiteMelhoria2024 = false;
 
