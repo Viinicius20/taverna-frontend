@@ -306,12 +306,13 @@ const SLUGS_COMPENDIO = new Map([
   ['stunning strike', 'stunning-strike'],
 ]);
 
-function TalentosFicha({ talentos, edicao, onAdicionar }) {
+function TalentosFicha({ talentos, edicao, onAdicionar, escolhasPendentes = [] }) {
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [catalogo, setCatalogo] = useState(null);
   const [buscando, setBuscando] = useState(false);
   const [mensagem, setMensagem] = useState('');
+  const [escolhaId, setEscolhaId] = useState('');
 
   function registrar(e) {
     e.preventDefault();
@@ -328,10 +329,8 @@ function TalentosFicha({ talentos, edicao, onAdicionar }) {
       return;
     }
 
-    onAdicionar({ nome: titulo, descricao: descricao.trim() });
-    setNome('');
-    setDescricao('');
-    setMensagem('Talento adicionado. Use Salvar Ficha pra gravar.');
+    onAdicionar({ nome: titulo, descricao: descricao.trim() }, escolhaId);
+    setEscolhaId('');
   }
 
   async function buscarCatalogo() {
@@ -412,6 +411,24 @@ function TalentosFicha({ talentos, edicao, onAdicionar }) {
               );
             })}
           </select>
+        )}
+
+        {escolhasPendentes.length > 0 && (
+          <label className="block space-y-1 text-sm text-[#b5a78e]">
+            <span>Origem deste talento</span>
+            <select
+              className={campo}
+              value={escolhaId}
+              onChange={e => setEscolhaId(e.target.value)}
+            >
+              <option value="">Já concedido pelo mestre</option>
+              {escolhasPendentes.map(escolha => (
+                <option key={escolha.id} value={escolha.id}>
+                  Usar escolha de {escolha.classe} {escolha.nivel}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
 
         <input className={campo} aria-label="Nome do talento" placeholder="Nome do talento"
@@ -552,6 +569,7 @@ export default function Ficha() {
   const [fichaPreview, setFichaPreview] = useState(null);
   const [hpLevelUp, setHpLevelUp] = useState(null);
   const [marcosLevelUp, setMarcosLevelUp] = useState([]);
+  const [escolhaTalentoLevelUp, setEscolhaTalentoLevelUp] = useState(null);
   const [rolagemHp, setRolagemHp] = useState(null);
   const [modoHp, setModoHp] = useState('fixo');
   const [levelUpDiff, setLevelUpDiff] = useState([]);
@@ -1271,6 +1289,7 @@ await fazerLevelUpComClasse(proximoNivel, null);
 
     setHpLevelUp(res.data.hp_level_up ?? null);
     setMarcosLevelUp(res.data.marcos_2024 ?? []);
+    setEscolhaTalentoLevelUp(res.data.escolha_talento_2024 ?? null);
     setRolagemHp(null);
     setModoHp('fixo');
 
@@ -1406,6 +1425,17 @@ async function confirmarLevelUp() {
         }));
     });
 
+    if (String(novaFicha.ruleset) === '2024' && escolhaTalentoLevelUp) {
+      const escolhas = novaFicha.escolhas_level_up ?? [];
+
+      if (!escolhas.some(item => item.id === escolhaTalentoLevelUp.id)) {
+        novaFicha.escolhas_level_up = [
+          ...escolhas,
+          { ...escolhaTalentoLevelUp, resolvida: false },
+        ];
+      }
+    }
+
     await api.put(`/characters/${id}`, {
       data: novaFicha,
       name: novaFicha.name,
@@ -1416,7 +1446,10 @@ async function confirmarLevelUp() {
     setModalRevisao(false);
     setFichaPreview(null);
     setLevelUpDiff([]);
-    if (pendenciasAsi.length > 0) {
+    if (
+      String(novaFicha.ruleset ?? '2014') === '2014' &&
+      pendenciasAsi.length > 0
+    ) {
       abrirProximaPendencia(pendenciasAsi);
     }
     setSucesso(`${novaFicha.name} subiu para nível ${novaFicha.level}!`);
@@ -2696,10 +2729,26 @@ useEffect(() => {
               <TalentosFicha
                 talentos={ficha.feats ?? []}
                 edicao={String(ficha.ruleset) === '2024' ? '2024' : '2014'}
-                onAdicionar={talento => setFicha(atual => ({
-                  ...atual,
-                  feats: [...(atual.feats ?? []), talento],
-                }))}
+                escolhasPendentes={(ficha.escolhas_level_up ?? []).filter(item => !item.resolvida)}
+                onAdicionar={(talento, escolhaId) => setFicha(atual => {
+                  const escolhas = atual.escolhas_level_up ?? [];
+
+                  if (escolhaId && !escolhas.some(item => item.id === escolhaId && !item.resolvida)) {
+                    return atual;
+                  }
+
+                  return {
+                    ...atual,
+                    feats: [...(atual.feats ?? []), talento],
+                    ...(escolhaId && {
+                      escolhas_level_up: escolhas.map(item =>
+                        item.id === escolhaId
+                          ? { ...item, resolvida: true, tipo: 'talento', talento: talento.nome }
+                          : item
+                      ),
+                    }),
+                  };
+                })}
               />
             )}
           </>
