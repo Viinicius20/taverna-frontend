@@ -424,7 +424,9 @@ function TalentosFicha({ talentos, edicao, onAdicionar, escolhasPendentes = [] }
               <option value="">Já concedido pelo mestre</option>
               {escolhasPendentes.map(escolha => (
                 <option key={escolha.id} value={escolha.id}>
-                  Usar escolha de {escolha.classe} {escolha.nivel}
+                  {escolha.rotulo
+                    ? `Usar ${escolha.rotulo}`
+                    : `Usar escolha de ${escolha.classe} ${escolha.nivel}`}
                 </option>
               ))}
             </select>

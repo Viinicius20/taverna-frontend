@@ -10,6 +10,7 @@ export default function CriarPersonagem() {
   const [step, setStep] = useState('form'); 
   const [descricao, setDescricao] = useState('');
   const [sistema, setSistema] = useState('D&D 5e');
+  const [edicaoDnd, setEdicaoDnd] = useState('2014');
   const [ficha, setFicha] = useState(null);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -29,6 +30,7 @@ export default function CriarPersonagem() {
       description: descricao,
       system: sistema,
       campaign_context: '',
+      ...(sistema === 'D&D 5e' && { ruleset: edicaoDnd }),
       });
       setFicha(res.data.data);
       setSavedId(res.data.saved_id);
@@ -184,6 +186,20 @@ export default function CriarPersonagem() {
                 {sistemas.map(s => <option key={s}>{s}</option>)}
               </select>
             </div>
+
+            {sistema === 'D&D 5e' && (
+              <label className="block text-sm text-[#b5a78e]">
+                Edição de D&D
+                <select
+                  value={edicaoDnd}
+                  onChange={e => setEdicaoDnd(e.target.value)}
+                  className="mt-1 block w-full rounded-sm border border-[#c8a84b40] bg-[#161410] px-3 py-2"
+                >
+                  <option value="2014">5e · 2014</option>
+                  <option value="2024">5e · 2024</option>
+                </select>
+              </label>
+            )}
 
             {aba === 'ia' && (
               <>

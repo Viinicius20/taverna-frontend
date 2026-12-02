@@ -134,16 +134,21 @@ usePolling(async () => {
   Todos os seus aventureiros em um só lugar. <span className="text-[#8a7e68]">Clique em uma habilidade para ver sua descrição.</span>
 </p>
 
-{personagens.length > 0 && (
-  <button onClick={async () => {
-    await api.patch(`/characters/${personagens[0].id}`, { user_id: null });
-    setPersonagens([]);
-    setEscolhendo(true);
-    buscarPersonagens();
-  }} style={cinzel}
-    className="text-[#8a7e68] text-xs tracking-widest hover:text-[#c8a84b] transition-colors mb-6 block">
-    ↩ Trocar personagem
-  </button>
+{personagens.length > 1 && (
+  <select
+    aria-label="Trocar personagem"
+    value=""
+    onChange={e => {
+      if (e.target.value) navigate(`/personagens/${e.target.value}`);
+    }}
+    className="mb-6 rounded-sm border border-[#c8a84b40] bg-[#161410] px-3 py-2 text-sm text-[#e1c77c]"
+  >
+    <option value="">Abrir outra ficha…</option>
+
+    {personagens.map(p => (
+      <option key={p.id} value={p.id}>{p.name}</option>
+    ))}
+  </select>
 )}
 
         {/* CARREGANDO */}
