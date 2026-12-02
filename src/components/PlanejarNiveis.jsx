@@ -229,9 +229,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         if (niveisTalento.includes(nivel)) {
           permiteMelhoria2024 = true;
           linhas.push('Melhoria de atributo ou outro talento elegível');
-        } {
-          linhas.push('Melhoria de atributo ou outro talento elegível');
-        }
+        } 
         if (nivel === 19) linhas.push('Dádiva Épica ou outro talento elegível');
       }
 
