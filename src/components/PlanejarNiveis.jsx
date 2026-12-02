@@ -371,7 +371,6 @@ function salvarRascunho() {
       edicaoSimulacao: edicaoCompendio,
       aumentos: edicaoCompendio === '2024' ? asi2024Atual.aumentos : aumentos,
       melhorias2024: edicaoCompendio === '2024' ? asi2024Atual.melhorias : 0,
-      melhorias2024: edicaoCompendio === '2024' ? asi2024Atual.melhorias : 0,
       subclasseMonge2024,
     }));
     setComparacaoRascunhos(null);
