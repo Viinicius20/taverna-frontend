@@ -241,6 +241,8 @@ function OraculoRegras({ edicao, assuntoInicial = '' }) {
 export default function Compendio() {
   const [params] = useSearchParams();
   const slugDoLink = params.get('slug');
+  const assuntoDoLink = params.get('oraculo')?.trim().slice(0, 80) ?? '';
+  const edicaoDoLink = params.get('edicao') === '2014' ? '2014' : '2024';
   const [edicao, setEdicao] = useState(
   () => params.get('edicao') === '2014' ? '2014' : '2024'
   );
@@ -376,9 +378,11 @@ export default function Compendio() {
 
             <div id="oraculo-regras" className="scroll-mt-4">
               <OraculoRegras
-                key={`${edicao}:${pedidoAtual?.id ?? 0}`}
+                key={`${edicao}:${pedidoAtual?.id ?? 0}:${assuntoDoLink}`}
                 edicao={edicao}
-                assuntoInicial={pedidoAtual?.nome ?? ''}
+                assuntoInicial={
+                  pedidoAtual?.nome ?? (edicao === edicaoDoLink ? assuntoDoLink : '')
+                }
               />
             </div>
 

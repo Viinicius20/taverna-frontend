@@ -3370,6 +3370,21 @@ async function abrirCofre(h) {
         )}
       </div>
 
+      {descricaoSkill.sourceUrl && descricaoSkill.name && (
+        <Link
+          to={{
+            pathname: '/compendio',
+            search: `?${new URLSearchParams({
+              edicao: String(ficha?.ruleset) === '2024' ? '2024' : '2014',
+              oraculo: descricaoSkill.name,
+            })}`,
+          }}
+          className="inline-block rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+        >
+          Perguntar ao Oráculo ↗
+        </Link>
+      )}
+
       {abaAtiva === 'downtime' && (
         <div className="border border-[#c8a84b20] bg-[#161410] mb-6 p-6">
           <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-4">O QUE SEU PERSONAGEM FEZ?</p>
