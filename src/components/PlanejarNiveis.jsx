@@ -96,6 +96,10 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   );
   const consistentes = Boolean(nivelAtual) && classesAtuais.length > 0 &&
     classesAtuais.reduce((soma, classe) => soma + classe.nivel, 0) === nivelAtual;
+
+  const compendioAtual = compendio?.edicao === edicaoCompendio ? compendio : null;
+  const habilidadesCompendio = compendioAtual?.habilidades ?? [];
+  
   const marcos = [];
 
   trajetoria.forEach((nome, indice) => {
@@ -153,9 +157,6 @@ useEffect(() => {
 
   return () => { ativo = false; };
 }, [edicaoCompendio]);
-
-const compendioAtual = compendio?.edicao === edicaoCompendio ? compendio : null;
-const habilidadesCompendio = compendioAtual?.habilidades ?? [];
 
   const classesFuturas = [...niveisPorClasse.values()];
   const nivelFuturo = (nivelAtual || 0) + trajetoria.length;
