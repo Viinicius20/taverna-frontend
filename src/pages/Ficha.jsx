@@ -3370,7 +3370,7 @@ async function abrirCofre(h) {
         )}
       </div>
 
-      {descricaoSkill.sourceUrl && descricaoSkill.name && (
+      {descricaoSkill?.sourceUrl && descricaoSkill?.name && (
         <Link
           to={{
             pathname: '/compendio',
