@@ -377,7 +377,7 @@ function TalentosFicha({ talentos, edicao, onAdicionar }) {
 
       <form onSubmit={registrar} className="space-y-2 border-t border-[#c8a84b20] pt-3">
         <button type="button" className={botao} disabled={buscando} onClick={buscarCatalogo}>
-          {buscando ? 'Buscando…' : 'Buscar no Compêndio'}
+          {buscando ? 'Buscando…' : `Buscar talentos de ${edicao}`}
         </button>
 
         {catalogo?.length === 0 && (
