@@ -1630,10 +1630,10 @@ async function abrirCofre(h) {
   const magiaCompendio = {
     comando: { slug: 'command', nome: 'Comando' },
     command: { slug: 'command', nome: 'Comando' },
-    ...(edicaoDaMagia === '2024' ? {
-      hex: { slug: 'hex', nome: 'Hex' },
-    } : {}),
+    hex: { slug: 'hex', nome: 'Hex', edicao: '2024' },
   }[nomeMagia];
+
+  const edicaoDestino = magiaCompendio?.edicao ?? edicaoDaMagia;
 
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
@@ -2226,19 +2226,23 @@ async function abrirCofre(h) {
                         <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.description}</p>
                       </div>
                     )}
-                    {magiaCompendio && (
+                    {spellDetalhes?.name && (
                       <Link
                         to={{
                           pathname: '/compendio',
                           search: `?${new URLSearchParams({
-                            edicao: edicaoDaMagia,
-                            q: magiaCompendio.nome,
-                            slug: magiaCompendio.slug,
+                            edicao: edicaoDestino,
+                            q: magiaCompendio?.nome ?? spellDetalhes.name.trim().slice(0, 80),
+                            ...(magiaCompendio && { slug: magiaCompendio.slug }),
                           })}`,
                         }}
                         className="inline-block rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
                       >
-                        Ver no Compêndio ↗
+                        {edicaoDestino !== edicaoDaMagia
+                          ? `Ver referência de ${edicaoDestino} ↗`
+                          : magiaCompendio
+                            ? 'Ver no Compêndio ↗'
+                            : 'Buscar no Compêndio ↗'}
                       </Link>
                     )}
                     {spellDetalhes.mechanics && (
