@@ -307,8 +307,13 @@ const SLUGS_COMPENDIO = new Map([
 ]);
 
 function TalentosFicha({
-    talentos, edicao, edicaoDefinida, onAdicionar, escolhasPendentes = [],
-  }) {
+  talentos,
+  edicao,
+  edicaoDefinida,
+  onAdicionar,
+  escolhasPendentes = [],
+  escolhaInicial = '',
+}) {
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [catalogo, setCatalogo] = useState(null);
@@ -445,9 +450,6 @@ function TalentosFicha({
             }}
           >
             <option value="">Escolher talento do Compêndio…</option>
-            <button type="button" className={campo} onClick={onEscolherTalento}>
-              Escolher um talento
-            </button>
 
             {talentoConsultado && edicaoBusca !== edicao && (
               <div className="rounded-sm border border-[#c8a84b25] p-3 text-sm">
@@ -511,7 +513,13 @@ function TalentosFicha({
   );
 }
 
-function MelhoriaAtributo2024({ escolha, atributos, rotulos, onAplicar }) {
+function MelhoriaAtributo2024({
+    escolha,
+    atributos,
+    rotulos,
+    onAplicar,
+    onEscolherTalento,
+  }) {
   const [primeiro, setPrimeiro] = useState('');
   const [segundo, setSegundo] = useState('');
 
@@ -568,6 +576,9 @@ function MelhoriaAtributo2024({ escolha, atributos, rotulos, onAplicar }) {
         className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] disabled:opacity-40"
       >
         Usar escolha em Atributos
+      </button>
+      <button type="button" className={campo} onClick={onEscolherTalento}>
+        Escolher um talento
       </button>
     </section>
   );
