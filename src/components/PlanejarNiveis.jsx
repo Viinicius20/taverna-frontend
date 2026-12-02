@@ -96,6 +96,65 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const niveisPorClasse = new Map(
     classesAtuais.map(classe => [chaveClasse(classe.nome), { ...classe }])
   );
+
+  const chaveRascunho = `taverna:planejador:${personagemId}`;
+const baseRascunho = JSON.stringify([
+  nivelAtual,
+  classesAtuais
+    .map(classe => `${chaveClasse(classe.nome)}:${classe.nivel}`)
+    .sort(),
+]);
+
+function salvarRascunho() {
+  try {
+    localStorage.setItem(chaveRascunho, JSON.stringify({
+      base: baseRascunho,
+      trajetoria,
+      edicaoSimulacao,
+      subclasseMonge2024,
+    }));
+    setMensagemRascunho('Rascunho salvo neste navegador.');
+  } catch {
+    setMensagemRascunho('Não foi possível salvar o rascunho neste navegador.');
+  }
+}
+
+function retomarRascunho() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(chaveRascunho) ?? 'null');
+
+    if (!salvo) {
+      setMensagemRascunho('Ainda não tem rascunho salvo pra este personagem.');
+      return;
+    }
+
+    if (salvo.base !== baseRascunho) {
+      setMensagemRascunho('Os níveis da ficha mudaram desde que você salvou o rascunho.');
+      return;
+    }
+
+    if (
+      !Array.isArray(salvo.trajetoria) ||
+      salvo.trajetoria.length > 20 - nivelAtual ||
+      salvo.trajetoria.some(nome => typeof nome !== 'string' || !nome.trim())
+    ) {
+      setMensagemRascunho('O rascunho salvo está inválido.');
+      return;
+    }
+
+    setTrajetoria(salvo.trajetoria);
+    setEdicaoSimulacao(['2014', '2024'].includes(salvo.edicaoSimulacao)
+      ? salvo.edicaoSimulacao
+      : '');
+    setSubclasseMonge2024(salvo.subclasseMonge2024 === 'open-hand' ? 'open-hand' : '');
+    setAumentos({});
+    setMensagemRascunho('Rascunho retomado.');
+  } catch {
+    setMensagemRascunho('Não foi possível ler o rascunho salvo.');
+  }
+}
+
+
   const consistentes = Boolean(nivelAtual) && classesAtuais.length > 0 &&
     classesAtuais.reduce((soma, classe) => soma + classe.nivel, 0) === nivelAtual;
 
@@ -114,6 +173,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     const linhas = [];
     const usaProgressao2014 = edicaoCompendio === '2014';
     const asi = usaProgressao2014 && Boolean(regra?.niveis_asi?.includes(nivel));
+    const [mensagemRascunho, setMensagemRascunho] = useState('');
 
     if (asi) linhas.push('Melhoria de atributo ou talento');
 
@@ -363,6 +423,32 @@ useEffect(() => {
                 onClick={() => adicionarNivel(novaClasse)}>
                 Adicionar nível nessa classe
               </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={botao}
+                disabled={!consistentes || trajetoria.length === 0}
+                onClick={salvarRascunho}
+              >
+                Salvar rascunho
+              </button>
+
+              <button
+                type="button"
+                className={botao}
+                disabled={!consistentes}
+                onClick={retomarRascunho}
+              >
+                Retomar rascunho
+              </button>
+
+              {mensagemRascunho && (
+                <span role="status" className="text-xs text-[#b5a78e]">
+                  {mensagemRascunho}
+                </span>
+              )}
             </div>
 
             <p role="status" className="text-xs text-[#b5a78e]">
