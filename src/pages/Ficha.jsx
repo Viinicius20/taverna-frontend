@@ -3398,12 +3398,44 @@ useEffect(() => {
                                 if (!Number.isInteger(total) || total < 0) return;
 
                                 alterarUsosGratuitos(idx, usos => ({
+                                  ...usos,
                                   total,
                                   usados: Math.min(usos.usados ?? 0, total),
                                 }));
                               }}
                               className="w-14 rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1"
                             />
+                          </label>
+
+                          <label className="grid gap-1">
+                            Fonte do uso
+                            <input
+                              value={spell.usos_gratuitos?.fonte ?? ''}
+                              onChange={e => {
+                                const fonte = e.target.value;
+                                alterarUsosGratuitos(idx, usos => ({ ...usos, fonte }));
+                              }}
+                              placeholder="Ex.: Coroa do Rei Esquecido"
+                              maxLength={100}
+                              className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1"
+                            />
+                          </label>
+
+                          <label className="grid gap-1">
+                            Quando recupera
+                            <select
+                              value={spell.usos_gratuitos?.recarga ?? ''}
+                              onChange={e => {
+                                const recarga = e.target.value;
+                                alterarUsosGratuitos(idx, usos => ({ ...usos, recarga }));
+                              }}
+                              className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1"
+                            >
+                              <option value="">A critério da mesa</option>
+                              <option value="Ao amanhecer">Ao amanhecer</option>
+                              <option value="Descanso curto">Descanso curto</option>
+                              <option value="Descanso longo">Descanso longo</option>
+                            </select>
                           </label>
 
                           <button
@@ -3579,6 +3611,14 @@ useEffect(() => {
                         <span className="text-xs text-[#b5a78e]">
                           Usos sem gastar espaço · {livresGratuitosAbertos}/{totalGratuitoAberto} livres
                         </span>
+
+                        {(usosDaMagiaAberta?.fonte || usosDaMagiaAberta?.recarga) && (
+                          <p className="w-full text-xs text-[#b5a78e]">
+                            {[usosDaMagiaAberta.fonte, usosDaMagiaAberta.recarga]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
 
                         <button
                           type="button"
