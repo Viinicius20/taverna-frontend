@@ -2545,6 +2545,12 @@ const fontesIniciado = Object.fromEntries(
     ])
 );
 
+const magiasDoIniciadoAtivo = fontesIniciado[listaMagiasAtiva]
+  ? (ficha?.spellcasting?.spells ?? []).filter(
+      magia => magia.lista_origem === listaMagiasAtiva
+    )
+  : null;
+
 const temIniciadoEmMagia = Object.keys(fontesIniciado).length > 0;
 
 useEffect(() => {
