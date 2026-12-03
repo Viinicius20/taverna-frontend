@@ -1641,26 +1641,32 @@ const atributoPorLista = {
   Wizard: 'int',
 };
 
-const atributoDaMagia = spellDetalhes?.lista_origem
-  ? atributoPorLista[spellDetalhes.lista_origem]
-  : null;
+function mostrarCalculoMagia(spell) {
+  const atributo = atributoPorLista[spell?.lista_origem];
+  if (personagem?.system !== 'D&D 5e' || !atributo) return null;
 
-const valorAtributo = atributoDaMagia
-  ? ficha?.atributos?.[atributoDaMagia] ?? ficha?.attributes?.[atributoDaMagia]
-  : null;
+  const valor = ficha?.atributos?.[atributo] ?? ficha?.attributes?.[atributo];
+  const nivel = Number(ficha?.level ?? ficha?.total_level);
 
-const nivelParaMagia = Number(ficha?.level ?? ficha?.total_level);
-const temCalculoDaMagia =
-  personagem?.system === 'D&D 5e' &&
-  valorAtributo != null &&
-  Number.isFinite(Number(valorAtributo)) &&
-  Number.isInteger(nivelParaMagia) &&
-  nivelParaMagia >= 1 &&
-  nivelParaMagia <= 20;
+  if (
+    valor == null ||
+    !Number.isFinite(Number(valor)) ||
+    !Number.isInteger(nivel) ||
+    nivel < 1 || nivel > 20
+  ) return null;
 
-const ataqueDaMagia = temCalculoDaMagia
-  ? Math.floor((Number(valorAtributo) - 10) / 2) + 2 + Math.floor((nivelParaMagia - 1) / 4)
-  : null;
+  const modificador = Math.floor((Number(valor) - 10) / 2);
+  const proficiencia = 2 + Math.floor((nivel - 1) / 4);
+  const ataque = modificador + proficiencia;
+
+  return (
+    <p className="mt-1 text-xs text-[#b5a78e]">
+      {attrLabel[atributo] ?? atributo.toUpperCase()}
+      {' · CD base '}{8 + ataque}
+      {' · Ataque base '}{ataque >= 0 ? '+' : ''}{ataque}
+    </p>
+  );
+}
 
 function escolherHpLevelUp(modo) {
   if (!hpLevelUp || salvando) return;
@@ -2641,13 +2647,7 @@ useEffect(() => {
                       style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
                       {spell.name || '—'}
                     </button>
-                    {ataqueDaMagia !== null && (
-                      <p className="mt-1 text-xs text-[#b5a78e]">
-                        {attrLabel[atributoDaMagia] ?? atributoDaMagia.toUpperCase()}
-                        {' · CD base '}{8 + ataqueDaMagia}
-                        {' · Ataque base '}{ataqueDaMagia >= 0 ? '+' : ''}{ataqueDaMagia}
-                      </p>
-                    )}
+                    {mostrarCalculoMagia(spell)}
                       {spell.lista_origem && (
                       <p className="mt-1 text-xs text-[#b5a78e]">
                         Lista de {traduzirClasseParaExibicao(spell.lista_origem)}
