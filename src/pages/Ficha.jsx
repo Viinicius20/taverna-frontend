@@ -311,6 +311,7 @@ function TalentosFicha({
   edicao,
   edicaoDefinida,
   onAdicionar,
+  onRemover,
   escolhasPendentes = [],
   historicoEscolhas = [],
   escolhaInicial = '',
