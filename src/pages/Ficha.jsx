@@ -2406,6 +2406,11 @@ useEffect(() => {
   );
 
   const concentracaoAtiva = ficha?.escudo_concentracao;
+  const usaInspiracao = personagem?.system === 'D&D 5e';
+  const temInspiracao = ficha?.inspiracao === true;
+  const rotuloInspiracao = String(ficha?.ruleset) === '2024'
+    ? 'Inspiração Heroica'
+    : 'Inspiração';
   const quantidadePendencias = (ficha?.escolhas_level_up ?? []).filter(
     escolha => !escolha.resolvida
   ).length;
@@ -2754,7 +2759,7 @@ useEffect(() => {
           </div>
         </div>
 
-        {!exportandoPDF && (concentracaoAtiva || quantidadePendencias > 0) && (
+        {!exportandoPDF && (concentracaoAtiva || quantidadePendencias > 0 || usaInspiracao) && (
           <div className="my-3 flex flex-wrap gap-2">
             {concentracaoAtiva && ficha.spellcasting && (
               <button
@@ -2779,6 +2784,22 @@ useEffect(() => {
                 {quantidadePendencias === 1
                   ? '1 escolha pendente'
                   : `${quantidadePendencias} escolhas pendentes`} →
+              </button>
+            )}
+
+            {usaInspiracao && (
+              <button
+                type="button"
+                aria-pressed={temInspiracao}
+                onClick={() => setFicha(atual => ({
+                  ...atual,
+                  inspiracao: atual.inspiracao !== true,
+                }))}
+                className={`rounded-sm border border-[#c8a84b40] px-3 py-1.5 text-xs text-[#e1c77c] ${
+                  temInspiracao ? 'bg-[#c8a84b25]' : 'hover:bg-[#c8a84b15]'
+                }`}
+              >
+                {temInspiracao ? `Gastar ${rotuloInspiracao}` : `Marcar ${rotuloInspiracao}`}
               </button>
             )}
           </div>
