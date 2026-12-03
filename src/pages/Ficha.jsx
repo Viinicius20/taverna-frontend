@@ -306,6 +306,13 @@ const SLUGS_COMPENDIO = new Map([
   ['stunning strike', 'stunning-strike'],
 ]);
 
+function chaveDoTalento(talento) {
+  const nome = typeof talento === 'string' ? talento : talento?.nome ?? talento?.name;
+  const chave = String(nome ?? '').trim().toLowerCase();
+
+  return talento?.lista_magias ? `${chave}:${talento.lista_magias}` : chave;
+}
+
 function TalentosFicha({
   talentos,
   edicao,
@@ -335,12 +342,27 @@ function TalentosFicha({
     const titulo = nome.trim();
     if (!titulo) return;
 
-    const duplicado = talentos.some(talento => {
-      const salvo = typeof talento === 'string' ? talento : talento?.nome || talento?.name;
-      return salvo?.trim().toLowerCase() === titulo.toLowerCase();
-    });
+    if (iniciado2024 && !listaIniciado) {
+      setMensagem('Escolha uma lista de magias antes de registrar o talento.');
+      return;
+    }
 
-    if (duplicado && !escolhaId) {
+    const talentoNovo = {
+      nome: titulo,
+      descricao: descricao.trim(),
+      ...(edicaoDoTalento && { edicao_fonte: edicaoDoTalento }),
+      ...(iniciado2024 && { lista_magias: listaIniciado }),
+    };
+
+    const chave = chaveDoTalento(talentoNovo);
+    const duplicado = talentos.some(talento => chaveDoTalento(talento) === chave);
+
+    const escolhaJaVinculada = historicoEscolhas.some(item =>
+      item.resolvida && item.tipo === 'talento' &&
+      (item.chave_talento ?? chaveDoTalento(item.talento)) === chave
+    );
+
+    if (duplicado && (!escolhaId || escolhaJaVinculada)) {
       setMensagem('Esse talento já está na ficha.');
       return;
     }
@@ -374,13 +396,9 @@ function TalentosFicha({
       }
     }
 
-    onAdicionar({
-      nome: titulo,
-      descricao: descricao.trim(),
-      ...(edicaoDoTalento && { edicao_fonte: edicaoDoTalento }),
-    }, escolhaId);
+    onAdicionar(talentoNovo, escolhaId);
+    setListaIniciado('');
     
-
     setEdicaoDoTalento(null);
     setTalentoConsultado(null);
     setEscolhaId('');
@@ -421,7 +439,13 @@ function TalentosFicha({
 
         return (
           <details key={i} className="rounded-sm border border-[#c8a84b20] p-3">
-            <summary className="cursor-pointer text-sm text-[#e1c77c]">{titulo}</summary>
+            <summary className="cursor-pointer text-sm text-[#e1c77c]">{titulo}
+              {talento?.lista_magias && (
+                <span className="ml-2 text-xs text-[#b5a78e]">
+                  · {({ wizard: 'Mago', cleric: 'Clérigo', druid: 'Druida' })[talento.lista_magias]}
+                </span>
+              )}
+            </summary>
             {texto && <p className="mt-2 whitespace-pre-wrap text-sm">{texto}</p>}
 
             <button
@@ -517,6 +541,7 @@ function TalentosFicha({
               if (!talento) return;
 
               setTalentoConsultado(talento);
+              setListaIniciado('');
               setEdicaoDoTalento(edicaoBusca);
               setNome(talento.nome);
               setDescricao(talento.descricao);
@@ -550,6 +575,22 @@ function TalentosFicha({
               );
             })}
           </select>
+        )}
+
+        {iniciado2024 && (
+          <label className="block space-y-1 text-sm text-[#b5a78e]">
+            <span>Lista de Iniciado em Magia</span>
+            <select
+              className={campo}
+              value={listaIniciado}
+              onChange={e => setListaIniciado(e.target.value)}
+            >
+              <option value="">Escolher lista…</option>
+              <option value="wizard">Mago</option>
+              <option value="cleric">Clérigo</option>
+              <option value="druid">Druida</option>
+            </select>
+          </label>
         )}
 
         {escolhasPendentes.length > 0 && (
@@ -1326,17 +1367,19 @@ function aplicarCuraNaFicha() {
       if (talentos[indice] !== talento) return atual;
 
       const restantes = talentos.filter((_, i) => i !== indice);
-      const chave = nome.toLowerCase();
+      const chave = chaveDoTalento(talento);
       const escolhas = atual.escolhas_level_up ?? [];
 
       const vinculadas = escolhas.filter(item =>
         item.resolvida &&
         item.tipo === 'talento' &&
         lerNome(item.talento).toLowerCase() === chave
+        (item.chave_talento ?? chaveDoTalento(item.talento)) === chave
       );
 
       const reabrir = chave && vinculadas.length === 1 &&
         !restantes.some(item => lerNome(item).toLowerCase() === chave)
+        chaveDoTalento(item) === chave
         ? vinculadas[0].id
         : null;
 
@@ -4330,15 +4373,14 @@ useEffect(() => {
                     return atual;
                   }
 
-                  const nomeRegistrado = entrada =>
-                    String(typeof entrada === 'string' ? entrada : entrada?.nome || entrada?.name || '')
-                      .trim()
-                      .toLowerCase();
-
                   const talentosAtuais = atual.feats ?? [];
-                  const jaRegistrado = talentosAtuais.some(
-                    entrada => nomeRegistrado(entrada) === nomeRegistrado(talento)
-                  );
+                  const chave = chaveDoTalento(talento);
+                  const jaRegistrado = talentosAtuais.some(entrada => chaveDoTalento(entrada) === chave);
+
+                  const [listaIniciado, setListaIniciado] = useState('');
+
+                  const iniciado2024 =
+                    talentoConsultado?.slug === 'magic-initiate' && edicaoDoTalento === '2024';
 
                   return {
                     ...atual,
@@ -4346,7 +4388,7 @@ useEffect(() => {
                     ...(escolhaId && {
                       escolhas_level_up: escolhas.map(item =>
                         item.id === escolhaId
-                          ? { ...item, resolvida: true, tipo: 'talento', talento: talento.nome }
+                          ? { ...item, resolvida: true, tipo: 'talento', talento: talento.nome, chave_talento: chave }
                           : item
                       ),
                     }),
