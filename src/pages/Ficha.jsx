@@ -1629,6 +1629,39 @@ await fazerLevelUpComClasse(proximoNivel, null);
   return mudancas;
 }
 
+const atributoPorLista = {
+  Artificer: 'int',
+  Bard: 'cha',
+  Cleric: 'wis',
+  Druid: 'wis',
+  Paladin: 'cha',
+  Ranger: 'wis',
+  Sorcerer: 'cha',
+  Warlock: 'cha',
+  Wizard: 'int',
+};
+
+const atributoDaMagia = spellDetalhes?.lista_origem
+  ? atributoPorLista[spellDetalhes.lista_origem]
+  : null;
+
+const valorAtributo = atributoDaMagia
+  ? ficha.atributos?.[atributoDaMagia] ?? ficha.attributes?.[atributoDaMagia]
+  : null;
+
+const nivelParaMagia = Number(ficha.level ?? ficha.total_level);
+const temCalculoDaMagia =
+  personagem?.system === 'D&D 5e' &&
+  valorAtributo != null &&
+  Number.isFinite(Number(valorAtributo)) &&
+  Number.isInteger(nivelParaMagia) &&
+  nivelParaMagia >= 1 &&
+  nivelParaMagia <= 20;
+
+const ataqueDaMagia = temCalculoDaMagia
+  ? Math.floor((Number(valorAtributo) - 10) / 2) + 2 + Math.floor((nivelParaMagia - 1) / 4)
+  : null;
+
 function escolherHpLevelUp(modo) {
   if (!hpLevelUp || salvando) return;
 
@@ -2608,6 +2641,13 @@ useEffect(() => {
                       style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
                       {spell.name || '—'}
                     </button>
+                    {ataqueDaMagia !== null && (
+                      <p className="mt-1 text-xs text-[#b5a78e]">
+                        {attrLabel[atributoDaMagia] ?? atributoDaMagia.toUpperCase()}
+                        {' · CD base '}{8 + ataqueDaMagia}
+                        {' · Ataque base '}{ataqueDaMagia >= 0 ? '+' : ''}{ataqueDaMagia}
+                      </p>
+                    )}
                       {spell.lista_origem && (
                       <p className="mt-1 text-xs text-[#b5a78e]">
                         Lista de {traduzirClasseParaExibicao(spell.lista_origem)}
