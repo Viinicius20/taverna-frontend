@@ -222,8 +222,15 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
 
   trajetoria.forEach((nome, indice) => {
     const id = chaveClasse(nome);
-    const classeCompendio =
-      normalizarClasseParaEN(nome)?.trim().toLowerCase() || id;
+    const nomeClasseSemAcento = nome
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  const classeCompendio = nomeClasseSemAcento === 'barbaro'
+    ? 'barbarian'
+    : (normalizarClasseParaEN(nome)?.trim().toLowerCase() || id);
 
     const anterior = niveisPorClasse.get(id);
     const nivel = (anterior?.nivel ?? 0) + 1;
