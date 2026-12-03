@@ -2370,7 +2370,7 @@ useEffect(() => {
   const hpZerado = combat.hp != null && Number(combat.hp) === 0;
   const podeMarcarMorte = hpZerado && sucessosMorte < 3 && falhasMorte < 3;
 
-  function EspacosMagiaFicha({ reservas, onAlterar }) {
+  function EspacosMagiaFicha({ reservas, onAlterar, onRecuperar }) {
     const campo =
       'w-16 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-center';
     const botao =
@@ -2460,6 +2460,25 @@ useEffect(() => {
               </div>
             );
           })}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-[#c8a84b20] pt-3">
+          <button
+            type="button"
+            className={botao}
+            disabled={!(reservas.pacto?.usados > 0)}
+            onClick={() => onRecuperar('pacto')}
+          >
+            Recuperar espaços de Pacto
+          </button>
+
+          <button
+            type="button"
+            className={botao}
+            disabled={!Object.values(reservas).some(reserva => reserva?.usados > 0)}
+            onClick={() => onRecuperar('todos')}
+          >
+            Recuperar todos os espaços
+          </button>
         </div>
       </details>
     );
@@ -3168,6 +3187,28 @@ useEffect(() => {
               {!exportandoPDF && abaAtiva === 'magias' && (
                 <EspacosMagiaFicha
                   reservas={ficha.spellcasting.espacos_compartilhados ?? {}}
+                  onRecuperar={tipo => setFicha(atual => {
+                    const conjuracao = atual?.spellcasting;
+                    const reservas = conjuracao?.espacos_compartilhados;
+                    if (!reservas) return atual;
+
+                    const recuperadas = Object.fromEntries(
+                      Object.entries(reservas).map(([chave, reserva]) => [
+                        chave,
+                        reserva && (tipo === 'todos' || chave === 'pacto')
+                          ? { ...reserva, usados: 0 }
+                          : reserva,
+                      ])
+                    );
+
+                    return {
+                      ...atual,
+                      spellcasting: {
+                        ...conjuracao,
+                        espacos_compartilhados: recuperadas,
+                      },
+                    };
+                  })}
                   onAlterar={(chave, atualizar) => setFicha(atual => {
                     const conjuracao = atual.spellcasting;
                     if (!conjuracao) return atual;
