@@ -3417,7 +3417,12 @@ useEffect(() => {
                   )}
 
                   <div className="space-y-2">
-                    {ficha.spellcasting.spells.map((spell, idx) => (
+                    {ficha.spellcasting.spells
+                      .map((spell, idx) => ({ spell, idx }))
+                      .filter(({ spell }) =>
+                        !somenteMagiasFixadas || exportandoPDF || Boolean(spell.fixada)
+                      )
+                      .map(({ spell, idx }) => (
                       <div key={idx} className="border border-[#c8a84b15] bg-[#0f0e0c] p-3 flex items-end gap-3">
                       <div className="flex-1">
                     <label style={cinzel} className="text-[#8a7e68] text-xs tracking-widest block mb-1">NOME</label>
