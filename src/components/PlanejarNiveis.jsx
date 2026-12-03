@@ -160,7 +160,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const [edicaoSimulacao, setEdicaoSimulacao] = useState('');
   const edicaoCompendio = edicaoSimulacao || edicaoFicha;
   const [compendio, setCompendio] = useState(null);
-  const [subclasseMonge2024, setSubclasseMonge2024] = useState('');
+  const [subclasses2024, setSubclasses2024] = useState({});
   const [mensagemRascunho, setMensagemRascunho] = useState('');
   const [slotRascunho, setSlotRascunho] = useState('a');
   const [comparacaoRascunhos, setComparacaoRascunhos] = useState(null);
@@ -204,6 +204,15 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const asi2024Atual = planoAsi2024?.chave === chaveAsi2024
     ? planoAsi2024
     : { chave: chaveAsi2024, melhorias: 0, aumentos: {} };
+
+    const classesNoPlano = new Set(
+      [...classesAtuais.map(classe => classe.nome), ...trajetoria]
+        .map(nome => normalizarClasseParaEN(nome)?.trim().toLowerCase())
+    );
+
+    const opcoesSubclasse = habilidadesCompendio.filter(
+      entrada => entrada.categoria === 'subclasse' && classesNoPlano.has(entrada.classe)
+    );
 
   trajetoria.forEach((nome, indice) => {
     const id = chaveClasse(nome);
@@ -260,9 +269,8 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         habilidade.categoria === 'habilidade_subclasse' &&
         (
           edicaoCompendio !== '2024' ||
-          classeCompendio !== 'monk' ||
-          !subclasseMonge2024 ||
-          habilidade.mecanica?.subclasse !== subclasseMonge2024
+          !subclasses2024[classeCompendio] ||
+          habilidade.mecanica?.subclasse !== subclasses2024[classeCompendio]
         )
       ) {
         continue;
@@ -373,7 +381,7 @@ function salvarRascunho() {
       edicaoSimulacao: edicaoCompendio,
       aumentos: edicaoCompendio === '2024' ? asi2024Atual.aumentos : aumentos,
       melhorias2024: edicaoCompendio === '2024' ? asi2024Atual.melhorias : 0,
-      subclasseMonge2024,
+      subclasses2024,
     }));
     setComparacaoRascunhos(null);
     setMensagemRascunho('Rascunho salvo neste navegador.');
@@ -414,7 +422,7 @@ function retomarRascunho() {
     setEdicaoSimulacao(['2014', '2024'].includes(salvo.edicaoSimulacao)
       ? salvo.edicaoSimulacao
       : '');
-    setSubclasseMonge2024(salvo.subclasseMonge2024 === 'open-hand' ? 'open-hand' : '');
+    setSubclasses2024(salvo.subclasses2024 ?? { monk: salvo.subclasseMonge2024 ?? '' });
     
     const edicaoSalva = salvo.edicaoSimulacao || edicaoFicha;
     const aumentosSalvos = lerAumentosRascunho(salvo);
@@ -475,7 +483,7 @@ function compararRascunhos() {
         edicao,
         proficiencia: 2 + Math.floor((total - 1) / 4),
         classes: [...classes.values()],
-        maoAberta: edicao === '2024' && salvo.subclasseMonge2024 === 'open-hand',
+        maoAberta: edicao === '2024' && (salvo.subclasses2024?.monk ?? salvo.subclasseMonge2024) === 'open-hand',
         atributosAlterados: ATRIBUTOS.flatMap(([chave, rotulo]) => {
           const aumento = lerAumentosRascunho(salvo)[chave] ?? 0;
           if (!aumento) return [];
@@ -716,19 +724,25 @@ function compararRascunhos() {
               </select>
             </label>
 
-            {edicaoCompendio === '2024' && (
-              <label className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
-                Subclasse de Monge no rascunho
+            {edicaoCompendio === '2024' &&
+            [...new Set(opcoesSubclasse.map(opcao => opcao.classe))].map(classe => (
+              <label key={classe} className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
+                Subclasse no rascunho · {({ monk: 'Monge', fighter: 'Guerreiro' })[classe] ?? classe}
                 <select
-                  value={subclasseMonge2024}
-                  onChange={e => setSubclasseMonge2024(e.target.value)}
+                  value={subclasses2024[classe] ?? ''}
+                  onChange={e => {
+                    const slug = e.target.value;
+                    setSubclasses2024(atual => ({ ...atual, [classe]: slug }));
+                  }}
                   className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1 text-[#e8e0d8]"
                 >
                   <option value="">Sem subclasse selecionada</option>
-                  <option value="open-hand">Guerreiro da Mão Aberta</option>
+                  {opcoesSubclasse.filter(opcao => opcao.classe === classe).map(opcao => (
+                    <option key={opcao.slug} value={opcao.slug}>{opcao.nome}</option>
+                  ))}
                 </select>
               </label>
-            )}
+            ))}
 
             {marcos.map(marco => (
               <div key={marco.nivelTotal} className="border-l-2 border-[#c8a84b60] pl-3 text-sm">
