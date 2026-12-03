@@ -277,7 +277,9 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         linhas.push(`Compêndio · ${habilidade.nome}`);
       }
 
-      if (!['monk-martial-arts', 'sneak-attack'].includes(habilidade.slug)) continue;
+      if (!['monk-martial-arts', 'sneak-attack', 'warlock-pact-magic'].includes(habilidade.slug)) {
+        continue;
+      }
 
       const progressao = habilidade.mecanica?.progressao;
       const dadoNovo = progressao?.[nivel];
