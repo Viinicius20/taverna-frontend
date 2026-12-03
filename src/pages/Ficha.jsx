@@ -2406,16 +2406,6 @@ useEffect(() => {
       ['pacto', 'Pacto'],
     ];
 
-    const usosDaMagiaAberta = indiceMagiaAberta === null
-      ? null
-      : ficha?.spellcasting?.spells?.[indiceMagiaAberta]?.usos_gratuitos;
-
-    const totalGratuitoAberto = Number(usosDaMagiaAberta?.total ?? 0);
-    const livresGratuitosAbertos = Math.max(
-      0,
-      totalGratuitoAberto - Number(usosDaMagiaAberta?.usados ?? 0)
-    );
-
     return (
       <details className="rounded-sm border border-[#c8a84b25] bg-[#0f0e0c] p-3">
         <summary style={cinzel} className="cursor-pointer text-sm text-[#e1c77c]">
@@ -2537,6 +2527,16 @@ useEffect(() => {
   const espacosDisponiveis = Object.entries(
     ficha?.spellcasting?.espacos_compartilhados ?? {}
   ).filter(([chave, reserva]) => reservaServeParaMagia(chave, reserva));
+
+  const usosDaMagiaAberta = indiceMagiaAberta === null
+    ? null
+    : ficha?.spellcasting?.spells?.[indiceMagiaAberta]?.usos_gratuitos;
+
+  const totalGratuitoAberto = Number(usosDaMagiaAberta?.total ?? 0);
+  const livresGratuitosAbertos = Math.max(
+    0,
+    totalGratuitoAberto - Number(usosDaMagiaAberta?.usados ?? 0)
+  );
 
   function gastarEspacoDaMagia() {
     if (!espacoSelecionado) return;
