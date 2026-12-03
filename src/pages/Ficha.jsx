@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import html2pdf from 'html2pdf.js';
 import { createPortal } from 'react-dom';
-import { normalizarClasseParaEN } from '../utils/classTranslation';
+import { normalizarClasseParaEN, traduzirClasseParaExibicao } from '../utils/classTranslation';
 import TextoWiki from '../components/TextoWiki';
 import usePolling from '../utils/usePolling';
 import { notificar } from '../utils/notificar';
@@ -1299,7 +1299,7 @@ async function abrirSkill(skillName) {
   setCriandoManual(false);
 }
 
-  function adicionarFeiticoDoDropdown(spell) {
+  function adicionarFeiticoDoDropdown(spell, listaOrigem = '') {
     setFicha(prev => ({
       ...prev,
       spellcasting: {
@@ -1307,6 +1307,7 @@ async function abrirSkill(skillName) {
         spells: [...(prev.spellcasting?.spells || []), 
           { 
             name: spell.name, 
+            ...(listaOrigem && { lista_origem: listaOrigem }),
             level: spell.level, 
             slots: 0, 
             slots_used: 0,
@@ -2607,6 +2608,11 @@ useEffect(() => {
                       style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
                       {spell.name || '—'}
                     </button>
+                      {spell.lista_origem && (
+                      <p className="mt-1 text-xs text-[#b5a78e]">
+                        Lista de {traduzirClasseParaExibicao(spell.lista_origem)}
+                      </p>
+                    )}
                   </div>
                   <div className="w-16">
                     <label style={cinzel} className="text-[#8a7e68] text-xs tracking-widest block mb-1">NÍVEL</label>
@@ -2839,7 +2845,12 @@ useEffect(() => {
                       </div>
                     ) : (
                       feiticosFiltrados.map((spell, i) => (
-                        <button key={i} onClick={() => adicionarFeiticoDoDropdown(spell)}
+                        <button key={i} onClick={() => adicionarFeiticoDoDropdown(spell, listaMagiasAtiva)}
+                          disabled={(ficha.spellcasting?.spells ?? []).some(salva =>
+                            Boolean(listaMagiasAtiva) &&
+                            salva.lista_origem === listaMagiasAtiva &&
+                            normalizarBuscaFeitico(salva.name) === normalizarBuscaFeitico(spell.name)
+                          )}
                           className="w-full text-left border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-2 text-xs hover:bg-[#c8a84b18] transition-colors"
                           style={{ borderRadius: '2px', letterSpacing: '0.5px' }}>
                           <span className="font-bold">{spell.name}</span> <span className="text-[#8a7e68]">(Nível {spell.level})</span>
