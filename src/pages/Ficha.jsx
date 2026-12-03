@@ -1575,7 +1575,26 @@ async function abrirSkill(skillName) {
   setCriandoManual(false);
 }
 
+function temVagaNaListaIniciado(spell, listaOrigem, magias) {
+  if (!fontesIniciado[listaOrigem]) return true;
+
+  const circulo = Number(spell.level);
+  if (spell.level == null || ![0, 1].includes(circulo)) return false;
+
+  const limite = circulo === 0 ? 2 : 1;
+  const escolhidas = magias.filter(magia =>
+    magia.lista_origem === listaOrigem && Number(magia.level) === circulo
+  ).length;
+
+  return escolhidas < limite;
+}
+
   function adicionarFeiticoDoDropdown(spell, listaOrigem = '') {
+    const magiasAtuais = ficha.spellcasting?.spells ?? [];
+    if (!temVagaNaListaIniciado(spell, listaOrigem, magiasAtuais)) return;
+
+    const ganhaUsoGratuito =
+      Boolean(fontesIniciado[listaOrigem]) && Number(spell.level) === 1;
     setFicha(prev => ({
       ...prev,
       spellcasting: {
@@ -4168,13 +4187,20 @@ useEffect(() => {
                     ) : (
                       feiticosFiltrados.map((spell, i) => (
                         <button key={i} onClick={() => adicionarFeiticoDoDropdown(spell, listaMagiasAtiva)}
-                          disabled={(ficha.spellcasting?.spells ?? []).some(salva =>
-                            Boolean(listaMagiasAtiva) &&
-                            salva.lista_origem === listaMagiasAtiva &&
-                            normalizarBuscaFeitico(salva.name) === normalizarBuscaFeitico(spell.name)
-                          )}
-                          className="w-full text-left border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-2 text-xs hover:bg-[#c8a84b18] transition-colors"
-                          style={{ borderRadius: '2px', letterSpacing: '0.5px' }}>
+                          disabled={
+                            !temVagaNaListaIniciado(
+                              spell,
+                              listaMagiasAtiva,
+                              ficha.spellcasting?.spells ?? []
+                            ) ||
+                              (ficha.spellcasting?.spells ?? []).some(salva =>
+                                Boolean(listaMagiasAtiva) &&
+                                salva.lista_origem === listaMagiasAtiva &&
+                                normalizarBuscaFeitico(salva.name) === normalizarBuscaFeitico(spell.name)
+                              )
+                            }
+                            className="w-full text-left border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-2 text-xs hover:bg-[#c8a84b18] transition-colors"
+                            style={{ borderRadius: '2px', letterSpacing: '0.5px' }}>
                           <span className="font-bold">{spell.name}</span> <span className="text-[#8a7e68]">(Nível {spell.level})</span>
                         </button>
                       ))
