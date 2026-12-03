@@ -1607,6 +1607,14 @@ function temVagaNaListaIniciado(spell, listaOrigem, magias) {
               atributo_conjuracao: fontesIniciado[listaOrigem].atributo,
             }),
             level: spell.level, 
+            ...(ganhaUsoGratuito && {
+              usos_gratuitos: {
+                total: 1,
+                usados: 0,
+                fonte: 'Iniciado em Magia',
+                recarga: 'Descanso longo',
+              },
+            }),
             slots: 0, 
             slots_used: 0,
             description: spell.description || '',
