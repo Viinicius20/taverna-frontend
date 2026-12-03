@@ -1164,6 +1164,40 @@ function guardarAjustePv(hpDepois, temporarioDepois) {
   });
 }
 
+function marcarSalvaguardaMorte(campo, quantidade) {
+  setFicha(atual => {
+    const combate = atual?.combat;
+    if (combate?.hp == null || Number(combate.hp) !== 0) return atual;
+
+    const marcas = combate.salvaguardas_morte ?? {};
+    const sucessos = Number(marcas.sucessos) || 0;
+    const falhas = Number(marcas.falhas) || 0;
+    if (sucessos >= 3 || falhas >= 3) return atual;
+
+    return {
+      ...atual,
+      combat: {
+        ...combate,
+        salvaguardas_morte: {
+          sucessos,
+          falhas,
+          [campo]: Math.min(3, (campo === 'sucessos' ? sucessos : falhas) + quantidade),
+        },
+      },
+    };
+  });
+}
+
+function zerarSalvaguardasMorte() {
+  setFicha(atual => ({
+    ...atual,
+    combat: {
+      ...atual.combat,
+      salvaguardas_morte: { sucessos: 0, falhas: 0 },
+    },
+  }));
+}
+
 function aplicarCuraNaFicha() {
   const cura = Number(curaRecebida);
   if (!Number.isInteger(cura) || cura <= 0) return;
@@ -2298,6 +2332,11 @@ useEffect(() => {
     Number(ficha?.combat?.hp) === Number(ultimoAjustePv.hpDepois) &&
     Number(ficha?.combat?.hp_temp ?? 0) === Number(ultimoAjustePv.temporarioDepois);
 
+  const sucessosMorte = Number(combat.salvaguardas_morte?.sucessos) || 0;
+  const falhasMorte = Number(combat.salvaguardas_morte?.falhas) || 0;
+  const hpZerado = combat.hp != null && Number(combat.hp) === 0;
+  const podeMarcarMorte = hpZerado && sucessosMorte < 3 && falhasMorte < 3;
+
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
 
@@ -2690,6 +2729,47 @@ useEffect(() => {
           </button>
         )}
       </div>
+    )}
+
+    {!exportandoPDF && personagem?.system === 'D&D 5e' &&
+    (hpZerado || sucessosMorte > 0 || falhasMorte > 0) && (
+      <section className="mb-6 space-y-2 rounded-sm border border-[#c8a84b30] bg-[#161410] p-3">
+        <h3 style={cinzel} className="text-xs text-[#e1c77c]">
+          Salvaguardas contra a morte
+        </h3>
+
+        <p role="status" className="text-sm text-[#b5a78e]">
+          Sucessos {sucessosMorte}/3 · Falhas {falhasMorte}/3
+          {sucessosMorte === 3 && ' · Estabilização'}
+          {falhasMorte === 3 && ' · Três falhas'}
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          {[
+            ['+1 sucesso', 'sucessos', 1],
+            ['+1 falha', 'falhas', 1],
+            ['+2 falhas', 'falhas', 2],
+          ].map(([rotulo, campo, quantidade]) => (
+            <button
+              key={rotulo}
+              type="button"
+              disabled={!podeMarcarMorte}
+              onClick={() => marcarSalvaguardaMorte(campo, quantidade)}
+              className="rounded-sm border border-[#c8a84b40] px-2 py-1 text-xs text-[#e1c77c] disabled:opacity-40"
+            >
+              {rotulo}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={zerarSalvaguardasMorte}
+            className="px-2 py-1 text-xs text-[#b5a78e] hover:underline"
+          >
+            Zerar marcas
+          </button>
+        </div>
+      </section>
     )}
 
     {/* ATAQUES */}
