@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { normalizarClasseParaEN, traduzirClasseParaExibicao } from '../utils/classTranslation';
 import TextoWiki from '../components/TextoWiki';
 import usePolling from '../utils/usePolling';
-import { notificar } from '../utils/notificar';
+import { notificar, confirmar } from '../utils/notificar';
 import DataMundo from '../components/DataMundo';
 import SessaoZeroFicha from "../components/SessaoZeroFicha";
 import HistoricoFicha from '../components/HistoricoFicha';
@@ -1310,6 +1310,46 @@ function aplicarCuraNaFicha() {
       );
     }
     setSalvando(false);
+  }
+
+  async function removerTalentoDaFicha(indice, talento) {
+    const lerNome = item =>
+      String(typeof item === 'string' ? item : item?.nome ?? item?.name ?? '').trim();
+
+    const nome = lerNome(talento);
+    if (!(await confirmar(`Remover ${nome || 'este talento'} da ficha?`))) return;
+
+    setFicha(atual => {
+      const talentos = atual?.feats ?? [];
+      if (talentos[indice] !== talento) return atual;
+
+      const restantes = talentos.filter((_, i) => i !== indice);
+      const chave = nome.toLowerCase();
+      const escolhas = atual.escolhas_level_up ?? [];
+
+      const vinculadas = escolhas.filter(item =>
+        item.resolvida &&
+        item.tipo === 'talento' &&
+        lerNome(item.talento).toLowerCase() === chave
+      );
+
+      const reabrir = chave && vinculadas.length === 1 &&
+        !restantes.some(item => lerNome(item).toLowerCase() === chave)
+        ? vinculadas[0].id
+        : null;
+
+      return {
+        ...atual,
+        feats: restantes,
+        ...(reabrir && {
+          escolhas_level_up: escolhas.map(item =>
+            item.id === reabrir
+              ? { ...item, resolvida: false, tipo: null, talento: null }
+              : item
+          ),
+        }),
+      };
+    });
   }
 
   function aplicarMelhoria2024(escolhaId, primeiro, segundo) {
@@ -4275,6 +4315,7 @@ useEffect(() => {
               <TalentosFicha
                 talentos={ficha.feats ?? []}
                 edicao={String(ficha.ruleset) === '2024' ? '2024' : '2014'}
+                onRemover={removerTalentoDaFicha}
                 edicaoDefinida={['2014', '2024'].includes(String(ficha.ruleset))}
                 key={escolhaTalentoInicial || 'talentos'}
                 escolhaInicial={escolhaTalentoInicial}
