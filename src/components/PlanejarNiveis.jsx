@@ -161,6 +161,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const edicaoCompendio = edicaoSimulacao || edicaoFicha;
   const [compendio, setCompendio] = useState(null);
   const [subclasses2024, setSubclasses2024] = useState({});
+  const [subclasses2014, setSubclasses2014] = useState({});
   const [mensagemRascunho, setMensagemRascunho] = useState('');
   const [slotRascunho, setSlotRascunho] = useState('a');
   const [comparacaoRascunhos, setComparacaoRascunhos] = useState(null);
@@ -196,6 +197,11 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     classesAtuais.reduce((soma, classe) => soma + classe.nivel, 0) === nivelAtual;
 
   const compendioAtual = compendio?.edicao === edicaoCompendio ? compendio : null;
+
+  const subclassesDaEdicao = edicaoCompendio === '2024' ? subclasses2024 : subclasses2014;
+  const setSubclassesDaEdicao = edicaoCompendio === '2024'
+    ? setSubclasses2024
+    : setSubclasses2014;
   const habilidadesCompendio = compendioAtual?.habilidades ?? [];
   
   const marcos = [];
@@ -259,10 +265,9 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     for (const habilidade of habilidadesCompendio) {
       if (habilidade.classe !== classeCompendio) continue;
 
-      const subclasseSelecionada = subclasses2024[classeCompendio];
+      const subclasseSelecionada = subclassesDaEdicao[classeCompendio];
       const valePraSubclasse =
         habilidade.categoria === 'habilidade_subclasse' &&
-        edicaoCompendio === '2024' &&
         Boolean(subclasseSelecionada) &&
         habilidade.mecanica?.subclasse === subclasseSelecionada;
 
@@ -378,6 +383,7 @@ function salvarRascunho() {
       aumentos: edicaoCompendio === '2024' ? asi2024Atual.aumentos : aumentos,
       melhorias2024: edicaoCompendio === '2024' ? asi2024Atual.melhorias : 0,
       subclasses2024,
+      subclasses2014,
     }));
     setComparacaoRascunhos(null);
     setMensagemRascunho('Rascunho salvo neste navegador.');
@@ -419,6 +425,7 @@ function retomarRascunho() {
       ? salvo.edicaoSimulacao
       : '');
     setSubclasses2024(salvo.subclasses2024 ?? { monk: salvo.subclasseMonge2024 ?? '' });
+    setSubclasses2014(salvo.subclasses2014 ?? {});
     
     const edicaoSalva = salvo.edicaoSimulacao || edicaoFicha;
     const aumentosSalvos = lerAumentosRascunho(salvo);
@@ -720,15 +727,15 @@ function compararRascunhos() {
               </select>
             </label>
 
-            {edicaoCompendio === '2024' &&
+            {
             [...new Set(opcoesSubclasse.map(opcao => opcao.classe))].map(classe => (
               <label key={classe} className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
                 Subclasse no rascunho · {({ monk: 'Monge', fighter: 'Guerreiro', rogue: 'Ladino' })[classe] ?? classe}
                 <select
-                  value={subclasses2024[classe] ?? ''}
+                  value={subclassesDaEdicao[classe] ?? ''}
                   onChange={e => {
                     const slug = e.target.value;
-                    setSubclasses2024(atual => ({ ...atual, [classe]: slug }));
+                    setSubclassesDaEdicao(atual => ({ ...atual, [classe]: slug }));
                   }}
                   className="rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1 text-[#e8e0d8]"
                 >
