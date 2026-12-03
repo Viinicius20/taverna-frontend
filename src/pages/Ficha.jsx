@@ -762,6 +762,8 @@ export default function Ficha() {
   const [availableSpells, setAvailableSpells] = useState([]);
   const [loadingSpells, setLoadingSpells] = useState(false);
   const [listaMagiasAtiva, setListaMagiasAtiva] = useState('');
+  const [buscaFeitico, setBuscaFeitico] = useState('');
+  const [circuloFeitico, setCirculoFeitico] = useState('');
   const [tab, setTab] = useState('procurar'); 
   const [homebrewInput, setHomebrewInput] = useState('');
   const [criandoHomebrew, setCriandoHomebrew] = useState(false);
@@ -1266,6 +1268,8 @@ async function abrirSkill(skillName) {
     const classeOriginal = ficha.classes?.[0]?.name || ficha.class || 'Wizard';
     const listaInicial = listasDeMagia[0] || normalizarClasseParaEN(classeOriginal);
 
+    setBuscaFeitico('');
+  setCirculoFeitico('');
     setModalAddSpell(true);
     buscarFeiticosDaLista(listaInicial);
   }
@@ -2048,6 +2052,18 @@ useEffect(() => {
     ...(temSubclasseConjuradora ? ['Wizard'] : []),
   ])];
 
+  const normalizarBuscaFeitico = texto => String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+  const termoFeitico = normalizarBuscaFeitico(buscaFeitico);
+  const feiticosFiltrados = availableSpells.filter(feitico =>
+    normalizarBuscaFeitico(feitico.name).includes(termoFeitico) &&
+    (circuloFeitico === '' || String(feitico.level) === circuloFeitico)
+  );
+
   if (carregando) return (
     <div className="min-h-screen bg-[#0f0e0c] flex items-center justify-center" style={crimson}>
       <div className="flex flex-col items-center gap-4">
@@ -2788,8 +2804,33 @@ useEffect(() => {
                   </select>
                 </label>
               )}
+              
 
                 {tab === 'procurar' && (
+                  <>
+                  <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+                    <input
+                      type="search"
+                      aria-label="Buscar feitiço por nome"
+                      placeholder="Buscar feitiço pelo nome…"
+                      value={buscaFeitico}
+                      onChange={e => setBuscaFeitico(e.target.value)}
+                      className="rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-3 py-2 text-sm"
+                    />
+
+                    <select
+                      aria-label="Filtrar pelo círculo do feitiço"
+                      value={circuloFeitico}
+                      onChange={e => setCirculoFeitico(e.target.value)}
+                      className="rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-3 py-2 text-sm"
+                    >
+                      <option value="">Todos os círculos</option>
+                      <option value="0">Truques</option>
+                      {Array.from({ length: 9 }, (_, i) => i + 1).map(circulo => (
+                        <option key={circulo} value={circulo}>{circulo}º círculo</option>
+                      ))}
+                    </select>
+                  </div>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {loadingSpells ? (
                       <div className="flex items-center gap-3 justify-center py-4">
@@ -2797,7 +2838,7 @@ useEffect(() => {
                         <p style={cinzel} className="text-[#8a7e68] text-xs">CARREGANDO...</p>
                       </div>
                     ) : (
-                      availableSpells.map((spell, i) => (
+                      feiticosFiltrados.map((spell, i) => (
                         <button key={i} onClick={() => adicionarFeiticoDoDropdown(spell)}
                           className="w-full text-left border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-2 text-xs hover:bg-[#c8a84b18] transition-colors"
                           style={{ borderRadius: '2px', letterSpacing: '0.5px' }}>
@@ -2806,6 +2847,7 @@ useEffect(() => {
                       ))
                     )}
                   </div>
+                  </>
                 )}
 
                 {tab === 'manual' && (
