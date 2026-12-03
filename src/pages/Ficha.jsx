@@ -2415,6 +2415,25 @@ useEffect(() => {
     escolha => !escolha.resolvida
   ).length;
 
+  const iniciativaSalva = ficha?.combat?.initiative;
+  const bonusIniciativa = Number(iniciativaSalva);
+  const temIniciativa = iniciativaSalva != null && Number.isInteger(bonusIniciativa);
+
+  const nivelIniciativa = Number(ficha?.level ?? ficha?.total_level);
+  const proficienciaIniciativa =
+    Number.isInteger(nivelIniciativa) && nivelIniciativa >= 1 && nivelIniciativa <= 20
+      ? 2 + Math.floor((nivelIniciativa - 1) / 4)
+      : null;
+
+  const temAlerta2024 = String(ficha?.ruleset) === '2024' &&
+    (ficha?.feats ?? []).some(talento => {
+      const nome = typeof talento === 'string' ? talento : talento?.nome ?? talento?.name;
+      const edicao = typeof talento === 'string' ? '2024' : talento?.edicao_fonte ?? '2024';
+
+      return String(edicao) === '2024' &&
+        ['alerta', 'alert'].includes(String(nome ?? '').trim().toLowerCase());
+    });
+
   if (carregando) return (
     <div className="min-h-screen bg-[#0f0e0c] flex items-center justify-center" style={crimson}>
       <div className="flex flex-col items-center gap-4">
@@ -3142,6 +3161,31 @@ useEffect(() => {
           </button>
         </div>
       </section>
+    )}
+
+    {!exportandoPDF && personagem?.system === 'D&D 5e' && temIniciativa && (
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => rolarPericia('Iniciativa', bonusIniciativa)}
+          className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+        >
+          Rolar iniciativa
+        </button>
+
+        {temAlerta2024 && proficienciaIniciativa !== null && (
+          <button
+            type="button"
+            onClick={() => rolarPericia(
+              'Iniciativa com Alerta',
+              bonusIniciativa + proficienciaIniciativa
+            )}
+            className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+          >
+            Rolar com Alerta · +{proficienciaIniciativa} de proficiência
+          </button>
+        )}
+      </div>
     )}
 
     {/* ATAQUES */}
