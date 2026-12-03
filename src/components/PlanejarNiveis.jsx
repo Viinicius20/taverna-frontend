@@ -723,7 +723,7 @@ function compararRascunhos() {
             {edicaoCompendio === '2024' &&
             [...new Set(opcoesSubclasse.map(opcao => opcao.classe))].map(classe => (
               <label key={classe} className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
-                Subclasse no rascunho · {({ monk: 'Monge', fighter: 'Guerreiro' })[classe] ?? classe}
+                Subclasse no rascunho · {({ monk: 'Monge', fighter: 'Guerreiro', rogue: 'Ladino' })[classe] ?? classe}
                 <select
                   value={subclasses2024[classe] ?? ''}
                   onChange={e => {
