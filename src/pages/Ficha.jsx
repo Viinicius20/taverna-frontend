@@ -1646,10 +1646,10 @@ const atributoDaMagia = spellDetalhes?.lista_origem
   : null;
 
 const valorAtributo = atributoDaMagia
-  ? ficha.atributos?.[atributoDaMagia] ?? ficha.attributes?.[atributoDaMagia]
+  ? ficha?.atributos?.[atributoDaMagia] ?? ficha?.attributes?.[atributoDaMagia]
   : null;
 
-const nivelParaMagia = Number(ficha.level ?? ficha.total_level);
+const nivelParaMagia = Number(ficha?.level ?? ficha?.total_level);
 const temCalculoDaMagia =
   personagem?.system === 'D&D 5e' &&
   valorAtributo != null &&
