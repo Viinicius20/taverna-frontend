@@ -1395,7 +1395,25 @@ function aplicarCuraNaFicha() {
       String(typeof item === 'string' ? item : item?.nome ?? item?.name ?? '').trim();
 
     const nome = lerNome(talento);
-    if (!(await confirmar(`Remover ${nome || 'este talento'} da ficha?`))) return;
+      const origemDoTalento = talento?.lista_magias
+    ? `iniciado:${talento.lista_magias}`
+    : null;
+
+  const magiasVinculadas = origemDoTalento
+    ? (ficha?.spellcasting?.spells ?? []).filter(
+        magia => magia.lista_origem === origemDoTalento
+      )
+    : [];
+
+  const avisoMagias = magiasVinculadas.length
+    ? ` As magias desta origem também serão removidas: ${magiasVinculadas
+        .map(magia => magia.name)
+        .join(', ')}.`
+    : '';
+
+  if (!(await confirmar(`Remover ${nome || 'este talento'} da ficha?${avisoMagias}`))) {
+    return;
+  }
 
     setFicha(atual => {
       const talentos = atual?.feats ?? [];
@@ -1420,6 +1438,14 @@ function aplicarCuraNaFicha() {
       return {
         ...atual,
         feats: restantes,
+        ...(origemDoTalento && atual.spellcasting && {
+  spellcasting: {
+    ...atual.spellcasting,
+    spells: (atual.spellcasting.spells ?? []).filter(
+      magia => magia.lista_origem !== origemDoTalento
+    ),
+  },
+}),
         ...(reabrir && {
           escolhas_level_up: escolhas.map(item =>
             item.id === reabrir
