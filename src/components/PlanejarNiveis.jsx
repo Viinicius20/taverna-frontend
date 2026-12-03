@@ -216,12 +216,16 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
 
   trajetoria.forEach((nome, indice) => {
     const id = chaveClasse(nome);
+    const classeCompendio =
+      normalizarClasseParaEN(nome)?.trim().toLowerCase() || id;
+      
     const anterior = niveisPorClasse.get(id);
     const nivel = (anterior?.nivel || 0) + 1;
     const regra = localizarRegra(nome);
     const linhas = [];
     const usaProgressao2014 = edicaoCompendio === '2014';
     const asi = usaProgressao2014 && Boolean(regra?.niveis_asi?.includes(nivel));
+    
 
     for (const habilidade of habilidadesCompendio) {
       if (habilidade.classe !== classeCompendio) continue;
@@ -269,9 +273,6 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     if (usaProgressao2014 && regra?.nivel_arquetipo === nivel && regra.arquetipos?.length) {
       linhas.push(`Escolha de subclasse: ${regra.arquetipos.join(', ')}`);
     }
-
-    const classeCompendio =
-      normalizarClasseParaEN(nome)?.trim().toLowerCase() || id;
 
     let permiteMelhoria2024 = false;
 
