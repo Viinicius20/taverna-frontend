@@ -2369,6 +2369,81 @@ useEffect(() => {
   const hpZerado = combat.hp != null && Number(combat.hp) === 0;
   const podeMarcarMorte = hpZerado && sucessosMorte < 3 && falhasMorte < 3;
 
+  function EspacosMagiaFicha({ reservas, onAlterar }) {
+    const campo =
+      'w-16 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-center';
+    const botao =
+      'rounded-sm border border-[#c8a84b40] px-2 py-1 text-xs text-[#e1c77c] disabled:opacity-40';
+
+    const linhas = [
+      ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `${i + 1}º círculo`]),
+      ['pacto', 'Pacto'],
+    ];
+
+    return (
+      <details className="rounded-sm border border-[#c8a84b25] bg-[#0f0e0c] p-3">
+        <summary style={cinzel} className="cursor-pointer text-sm text-[#e1c77c]">
+          Espaços de magia
+        </summary>
+
+        <div className="mt-3 space-y-2">
+          {linhas.map(([chave, rotulo]) => {
+            const reserva = reservas[chave] ?? {};
+            const total = reserva.total ?? 0;
+            const usados = reserva.usados ?? 0;
+
+            return (
+              <div key={chave} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="min-w-[6rem]">{rotulo}</span>
+
+                <label className="flex items-center gap-1 text-xs text-[#b5a78e]">
+                  Total
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    aria-label={`Total · ${rotulo}`}
+                    value={total}
+                    className={campo}
+                    onChange={e => {
+                      const novo = Number(e.target.value);
+                      if (!Number.isInteger(novo) || novo < 0) return;
+
+                      onAlterar(chave, atual => ({
+                        total: novo,
+                        usados: Math.min(atual.usados ?? 0, novo),
+                      }));
+                    }}
+                  />
+                </label>
+
+                <span className="text-xs text-[#b5a78e]">{total - usados}/{total} livres</span>
+
+                <button type="button" className={botao} disabled={usados >= total}
+                  aria-label={`Gastar espaço · ${rotulo}`}
+                  onClick={() => onAlterar(chave, atual => ({
+                    ...atual,
+                    usados: Math.min(atual.total ?? 0, (atual.usados ?? 0) + 1),
+                  }))}>
+                  Gastar
+                </button>
+
+                <button type="button" className={botao} disabled={usados === 0}
+                  aria-label={`Devolver espaço · ${rotulo}`}
+                  onClick={() => onAlterar(chave, atual => ({
+                    ...atual,
+                    usados: Math.max(0, (atual.usados ?? 0) - 1),
+                  }))}>
+                  Devolver
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </details>
+    );
+  }
+
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
 
@@ -3019,6 +3094,29 @@ useEffect(() => {
                     style={{ borderRadius: '2px' }} />
                 </div>
               </div>
+
+              {!exportandoPDF && abaAtiva === 'magias' && (
+                <EspacosMagiaFicha
+                  reservas={ficha.spellcasting.espacos_compartilhados ?? {}}
+                  onAlterar={(chave, atualizar) => setFicha(atual => {
+                    const conjuracao = atual.spellcasting;
+                    if (!conjuracao) return atual;
+
+                    const reservas = conjuracao.espacos_compartilhados ?? {};
+
+                    return {
+                      ...atual,
+                      spellcasting: {
+                        ...conjuracao,
+                        espacos_compartilhados: {
+                          ...reservas,
+                          [chave]: atualizar(reservas[chave] ?? {}),
+                        },
+                      },
+                    };
+                  })}
+                />
+              )}
 
               {ficha.spellcasting.spells && ficha.spellcasting.spells.length > 0 ? (
                 <div>
