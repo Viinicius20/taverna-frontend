@@ -1537,11 +1537,6 @@ async function abrirSkill(skillName) {
 
     try {
       const fonte = fontesIniciado[className];
-      const magiasDoIniciadoAtivo = fontesIniciado[listaMagiasAtiva]
-      ? (ficha?.spellcasting?.spells ?? []).filter(
-          magia => magia.lista_origem === listaMagiasAtiva
-        )
-      : null;
       const { data } = await api.get('/spells', {
         params: { class_name: fonte?.classe ?? className }
       });
