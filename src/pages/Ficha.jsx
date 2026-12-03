@@ -328,7 +328,6 @@ function TalentosFicha({
   const [catalogo, setCatalogo] = useState(null);
   const [buscando, setBuscando] = useState(false);
   const [mensagem, setMensagem] = useState('');
-
   const [escolhaId, setEscolhaId] = useState(() =>
     escolhasPendentes.some(item => item.id === escolhaInicial) ? escolhaInicial : ''
   );
@@ -336,6 +335,10 @@ function TalentosFicha({
   const [edicaoBusca, setEdicaoBusca] = useState(edicao);
   const [talentoConsultado, setTalentoConsultado] = useState(null);
   const [edicaoDoTalento, setEdicaoDoTalento] = useState(null);
+  const [listaIniciado, setListaIniciado] = useState('');
+
+  const iniciado2024 =
+    talentoConsultado?.slug === 'magic-initiate' && edicaoDoTalento === '2024';
 
   function registrar(e) {
     e.preventDefault();
@@ -1373,15 +1376,14 @@ function aplicarCuraNaFicha() {
       const vinculadas = escolhas.filter(item =>
         item.resolvida &&
         item.tipo === 'talento' &&
-        lerNome(item.talento).toLowerCase() === chave
         (item.chave_talento ?? chaveDoTalento(item.talento)) === chave
       );
 
-      const reabrir = chave && vinculadas.length === 1 &&
-        !restantes.some(item => lerNome(item).toLowerCase() === chave)
-        chaveDoTalento(item) === chave
-        ? vinculadas[0].id
-        : null;
+      const reabrir =
+        chave && vinculadas.length === 1 &&
+        !restantes.some(item => chaveDoTalento(item) === chave)
+          ? vinculadas[0].id
+          : null;
 
       return {
         ...atual,
@@ -4376,11 +4378,6 @@ useEffect(() => {
                   const talentosAtuais = atual.feats ?? [];
                   const chave = chaveDoTalento(talento);
                   const jaRegistrado = talentosAtuais.some(entrada => chaveDoTalento(entrada) === chave);
-
-                  const [listaIniciado, setListaIniciado] = useState('');
-
-                  const iniciado2024 =
-                    talentoConsultado?.slug === 'magic-initiate' && edicaoDoTalento === '2024';
 
                   return {
                     ...atual,
