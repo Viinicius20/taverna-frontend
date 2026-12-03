@@ -768,6 +768,7 @@ export default function Ficha() {
   const [homebrewInput, setHomebrewInput] = useState('');
   const [criandoHomebrew, setCriandoHomebrew] = useState(false);
   const [spellDetalhes, setSpellDetalhes] = useState(null);
+  const [espacoSelecionado, setEspacoSelecionado] = useState('');
   const [abaInventario, setAbaInventario] = useState('todos');
   const [itemInventarioDetalhes, setItemInventarioDetalhes] = useState(null);
   const [mensagensSecretas, setMensagensSecretas] = useState([]);
@@ -2410,12 +2411,32 @@ useEffect(() => {
                       if (!Number.isInteger(novo) || novo < 0) return;
 
                       onAlterar(chave, atual => ({
+                        ...atual,
                         total: novo,
                         usados: Math.min(atual.usados ?? 0, novo),
                       }));
                     }}
                   />
                 </label>
+
+                {chave === 'pacto' && (
+                  <label className="flex items-center gap-1 text-xs text-[#b5a78e]">
+                    Círculo do Pacto
+                    <select
+                      value={reserva.circulo ?? ''}
+                      className={campo}
+                      onChange={e => {
+                        const circulo = e.target.value === '' ? null : Number(e.target.value);
+                        onAlterar(chave, atual => ({ ...atual, circulo }));
+                      }}
+                    >
+                      <option value="">—</option>
+                      {[1, 2, 3, 4, 5].map(n => (
+                        <option key={n} value={n}>{n}º</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
                 <span className="text-xs text-[#b5a78e]">{total - usados}/{total} livres</span>
 
@@ -2442,6 +2463,55 @@ useEffect(() => {
         </div>
       </details>
     );
+  }
+
+  const circuloDaMagiaAberta = Number(spellDetalhes?.level);
+  const podeUsarEspaco =
+    Number.isInteger(circuloDaMagiaAberta) &&
+    circuloDaMagiaAberta >= 1 && circuloDaMagiaAberta <= 9;
+
+  function reservaServeParaMagia(chave, reserva) {
+    const circulo = chave === 'pacto' ? Number(reserva.circulo) : Number(chave);
+    const limite = chave === 'pacto' ? 5 : 9;
+
+    return podeUsarEspaco &&
+      Number.isInteger(circulo) &&
+      circulo >= circuloDaMagiaAberta && circulo <= limite &&
+      (reserva.usados ?? 0) < (reserva.total ?? 0);
+  }
+
+  const espacosDisponiveis = Object.entries(
+    ficha?.spellcasting?.espacos_compartilhados ?? {}
+  ).filter(([chave, reserva]) => reservaServeParaMagia(chave, reserva));
+
+  function gastarEspacoDaMagia() {
+    if (!espacoSelecionado) return;
+
+    setFicha(atual => {
+      const conjuracao = atual?.spellcasting;
+      const reservas = conjuracao?.espacos_compartilhados ?? {};
+      const reserva = reservas[espacoSelecionado];
+
+      if (!reserva || !reservaServeParaMagia(espacoSelecionado, reserva)) {
+        return atual;
+      }
+
+      return {
+        ...atual,
+        spellcasting: {
+          ...conjuracao,
+          espacos_compartilhados: {
+            ...reservas,
+            [espacoSelecionado]: {
+              ...reserva,
+              usados: (reserva.usados ?? 0) + 1,
+            },
+          },
+        },
+      };
+    });
+
+    setEspacoSelecionado('');
   }
 
   return (
@@ -3211,7 +3281,10 @@ useEffect(() => {
                       )
                     )}
                     <button
-                      onClick={() => setSpellDetalhes(spell)}
+                      onClick={() => {
+                          setEspacoSelecionado('');
+                          setSpellDetalhes(spell);
+                        }}
                       className="text-left text-[#e8e0d0] hover:text-[#c8a84b] text-sm transition-colors w-full"
                       style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
                     </button>
@@ -3327,6 +3400,39 @@ useEffect(() => {
                       <div className="mb-3">
                         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">MECÂNICA</p>
                         <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.mechanics}</p>
+                      </div>
+                    )}
+                    {podeUsarEspaco && (
+                      <div className="mt-3 space-y-2 border-t border-[#c8a84b20] pt-3">
+                        {espacosDisponiveis.length > 0 ? (
+                          <div className="flex flex-wrap gap-2">
+                            <select
+                              aria-label="Espaço a gastar"
+                              value={espacoSelecionado}
+                              onChange={e => setEspacoSelecionado(e.target.value)}
+                              className="rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-sm"
+                            >
+                              <option value="">Escolher espaço…</option>
+                              {espacosDisponiveis.map(([chave, reserva]) => (
+                                <option key={chave} value={chave}>
+                                  {chave === 'pacto' ? `Pacto · ${reserva.circulo}º círculo` : `${chave}º círculo`}
+                                  {' · '}{reserva.total - (reserva.usados ?? 0)} livres
+                                </option>
+                              ))}
+                            </select>
+
+                            <button
+                              type="button"
+                              disabled={!espacosDisponiveis.some(([chave]) => chave === espacoSelecionado)}
+                              onClick={gastarEspacoDaMagia}
+                              className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] disabled:opacity-40"
+                            >
+                              Gastar espaço
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-[#b5a78e]">Nenhum espaço compatível disponível.</p>
+                        )}
                       </div>
                     )}
                     <div className="grid grid-cols-3 gap-2 mt-4 text-xs text-center">
