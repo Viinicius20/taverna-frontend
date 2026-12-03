@@ -844,6 +844,8 @@ export default function Ficha() {
   const [ultimoAjustePv, setUltimoAjustePv] = useState(null);
   const [rolandoConcentracao, setRolandoConcentracao] = useState(false);
   const [resultadoConcentracao, setResultadoConcentracao] = useState(null);
+  const [rolandoMorte, setRolandoMorte] = useState(false);
+  const [resultadoMorte, setResultadoMorte] = useState(null);
 
   const ACOES_COMBATE = {
   'Attack': 'Faça um ataque corpo a corpo ou à distância.',
@@ -1165,6 +1167,7 @@ function guardarAjustePv(hpDepois, temporarioDepois) {
 }
 
 function marcarSalvaguardaMorte(campo, quantidade) {
+  setResultadoMorte(null);
   setFicha(atual => {
     const combate = atual?.combat;
     if (combate?.hp == null || Number(combate.hp) !== 0) return atual;
@@ -1188,7 +1191,36 @@ function marcarSalvaguardaMorte(campo, quantidade) {
   });
 }
 
+async function rolarSalvaguardaMorte() {
+  if (rolandoMorte || !podeMarcarMorte) return;
+
+  setRolandoMorte(true);
+  setResultadoMorte(null);
+
+  try {
+    const linha = await rolarNoServidor({
+      expressao: montarExpressao(1, 20, 0),
+      rotulo: 'Salvaguarda contra a morte',
+      characterId: id,
+    });
+
+    const d20 = linha.dados.rolls[0];
+    let orientacao = 'Marque 1 falha.';
+
+    if (d20 === 20) orientacao = 'Recupere 1 PV e zere as marcas.';
+    else if (d20 === 1) orientacao = 'Marque 2 falhas.';
+    else if (d20 >= 10) orientacao = 'Marque 1 sucesso.';
+
+    setResultadoMorte({ personagemId: id, d20, orientacao });
+  } catch {
+    notificar('Não foi possível rolar a salvaguarda. Tente de novo.', 'erro');
+  } finally {
+    setRolandoMorte(false);
+  }
+}
+
 function zerarSalvaguardasMorte() {
+  setResultadoMorte(null);
   setFicha(atual => ({
     ...atual,
     combat: {
@@ -2743,6 +2775,21 @@ useEffect(() => {
           {sucessosMorte === 3 && ' · Estabilização'}
           {falhasMorte === 3 && ' · Três falhas'}
         </p>
+
+        <button
+          type="button"
+          disabled={!podeMarcarMorte || rolandoMorte}
+          onClick={rolarSalvaguardaMorte}
+          className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] disabled:opacity-40"
+        >
+          {rolandoMorte ? 'Rolando…' : 'Rolar salvaguarda'}
+        </button>
+
+        {hpZerado && resultadoMorte?.personagemId === id && (
+          <p role="status" className="text-sm text-[#e1c77c]">
+            d20: {resultadoMorte.d20} · {resultadoMorte.orientacao}
+          </p>
+        )}
 
         <div className="flex flex-wrap gap-2">
           {[
