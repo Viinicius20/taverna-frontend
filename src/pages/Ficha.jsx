@@ -839,6 +839,7 @@ export default function Ficha() {
   const [secaoHabilidades, setSecaoHabilidades] = useState('classe');
   const [escolhaTalentoInicial, setEscolhaTalentoInicial] = useState('');
   const [danoConcentracao, setDanoConcentracao] = useState('');
+  const [danoRecebido, setDanoRecebido] = useState('');
   const [rolandoConcentracao, setRolandoConcentracao] = useState(false);
   const [resultadoConcentracao, setResultadoConcentracao] = useState(null);
 
@@ -1106,6 +1107,30 @@ async function salvarNotaDiario(sessionNumber) {
       };
     });
   }
+
+  function aplicarDanoNaFicha() {
+  const dano = Number(danoRecebido);
+  if (!Number.isInteger(dano) || dano <= 0 || rolandoConcentracao) return;
+
+  setFicha(atual => {
+    if (!atual || atual.combat?.hp == null) return atual;
+
+    const hp = Number(atual.combat.hp);
+    if (!Number.isFinite(hp)) return atual;
+
+    return {
+      ...atual,
+      combat: { ...atual.combat, hp: Math.max(0, hp - dano) },
+    };
+  });
+
+  if (ficha?.escudo_concentracao) {
+    setDanoConcentracao(String(dano));
+    setResultadoConcentracao(null);
+  }
+
+  setDanoRecebido('');
+}
 
   function editarSavingThrow(attr, valor) {
     setFicha(prev => {
@@ -2498,6 +2523,44 @@ useEffect(() => {
               </div>
             </div>
 
+    {!exportandoPDF && (
+      <div className="mb-6 flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs text-[#b5a78e]">
+          Dano final recebido
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={danoRecebido}
+            onChange={e => setDanoRecebido(e.target.value)}
+            className="w-24 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={aplicarDanoNaFicha}
+          disabled={
+            rolandoConcentracao ||
+            !Number.isInteger(Number(danoRecebido)) ||
+            Number(danoRecebido) <= 0
+          }
+          className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] disabled:opacity-40"
+        >
+          Aplicar dano
+        </button>
+
+        {ficha.escudo_concentracao && cdConcentracao !== null && (
+          <button
+            type="button"
+            onClick={() => setAbaAtiva('magias')}
+            className="px-2 py-1 text-xs text-[#e1c77c] hover:underline"
+          >
+            Ver concentração · CD {cdConcentracao} →
+          </button>
+        )}
+      </div>
+    )}
 
     {/* ATAQUES */}
     <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
