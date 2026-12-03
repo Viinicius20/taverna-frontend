@@ -838,7 +838,7 @@ export default function Ficha() {
   const [abrindoCofre, setAbrindoCofre] = useState(null);
   const [secaoHabilidades, setSecaoHabilidades] = useState('classe');
   const [escolhaTalentoInicial, setEscolhaTalentoInicial] = useState('');
-
+  const [danoConcentracao, setDanoConcentracao] = useState('');
 
   const ACOES_COMBATE = {
   'Attack': 'Faça um ataque corpo a corpo ou à distância.',
@@ -1329,6 +1329,7 @@ async function abrirSkill(skillName) {
   }
 
   function iniciarConcentracao(spell) {
+    setDanoConcentracao('');
     setFicha(atual => ({
       ...atual,
       escudo_concentracao: {
@@ -1338,7 +1339,15 @@ async function abrirSkill(skillName) {
     }));
   }
 
+  function estaConcentrando(spell) {
+    const ativa = ficha?.escudo_concentracao;
+    return Boolean(ativa) &&
+      ativa.nome === spell.name &&
+      ativa.lista === (spell.lista_origem ?? null);
+  }
+
   function encerrarConcentracao() {
+    setDanoConcentracao('');
     setFicha(atual => ({ ...atual, escudo_concentracao: null }));
   }
 
@@ -1811,7 +1820,6 @@ async function confirmarLevelUp() {
   await fazerLevelUpComClasse(proximoNivelTotal, classeName);
 }
 
-
   useEffect(() => {
   if (Notification.permission === 'default') {
     Notification.requestPermission();
@@ -2021,7 +2029,6 @@ async function rolarPericia(nomeSkill, bonus) {
   }
 }
 
-
 async function marcarChangelogLido(changelogId) {
   try {
     await api.post(`/world-changelog/${changelogId}/marcar-lido`, { personagem_id: id });
@@ -2053,7 +2060,6 @@ async function abrirCofre(h) {
   }
   setAbrindoCofre(null);
 }
-
 
   console.log("RENDER — modalArquetipo:", modalArquetipo);
 
@@ -2158,6 +2164,15 @@ useEffect(() => {
   }[nomeMagia];
 
   const edicaoDestino = magiaCompendio?.edicao ?? edicaoDaMagia;
+
+  const danoParaConcentracao = Number(danoConcentracao);
+  const cdConcentracaoBase = Math.max(10, Math.floor(danoParaConcentracao / 2));
+  const cdConcentracao =
+    Number.isInteger(danoParaConcentracao) && danoParaConcentracao > 0
+      ? (String(ficha?.ruleset) === '2024'
+          ? Math.min(30, cdConcentracaoBase)
+          : cdConcentracaoBase)
+      : null;
 
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
@@ -2667,6 +2682,25 @@ useEffect(() => {
                       >
                         Encerrar concentração
                       </button>
+                      <div className="flex w-full flex-wrap items-center gap-3 border-t border-[#c8a84b20] pt-2">
+                        <label className="flex items-center gap-2 text-xs text-[#b5a78e]">
+                          Dano recebido
+                          <input
+                            type="number"
+                            min={1}
+                            step={1}
+                            value={danoConcentracao}
+                            onChange={e => setDanoConcentracao(e.target.value)}
+                            className="w-20 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
+                          />
+                        </label>
+
+                        {cdConcentracao !== null && (
+                          <span role="status" className="text-xs text-[#e1c77c]">
+                            Salvaguarda de CON · CD {cdConcentracao}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   )}
                   <div className="space-y-2">
@@ -2677,15 +2711,19 @@ useEffect(() => {
                     {spell.name || '—'}
                     {mostrarCalculoMagia(spell)}
                     {!exportandoPDF && exigeConcentracao(spell) && (
-                      <button
-                        type="button"
-                        onClick={() => iniciarConcentracao(spell)}
-                        className="mt-1 block text-xs text-[#e1c77c] hover:underline"
-                      >
-                        {ficha.escudo_concentracao
-                          ? `Concentrar em ${spell.name} no lugar de ${ficha.escudo_concentracao.nome}`
-                          : `Concentrar em ${spell.name}`}
-                      </button>
+                      estaConcentrando(spell) ? (
+                        <span className="mt-1 block text-xs text-[#e1c77c]">Concentrando</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => iniciarConcentracao(spell)}
+                          className="mt-1 block text-xs text-[#e1c77c] hover:underline"
+                        >
+                          {ficha.escudo_concentracao
+                            ? `Trocar concentração para ${spell.name}`
+                            : `Concentrar em ${spell.name}`}
+                        </button>
+                      )
                     )}
                     <button
                       onClick={() => setSpellDetalhes(spell)}
