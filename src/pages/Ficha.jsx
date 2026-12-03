@@ -421,6 +421,8 @@ function TalentosFicha({
         return (
           <details key={i} className="rounded-sm border border-[#c8a84b20] p-3">
             <summary className="cursor-pointer text-sm text-[#e1c77c]">{titulo}</summary>
+            {texto && <p className="mt-2 whitespace-pre-wrap text-sm">{texto}</p>}
+
             <button
               type="button"
               onClick={() => onRemover(i, talento)}
@@ -428,7 +430,6 @@ function TalentosFicha({
             >
               Remover talento
             </button>
-            {texto && <p className="mt-2 whitespace-pre-wrap text-sm">{texto}</p>}
           </details>
         );
       })}
