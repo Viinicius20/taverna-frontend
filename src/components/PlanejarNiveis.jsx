@@ -265,7 +265,19 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         linhas.push('Dádiva Épica ou outro talento elegível');
       }
       if (progressao?.niveis_habilidade_subclasse?.includes(nivel)) {
-        linhas.push('Habilidade da subclasse');
+        const subclasseSelecionada = subclassesDaEdicao[classeCompendio];
+
+        const temCartaDaSubclasseNesseNivel = Boolean(subclasseSelecionada) &&
+          habilidadesCompendio.some(habilidade =>
+            habilidade.classe === classeCompendio &&
+            habilidade.categoria === 'habilidade_subclasse' &&
+            habilidade.nivel_classe === nivel &&
+            habilidade.mecanica?.subclasse === subclasseSelecionada
+          );
+
+        if (!temCartaDaSubclasseNesseNivel) {
+          linhas.push('Habilidade da subclasse');
+        }
       }
     }
 
