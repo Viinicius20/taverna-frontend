@@ -282,6 +282,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'sneak-attack',
         'warlock-pact-magic',
         'warlock-eldritch-invocations',
+        'barbarian-rage',
       ].includes(habilidade.slug)) {
         continue;
       }
