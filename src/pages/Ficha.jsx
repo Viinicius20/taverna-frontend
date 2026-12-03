@@ -336,6 +336,7 @@ function TalentosFicha({
   const [talentoConsultado, setTalentoConsultado] = useState(null);
   const [edicaoDoTalento, setEdicaoDoTalento] = useState(null);
   const [listaIniciado, setListaIniciado] = useState('');
+  const [atributoIniciado, setAtributoIniciado] = useState('');
 
   const iniciado2024 =
     talentoConsultado?.slug === 'magic-initiate' && edicaoDoTalento === '2024';
@@ -345,8 +346,8 @@ function TalentosFicha({
     const titulo = nome.trim();
     if (!titulo) return;
 
-    if (iniciado2024 && !listaIniciado) {
-      setMensagem('Escolha uma lista de magias antes de registrar o talento.');
+    if (iniciado2024 && (!listaIniciado || !atributoIniciado)) {
+      setMensagem('Escolha a lista de magias e o atributo de conjuração.');
       return;
     }
 
@@ -354,7 +355,10 @@ function TalentosFicha({
       nome: titulo,
       descricao: descricao.trim(),
       ...(edicaoDoTalento && { edicao_fonte: edicaoDoTalento }),
-      ...(iniciado2024 && { lista_magias: listaIniciado }),
+      ...(iniciado2024 && {
+        lista_magias: listaIniciado,
+        atributo_conjuracao: atributoIniciado,
+      }),
     };
 
     const chave = chaveDoTalento(talentoNovo);
@@ -400,6 +404,7 @@ function TalentosFicha({
     }
 
     onAdicionar(talentoNovo, escolhaId);
+    setAtributoIniciado('');
     setListaIniciado('');
     
     setEdicaoDoTalento(null);
@@ -592,6 +597,22 @@ function TalentosFicha({
               <option value="wizard">Mago</option>
               <option value="cleric">Clérigo</option>
               <option value="druid">Druida</option>
+            </select>
+          </label>
+        )}
+
+        {iniciado2024 && (
+          <label className="block space-y-1 text-sm text-[#b5a78e]">
+            <span>Atributo de conjuração</span>
+            <select
+              className={campo}
+              value={atributoIniciado}
+              onChange={e => setAtributoIniciado(e.target.value)}
+            >
+              <option value="">Escolher atributo…</option>
+              <option value="int">Inteligência</option>
+              <option value="wis">Sabedoria</option>
+              <option value="cha">Carisma</option>
             </select>
           </label>
         )}
@@ -1504,10 +1525,14 @@ async function abrirSkill(skillName) {
     setAvailableSpells([]);
 
     try {
+      const fonte = fontesIniciado[className];
       const { data } = await api.get('/spells', {
-        params: { class_name: className },
+        params: { class_name: fonte?.classe ?? className }
       });
-      setAvailableSpells(data.data ?? []);
+      const magias = data.data ?? [];
+      setAvailableSpells(fonte
+        ? magias.filter(magia => magia.level != null && [0, 1].includes(Number(magia.level)))
+        : magias);
     } catch {
       setAvailableSpells([]);
     } finally {
@@ -1559,6 +1584,9 @@ async function abrirSkill(skillName) {
           { 
             name: spell.name, 
             ...(listaOrigem && { lista_origem: listaOrigem }),
+            ...(fontesIniciado[listaOrigem]?.atributo && {
+              atributo_conjuracao: fontesIniciado[listaOrigem].atributo,
+            }),
             level: spell.level, 
             slots: 0, 
             slots_used: 0,
@@ -2040,7 +2068,7 @@ function mostrarCalculoMagia(spell) {
       </p>
     );
   }
-  const atributo = atributoPorLista[spell?.lista_origem];
+  const atributo = spell?.atributo_conjuracao ?? atributoPorLista[spell?.lista_origem];
   if (personagem?.system !== 'D&D 5e' || !atributo) return null;
 
   const valor = ficha?.atributos?.[atributo] ?? ficha?.attributes?.[atributo];
@@ -2458,8 +2486,24 @@ async function abrirCofre(h) {
 
 const temMagiasNaFicha = Boolean(ficha?.spellcasting);
 
+const classesIniciado = { wizard: 'Wizard', cleric: 'Cleric', druid: 'Druid' };
+
+const fontesIniciado = Object.fromEntries(
+  (ficha?.feats ?? [])
+    .filter(talento => classesIniciado[talento?.lista_magias])
+    .map(talento => [
+      `iniciado:${talento.lista_magias}`,
+      {
+        classe: classesIniciado[talento.lista_magias],
+        atributo: talento.atributo_conjuracao,
+      },
+    ])
+);
+
+const temIniciadoEmMagia = Object.keys(fontesIniciado).length > 0;
+
 useEffect(() => {
-  if (!temSubclasseConjuradora || temMagiasNaFicha) return;
+  if ((!temSubclasseConjuradora && !temIniciadoEmMagia) || temMagiasNaFicha) return;
 
   setFicha(atual => {
     if (!atual || atual.spellcasting) return atual;
@@ -2485,6 +2529,7 @@ useEffect(() => {
       .map(nome => normalizarClasseParaEN(nome))
       .filter(nome => classesComLista.has(nome)),
     ...(temSubclasseConjuradora ? ['Wizard'] : []),
+    ...Object.keys(fontesIniciado),
   ])];
 
   const normalizarBuscaFeitico = texto => String(texto ?? '')
@@ -2772,6 +2817,13 @@ useEffect(() => {
     });
 
     setEspacoSelecionado('');
+  }
+
+  function rotuloListaMagia(lista) {
+    const fonte = fontesIniciado[lista];
+    return fonte
+      ? `Iniciado em Magia · ${traduzirClasseParaExibicao(fonte.classe)}`
+      : traduzirClasseParaExibicao(lista);
   }
 
   return (
@@ -4074,7 +4126,7 @@ useEffect(() => {
                   >
                     {listasDeMagia.map(lista => (
                       <option key={lista} value={lista}>
-                        {({ Wizard: 'Mago', Warlock: 'Bruxo' })[lista] ?? lista}
+                        {rotuloListaMagia(lista)}
                       </option>
                     ))}
                   </select>
