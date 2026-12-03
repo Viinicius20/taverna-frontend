@@ -840,6 +840,7 @@ export default function Ficha() {
   const [escolhaTalentoInicial, setEscolhaTalentoInicial] = useState('');
   const [danoConcentracao, setDanoConcentracao] = useState('');
   const [danoRecebido, setDanoRecebido] = useState('');
+  const [curaRecebida, setCuraRecebida] = useState('');
   const [rolandoConcentracao, setRolandoConcentracao] = useState(false);
   const [resultadoConcentracao, setResultadoConcentracao] = useState(null);
 
@@ -1137,6 +1138,29 @@ async function salvarNotaDiario(sessionNumber) {
   }
 
   setDanoRecebido('');
+}
+
+function aplicarCuraNaFicha() {
+  const cura = Number(curaRecebida);
+  if (!Number.isInteger(cura) || cura <= 0) return;
+
+  setFicha(atual => {
+    const combate = atual?.combat;
+    if (combate?.hp == null || combate.hp_max == null) return atual;
+
+    const hp = Number(combate.hp);
+    const maximo = Number(combate.hp_max);
+    if (!Number.isFinite(hp) || !Number.isFinite(maximo) || hp >= maximo) {
+      return atual;
+    }
+
+    return {
+      ...atual,
+      combat: { ...combate, hp: Math.min(maximo, hp + cura) },
+    };
+  });
+
+  setCuraRecebida('');
 }
 
   function editarSavingThrow(attr, valor) {
@@ -2573,6 +2597,33 @@ useEffect(() => {
             className="w-24 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
           />
         </label>
+
+        <label className="grid gap-1 text-xs text-[#b5a78e]">
+          Cura recebida
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={curaRecebida}
+            onChange={e => setCuraRecebida(e.target.value)}
+            className="w-24 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={aplicarCuraNaFicha}
+          disabled={
+            !Number.isInteger(Number(curaRecebida)) ||
+            Number(curaRecebida) <= 0 ||
+            combat.hp == null ||
+            combat.hp_max == null ||
+            Number(combat.hp) >= Number(combat.hp_max)
+          }
+          className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] disabled:opacity-40"
+        >
+          Aplicar cura
+        </button>
 
         {ficha.escudo_concentracao && cdConcentracao !== null && (
           <button
