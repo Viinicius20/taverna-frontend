@@ -277,7 +277,12 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         linhas.push(`Compêndio · ${habilidade.nome}`);
       }
 
-      if (!['monk-martial-arts', 'sneak-attack', 'warlock-pact-magic'].includes(habilidade.slug)) {
+      if (![
+        'monk-martial-arts',
+        'sneak-attack',
+        'warlock-pact-magic',
+        'warlock-eldritch-invocations',
+      ].includes(habilidade.slug)) {
         continue;
       }
 
