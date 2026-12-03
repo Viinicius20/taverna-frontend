@@ -223,6 +223,47 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     const usaProgressao2014 = edicaoCompendio === '2014';
     const asi = usaProgressao2014 && Boolean(regra?.niveis_asi?.includes(nivel));
 
+    for (const habilidade of habilidadesCompendio) {
+      if (habilidade.classe !== classeCompendio) continue;
+
+      if (!['habilidade', 'habilidade_subclasse'].includes(habilidade.categoria)) {
+        continue;
+      }
+
+      if (habilidade.categoria === 'habilidade_subclasse') {
+        const selecionada = subclasses2024[classeCompendio];
+
+        if (
+          edicaoCompendio !== '2024' ||
+          !selecionada ||
+          habilidade.mecanica?.subclasse !== selecionada
+        ) {
+          continue;
+        }
+      }
+
+      if (habilidade.nivel_classe === nivel) {
+        linhas.push(`Compêndio · ${habilidade.nome}`);
+      }
+
+      if (!['monk-martial-arts', 'sneak-attack'].includes(habilidade.slug)) {
+        continue;
+      }
+
+      const progressao = habilidade.mecanica?.progressao;
+      const dadoNovo = progressao?.[nivel];
+      if (!dadoNovo || nivel <= habilidade.nivel_classe) continue;
+
+      const nivelAnteriorDoDado = Math.max(
+        ...Object.keys(progressao).map(Number).filter(n => n < nivel)
+      );
+      const dadoAnterior = progressao[nivelAnteriorDoDado];
+
+      if (dadoAnterior) {
+        linhas.push(`${habilidade.nome}: ${dadoAnterior} → ${dadoNovo}`);
+      }
+    }
+
     if (asi) linhas.push('Melhoria de atributo ou talento');
 
     if (usaProgressao2014 && regra?.nivel_arquetipo === nivel && regra.arquetipos?.length) {
