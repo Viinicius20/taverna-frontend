@@ -2425,7 +2425,20 @@ useEffect(() => {
       ? 2 + Math.floor((nivelIniciativa - 1) / 4)
       : null;
 
-  const temAlerta2024 = String(ficha?.ruleset) === '2024' &&
+  const edicaoDaFicha = String(ficha?.ruleset ?? '2014');
+
+    const temAlerta2024 = (ficha?.feats ?? []).some(talento => {
+      const nome = typeof talento === 'string'
+        ? talento
+        : talento?.nome ?? talento?.name;
+
+      const edicao = typeof talento === 'string'
+        ? edicaoDaFicha
+        : String(talento?.edicao_fonte ?? edicaoDaFicha);
+
+      return edicao === '2024' &&
+        ['alerta', 'alert'].includes(String(nome ?? '').trim().toLowerCase());
+    });
     (ficha?.feats ?? []).some(talento => {
       const nome = typeof talento === 'string' ? talento : talento?.nome ?? talento?.name;
       const edicao = typeof talento === 'string' ? '2024' : talento?.edicao_fonte ?? '2024';
