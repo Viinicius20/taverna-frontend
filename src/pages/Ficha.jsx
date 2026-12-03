@@ -768,6 +768,7 @@ export default function Ficha() {
   const [homebrewInput, setHomebrewInput] = useState('');
   const [criandoHomebrew, setCriandoHomebrew] = useState(false);
   const [spellDetalhes, setSpellDetalhes] = useState(null);
+  const [indiceMagiaAberta, setIndiceMagiaAberta] = useState(null);
   const [espacoSelecionado, setEspacoSelecionado] = useState('');
   const [abaInventario, setAbaInventario] = useState('todos');
   const [itemInventarioDetalhes, setItemInventarioDetalhes] = useState(null);
@@ -2405,6 +2406,16 @@ useEffect(() => {
       ['pacto', 'Pacto'],
     ];
 
+    const usosDaMagiaAberta = indiceMagiaAberta === null
+      ? null
+      : ficha?.spellcasting?.spells?.[indiceMagiaAberta]?.usos_gratuitos;
+
+    const totalGratuitoAberto = Number(usosDaMagiaAberta?.total ?? 0);
+    const livresGratuitosAbertos = Math.max(
+      0,
+      totalGratuitoAberto - Number(usosDaMagiaAberta?.usados ?? 0)
+    );
+
     return (
       <details className="rounded-sm border border-[#c8a84b25] bg-[#0f0e0c] p-3">
         <summary style={cinzel} className="cursor-pointer text-sm text-[#e1c77c]">
@@ -3331,6 +3342,7 @@ useEffect(() => {
                       type="button"
                       onClick={() => {
                         setEspacoSelecionado('');
+                        setIndiceMagiaAberta(idx);
                         setSpellDetalhes(spell);
                       }}
                       className="w-full text-left text-sm text-[#e8e0d0] transition-colors hover:text-[#c8a84b]"
@@ -3560,6 +3572,25 @@ useEffect(() => {
                         ) : (
                           <p className="text-xs text-[#b5a78e]">Nenhum espaço compatível disponível.</p>
                         )}
+                      </div>
+                    )}
+                    {totalGratuitoAberto > 0 && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#c8a84b20] pt-3">
+                        <span className="text-xs text-[#b5a78e]">
+                          Usos sem gastar espaço · {livresGratuitosAbertos}/{totalGratuitoAberto} livres
+                        </span>
+
+                        <button
+                          type="button"
+                          disabled={livresGratuitosAbertos === 0}
+                          onClick={() => alterarUsosGratuitos(indiceMagiaAberta, usos => ({
+                            ...usos,
+                            usados: Math.min(Number(usos.total ?? 0), Number(usos.usados ?? 0) + 1),
+                          }))}
+                          className="rounded-sm border border-[#c8a84b40] px-2 py-1 text-xs text-[#e1c77c] disabled:opacity-40"
+                        >
+                          Marcar uso gratuito
+                        </button>
                       </div>
                     )}
                     <div className="grid grid-cols-3 gap-2 mt-4 text-xs text-center">
