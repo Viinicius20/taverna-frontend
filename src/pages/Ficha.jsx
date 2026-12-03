@@ -1503,6 +1503,26 @@ async function abrirSkill(skillName) {
     });
   }
 
+  function alterarCdDaMagiaAberta(valor) {
+    const cd = valor === '' ? null : Number(valor);
+    if (cd !== null && (!Number.isInteger(cd) || cd < 1)) return;
+
+    setFicha(atual => {
+      const conjuracao = atual?.spellcasting;
+      if (!conjuracao?.spells?.[indiceMagiaAberta]) return atual;
+
+      return {
+        ...atual,
+        spellcasting: {
+          ...conjuracao,
+          spells: conjuracao.spells.map((magia, i) =>
+            i === indiceMagiaAberta ? { ...magia, cd_propria: cd } : magia
+          ),
+        },
+      };
+    });
+  }
+
   function recuperarUsosGratuitosPorRecarga(recarga) {
   setFicha(atual => {
     const conjuracao = atual?.spellcasting;
@@ -1901,6 +1921,13 @@ const atributoPorLista = {
 };
 
 function mostrarCalculoMagia(spell) {
+  if (spell?.cd_propria != null) {
+    return (
+      <p className="mt-1 text-xs text-[#b5a78e]">
+        CD própria · {spell.cd_propria}
+      </p>
+    );
+  }
   const atributo = atributoPorLista[spell?.lista_origem];
   if (personagem?.system !== 'D&D 5e' || !atributo) return null;
 
@@ -2551,9 +2578,11 @@ useEffect(() => {
     ficha?.spellcasting?.espacos_compartilhados ?? {}
   ).filter(([chave, reserva]) => reservaServeParaMagia(chave, reserva));
 
-  const usosDaMagiaAberta = indiceMagiaAberta === null
-    ? null
-    : ficha?.spellcasting?.spells?.[indiceMagiaAberta]?.usos_gratuitos;
+  const magiaAbertaAtual = indiceMagiaAberta === null
+  ? null
+  : ficha?.spellcasting?.spells?.[indiceMagiaAberta];
+
+  const usosDaMagiaAberta = magiaAbertaAtual?.usos_gratuitos;
 
   const totalGratuitoAberto = Number(usosDaMagiaAberta?.total ?? 0);
   const livresGratuitosAbertos = Math.max(
@@ -3630,6 +3659,7 @@ useEffect(() => {
                         <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.mechanics}</p>
                       </div>
                     )}
+                    
                     {podeUsarEspaco && (
                       <div className="mt-3 space-y-2 border-t border-[#c8a84b20] pt-3">
                         {espacosDisponiveis.length > 0 ? (
@@ -3690,6 +3720,21 @@ useEffect(() => {
                           Marcar uso gratuito
                         </button>
                       </div>
+                    )}
+
+                    {magiaAbertaAtual && (
+                      <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#b5a78e]">
+                        CD própria da magia
+                        <input
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={magiaAbertaAtual.cd_propria ?? ''}
+                          onChange={e => alterarCdDaMagiaAberta(e.target.value)}
+                          placeholder="—"
+                          className="w-16 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
+                        />
+                      </label>
                     )}
 
                     <div className="grid grid-cols-3 gap-2 mt-4 text-xs text-center">
