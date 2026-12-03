@@ -2474,6 +2474,12 @@ useEffect(() => {
       ['pacto', 'Pacto'],
     ];
 
+    const concentracaoAtiva = ficha?.escudo_concentracao;
+    const escolhasPendentesNoTopo = (ficha?.escolhas_level_up ?? []).filter(
+      escolha => !escolha.resolvida
+    );
+    const quantidadePendencias = escolhasPendentesNoTopo.length;
+
     return (
       <details className="rounded-sm border border-[#c8a84b25] bg-[#0f0e0c] p-3">
         <summary style={cinzel} className="cursor-pointer text-sm text-[#e1c77c]">
@@ -2748,6 +2754,36 @@ useEffect(() => {
             </button>
           </div>
         </div>
+
+        {!exportandoPDF && (concentracaoAtiva || quantidadePendencias > 0) && (
+          <div className="my-3 flex flex-wrap gap-2">
+            {concentracaoAtiva && ficha.spellcasting && (
+              <button
+                type="button"
+                onClick={() => setAbaAtiva('magias')}
+                className="rounded-sm border border-[#c8a84b40] px-3 py-1.5 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+              >
+                Concentração · {concentracaoAtiva.nome} →
+              </button>
+            )}
+
+            {quantidadePendencias > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEscolhaTalentoInicial('');
+                  setSecaoHabilidades('talentos');
+                  setAbaAtiva('habilidades');
+                }}
+                className="rounded-sm border border-[#c8a84b40] px-3 py-1.5 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+              >
+                {quantidadePendencias === 1
+                  ? '1 escolha pendente'
+                  : `${quantidadePendencias} escolhas pendentes`} →
+              </button>
+            )}
+          </div>
+        )}
 
         {sucesso && (
           <div className="border border-[#4a8a4b] bg-[#1a3a1b] px-4 py-3 mb-6">
