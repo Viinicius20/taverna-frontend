@@ -1478,6 +1478,30 @@ async function abrirSkill(skillName) {
     setModalAddSpell(false);
   }
 
+  function alterarUsosGratuitos(indice, atualizar) {
+    setFicha(atual => {
+      const conjuracao = atual?.spellcasting;
+      const magias = conjuracao?.spells ?? [];
+      const magia = magias[indice];
+
+      if (!magia) return atual;
+
+      const usos = magia.usos_gratuitos ?? { total: 0, usados: 0 };
+
+      return {
+        ...atual,
+        spellcasting: {
+          ...conjuracao,
+          spells: magias.map((entrada, i) =>
+            i === indice
+              ? { ...entrada, usos_gratuitos: atualizar(usos) }
+              : entrada
+          ),
+        },
+      };
+    });
+  }
+
   function exigeConcentracao(spell) {
     return spell.concentration === true ||
       /\b(?:concentration|concentração)\b/i.test(spell.duration ?? '');
@@ -3303,7 +3327,17 @@ useEffect(() => {
                       <div key={idx} className="border border-[#c8a84b15] bg-[#0f0e0c] p-3 flex items-end gap-3">
                       <div className="flex-1">
                     <label style={cinzel} className="text-[#8a7e68] text-xs tracking-widest block mb-1">NOME</label>
-                    {spell.name || '—'}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEspacoSelecionado('');
+                        setSpellDetalhes(spell);
+                      }}
+                      className="w-full text-left text-sm text-[#e8e0d0] transition-colors hover:text-[#c8a84b]"
+                      style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
+                    >
+                      {spell.name || '—'}
+                    </button>
                     {mostrarCalculoMagia(spell)}
                     {!exportandoPDF && exigeConcentracao(spell) && (
                       estaConcentrando(spell) ? (
@@ -3321,18 +3355,70 @@ useEffect(() => {
                         </button>
                       )
                     )}
-                    <button
-                      onClick={() => {
-                          setEspacoSelecionado('');
-                          setSpellDetalhes(spell);
-                        }}
-                      className="text-left text-[#e8e0d0] hover:text-[#c8a84b] text-sm transition-colors w-full"
-                      style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
-                    </button>
                       {spell.lista_origem && (
                       <p className="mt-1 text-xs text-[#b5a78e]">
                         Lista de {traduzirClasseParaExibicao(spell.lista_origem)}
                       </p>
+                    )}
+                    {!exportandoPDF && Number(spell.level) > 0 && (
+                      <details className="mt-2 text-xs text-[#b5a78e]">
+                        <summary className="cursor-pointer text-[#e1c77c]">
+                          Usos sem gastar espaço
+                          {(spell.usos_gratuitos?.total ?? 0) > 0 && (
+                            <span>
+                              {' · '}
+                              {spell.usos_gratuitos.total - (spell.usos_gratuitos.usados ?? 0)}
+                              /{spell.usos_gratuitos.total} livres
+                            </span>
+                          )}
+                        </summary>
+
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <label className="flex items-center gap-2">
+                            Total
+                            <input
+                              type="number"
+                              min={0}
+                              step={1}
+                              value={spell.usos_gratuitos?.total ?? 0}
+                              onChange={e => {
+                                const total = Number(e.target.value);
+                                if (!Number.isInteger(total) || total < 0) return;
+
+                                alterarUsosGratuitos(idx, usos => ({
+                                  total,
+                                  usados: Math.min(usos.usados ?? 0, total),
+                                }));
+                              }}
+                              className="w-14 rounded-sm border border-[#c8a84b30] bg-[#161410] px-2 py-1"
+                            />
+                          </label>
+
+                          <button
+                            type="button"
+                            disabled={(spell.usos_gratuitos?.usados ?? 0) >= (spell.usos_gratuitos?.total ?? 0)}
+                            onClick={() => alterarUsosGratuitos(idx, usos => ({
+                              ...usos,
+                              usados: Math.min(usos.total, usos.usados + 1),
+                            }))}
+                            className="rounded-sm border border-[#c8a84b40] px-2 py-1 text-[#e1c77c] disabled:opacity-40"
+                          >
+                            Marcar uso gratuito
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={!(spell.usos_gratuitos?.usados > 0)}
+                            onClick={() => alterarUsosGratuitos(idx, usos => ({
+                              ...usos,
+                              usados: 0,
+                            }))}
+                            className="rounded-sm border border-[#c8a84b40] px-2 py-1 text-[#e1c77c] disabled:opacity-40"
+                          >
+                            Recuperar usos
+                          </button>
+                        </div>
+                      </details>
                     )}
                   </div>
                   <div className="w-16">
