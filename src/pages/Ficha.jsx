@@ -1503,6 +1503,29 @@ async function abrirSkill(skillName) {
     });
   }
 
+  function recuperarUsosGratuitosPorRecarga(recarga) {
+  setFicha(atual => {
+    const conjuracao = atual?.spellcasting;
+    if (!conjuracao?.spells) return atual;
+
+    return {
+      ...atual,
+      spellcasting: {
+        ...conjuracao,
+        spells: conjuracao.spells.map(magia => {
+          const usos = magia.usos_gratuitos;
+          if (usos?.recarga !== recarga || !(usos.usados > 0)) return magia;
+
+          return {
+            ...magia,
+            usos_gratuitos: { ...usos, usados: 0 },
+          };
+        }),
+      },
+    };
+  });
+}
+
   function exigeConcentracao(spell) {
     return spell.concentration === true ||
       /\b(?:concentration|concentração)\b/i.test(spell.duration ?? '');
@@ -3333,6 +3356,7 @@ useEffect(() => {
                       </div>
                     </div>
                   )}
+
                   <div className="space-y-2">
                     {ficha.spellcasting.spells.map((spell, idx) => (
                       <div key={idx} className="border border-[#c8a84b15] bg-[#0f0e0c] p-3 flex items-end gap-3">
@@ -3350,6 +3374,7 @@ useEffect(() => {
                     >
                       {spell.name || '—'}
                     </button>
+
                     {mostrarCalculoMagia(spell)}
                     {!exportandoPDF && exigeConcentracao(spell) && (
                       estaConcentrando(spell) ? (
@@ -3367,11 +3392,33 @@ useEffect(() => {
                         </button>
                       )
                     )}
+
                       {spell.lista_origem && (
                       <p className="mt-1 text-xs text-[#b5a78e]">
                         Lista de {traduzirClasseParaExibicao(spell.lista_origem)}
                       </p>
                     )}
+
+                    {!exportandoPDF && abaAtiva === 'magias' && (
+                      <div className="flex flex-wrap gap-2">
+                        {['Ao amanhecer', 'Descanso curto', 'Descanso longo']
+                          .filter(recarga => (ficha.spellcasting?.spells ?? []).some(magia =>
+                            magia.usos_gratuitos?.recarga === recarga &&
+                            magia.usos_gratuitos.usados > 0
+                          ))
+                          .map(recarga => (
+                            <button
+                              key={recarga}
+                              type="button"
+                              onClick={() => recuperarUsosGratuitosPorRecarga(recarga)}
+                              className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
+                            >
+                              Recuperar usos · {recarga}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+
                     {!exportandoPDF && Number(spell.level) > 0 && (
                       <details className="mt-2 text-xs text-[#b5a78e]">
                         <summary className="cursor-pointer text-[#e1c77c]">
@@ -3465,6 +3512,7 @@ useEffect(() => {
                       </details>
                     )}
                   </div>
+
                   <div className="w-16">
                     <label style={cinzel} className="text-[#8a7e68] text-xs tracking-widest block mb-1">NÍVEL</label>
                     <input type="number" min={0} max={9} value={spell.level || 0}
@@ -3476,6 +3524,7 @@ useEffect(() => {
                       className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#c8a84b] text-center text-sm w-full focus:outline-none focus:border-[#c8a84b50]"
                       style={{ borderRadius: '2px' }} />
                   </div>
+
                   <div className="w-16">
                     <label style={cinzel} className="text-[#8a7e68] text-xs tracking-widest block mb-1">SLOTS</label>
                     <input type="number" min={0} value={spell.slots || 0}
@@ -3487,6 +3536,7 @@ useEffect(() => {
                       className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#c8a84b] text-center text-sm w-full focus:outline-none focus:border-[#c8a84b50]"
                       style={{ borderRadius: '2px' }} />
                   </div>
+
                   <div className="w-16">
                     <label style={cinzel} className="text-[#8a7e68] text-xs tracking-widest block mb-1">USADOS</label>
                     <input type="number" min={0} value={spell.slots_used || 0}
@@ -3498,6 +3548,7 @@ useEffect(() => {
                       className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#c8a84b] text-center text-sm w-full focus:outline-none focus:border-[#c8a84b50]"
                       style={{ borderRadius: '2px' }} />
                   </div>
+
                   <button onClick={() => {
                     const novoSpells = ficha.spellcasting.spells.filter((_, i) => i !== idx);
                     setFicha(prev => ({ ...prev, spellcasting: { ...prev.spellcasting, spells: novoSpells } }));
@@ -3508,6 +3559,7 @@ useEffect(() => {
                   </button>
                 </div>
                   ))}
+
                   </div>
                   <button onClick={abrirModalAddSpell}
                     className="mt-3 border border-[#c8a84b30] text-[#c8a84b] px-4 py-2 text-xs tracking-widest hover:bg-[#c8a84b10] transition-colors"
@@ -3515,6 +3567,7 @@ useEffect(() => {
                     + Adicionar Feitiço
                   </button>
                 </div>
+
               ) : (
                 <div className="border border-[#c8a84b15] bg-[#0f0e0c] px-4 py-3 text-center">
                   <p className="text-[#8a7e68] text-sm font-light">Nenhum feitiço registrado</p>
@@ -3542,12 +3595,14 @@ useEffect(() => {
                       <button onClick={() => setSpellDetalhes(null)}
                         className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">✕</button>
                     </div>
+
                     {spellDetalhes.description && (
                       <div className="mb-3">
                         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">DESCRIÇÃO</p>
                         <p className="text-[#a09880] text-sm leading-relaxed">{spellDetalhes.description}</p>
                       </div>
                     )}
+
                     {spellDetalhes?.name && (
                       <Link
                         to={{
@@ -3558,6 +3613,7 @@ useEffect(() => {
                             ...(magiaCompendio && { slug: magiaCompendio.slug }),
                           })}`,
                         }}
+
                         className="inline-block rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
                       >
                         {edicaoDestino !== edicaoDaMagia
@@ -3567,6 +3623,7 @@ useEffect(() => {
                             : 'Buscar no Compêndio ↗'}
                       </Link>
                     )}
+
                     {spellDetalhes.mechanics && (
                       <div className="mb-3">
                         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">MECÂNICA</p>
@@ -3606,6 +3663,7 @@ useEffect(() => {
                         )}
                       </div>
                     )}
+
                     {totalGratuitoAberto > 0 && (
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#c8a84b20] pt-3">
                         <span className="text-xs text-[#b5a78e]">
@@ -3633,6 +3691,7 @@ useEffect(() => {
                         </button>
                       </div>
                     )}
+
                     <div className="grid grid-cols-3 gap-2 mt-4 text-xs text-center">
                       {spellDetalhes.range && (
                         <div className="border border-[#c8a84b15] p-2">
@@ -3640,12 +3699,14 @@ useEffect(() => {
                           <p className="text-[#e8e0d0]">{spellDetalhes.range}</p>
                         </div>
                       )}
+
                       {spellDetalhes.duration && (
                         <div className="border border-[#c8a84b15] p-2">
                           <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">DURAÇÃO</p>
                           <p className="text-[#e8e0d0]">{spellDetalhes.duration}</p>
                         </div>
                       )}
+
                       {spellDetalhes.components && (
                         <div className="border border-[#c8a84b15] p-2">
                           <p style={cinzel} className="text-[#8a7e68] tracking-widest mb-1">COMPONENTES</p>
