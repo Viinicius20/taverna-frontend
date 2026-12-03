@@ -2003,22 +2003,6 @@ async function abrirCofre(h) {
 ].some(valor => {
   if (typeof valor !== 'string') return false;
 
-    const classesComLista = new Set([
-    'Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin',
-    'Ranger', 'Sorcerer', 'Warlock', 'Wizard',
-  ]);
-
-  const classesDaFicha = ficha?.classes?.length
-    ? ficha.classes.map(classe => classe.name)
-    : [ficha?.class];
-
-  const listasDeMagia = [...new Set([
-    ...classesDaFicha
-      .map(nome => normalizarClasseParaEN(nome))
-      .filter(nome => classesComLista.has(nome)),
-    ...(temSubclasseConjuradora ? ['Wizard'] : []),
-  ])];
-
   const nome = valor.normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
@@ -2047,6 +2031,22 @@ useEffect(() => {
     };
   });
 }, [temSubclasseConjuradora, temMagiasNaFicha]);
+
+    const classesComLista = new Set([
+    'Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin',
+    'Ranger', 'Sorcerer', 'Warlock', 'Wizard',
+  ]);
+
+  const classesDaFicha = ficha?.classes?.length
+    ? ficha.classes.map(classe => classe.name)
+    : [ficha?.class];
+
+  const listasDeMagia = [...new Set([
+    ...classesDaFicha
+      .map(nome => normalizarClasseParaEN(nome))
+      .filter(nome => classesComLista.has(nome)),
+    ...(temSubclasseConjuradora ? ['Wizard'] : []),
+  ])];
 
   if (carregando) return (
     <div className="min-h-screen bg-[#0f0e0c] flex items-center justify-center" style={crimson}>
