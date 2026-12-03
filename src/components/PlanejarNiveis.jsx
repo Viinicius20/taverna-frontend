@@ -305,6 +305,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'barbarian-weapon-mastery',
         'barbarian-rage-damage',
         'bard-bardic-inspiration',
+        'bard-song-of-rest',
       ].includes(habilidade.slug)) {
         continue;
       }
