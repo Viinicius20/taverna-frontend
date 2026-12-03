@@ -839,6 +839,8 @@ export default function Ficha() {
   const [secaoHabilidades, setSecaoHabilidades] = useState('classe');
   const [escolhaTalentoInicial, setEscolhaTalentoInicial] = useState('');
   const [danoConcentracao, setDanoConcentracao] = useState('');
+  const [rolandoConcentracao, setRolandoConcentracao] = useState(false);
+  const [resultadoConcentracao, setResultadoConcentracao] = useState(null);
 
   const ACOES_COMBATE = {
   'Attack': 'Faça um ataque corpo a corpo ou à distância.',
@@ -1329,6 +1331,7 @@ async function abrirSkill(skillName) {
   }
 
   function iniciarConcentracao(spell) {
+    setResultadoConcentracao(null);
     setDanoConcentracao('');
     setFicha(atual => ({
       ...atual,
@@ -1339,6 +1342,32 @@ async function abrirSkill(skillName) {
     }));
   }
 
+  async function rolarConcentracao() {
+    if (rolandoConcentracao || cdConcentracao === null || !temBonusCon) return;
+
+    setRolandoConcentracao(true);
+    setResultadoConcentracao(null);
+
+    try {
+      const linha = await rolarNoServidor({
+        expressao: montarExpressao(1, 20, bonusCon),
+        rotulo: 'Salvaguarda de concentração',
+        characterId: id,
+      });
+
+      setResultadoConcentracao({
+        d20: linha.dados.rolls[0],
+        bonus: bonusCon,
+        total: Number(linha.total),
+        cd: cdConcentracao,
+      });
+    } catch {
+      notificar('Não foi possível rolar a salvaguarda. Tente de novo.', 'erro');
+    } finally {
+      setRolandoConcentracao(false);
+    }
+  }
+
   function estaConcentrando(spell) {
     const ativa = ficha?.escudo_concentracao;
     return Boolean(ativa) &&
@@ -1347,6 +1376,7 @@ async function abrirSkill(skillName) {
   }
 
   function encerrarConcentracao() {
+    setResultadoConcentracao(null);
     setDanoConcentracao('');
     setFicha(atual => ({ ...atual, escudo_concentracao: null }));
   }
@@ -2167,6 +2197,9 @@ useEffect(() => {
 
   const danoParaConcentracao = Number(danoConcentracao);
   const cdConcentracaoBase = Math.max(10, Math.floor(danoParaConcentracao / 2));
+  const salvaguardaCon = ficha?.combat?.saving_throws?.con;
+  const bonusCon = salvaguardaCon == null ? null : Number(salvaguardaCon);
+  const temBonusCon = bonusCon !== null && Number.isInteger(bonusCon);
   const cdConcentracao =
     Number.isInteger(danoParaConcentracao) && danoParaConcentracao > 0
       ? (String(ficha?.ruleset) === '2024'
@@ -2678,6 +2711,7 @@ useEffect(() => {
                       <button
                         type="button"
                         onClick={encerrarConcentracao}
+                        disabled={rolandoConcentracao}
                         className="text-xs text-[#e1c77c] hover:underline"
                       >
                         Encerrar concentração
@@ -2690,15 +2724,47 @@ useEffect(() => {
                             min={1}
                             step={1}
                             value={danoConcentracao}
-                            onChange={e => setDanoConcentracao(e.target.value)}
+                            onChange={e => {
+                              setDanoConcentracao(e.target.value);
+                              setResultadoConcentracao(null);
+                            }}
+                            disabled={rolandoConcentracao}
                             className="w-20 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
                           />
                         </label>
 
                         {cdConcentracao !== null && (
-                          <span role="status" className="text-xs text-[#e1c77c]">
-                            Salvaguarda de CON · CD {cdConcentracao}
-                          </span>
+                          <>
+                            <span className="text-xs text-[#e1c77c]">
+                              Salvaguarda de CON · CD {cdConcentracao}
+                            </span>
+
+                            <button
+                              type="button"
+                              disabled={!temBonusCon || rolandoConcentracao}
+                              onClick={rolarConcentracao}
+                              className="rounded-sm border border-[#c8a84b40] px-2 py-1 text-xs text-[#e1c77c] disabled:opacity-40"
+                            >
+                              {rolandoConcentracao ? 'Rolando…' : 'Rolar CON'}
+                            </button>
+
+                            {!temBonusCon && (
+                              <span className="text-xs text-[#b5a78e]">
+                                Preencha a salvaguarda de CON na aba Atributos.
+                              </span>
+                            )}
+                          </>
+                        )}
+
+                        {resultadoConcentracao && (
+                          <p role="status" className="w-full text-xs text-[#e1c77c]">
+                            d20 {resultadoConcentracao.d20}
+                            {resultadoConcentracao.bonus >= 0 ? ' +' : ' −'}
+                            {' '}{Math.abs(resultadoConcentracao.bonus)}
+                            {' = '}{resultadoConcentracao.total}
+                            {' contra CD '}{resultadoConcentracao.cd}
+                            {' · '}{resultadoConcentracao.total >= resultadoConcentracao.cd ? 'Sucesso' : 'Falha'}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -2717,6 +2783,7 @@ useEffect(() => {
                         <button
                           type="button"
                           onClick={() => iniciarConcentracao(spell)}
+                          disabled={rolandoConcentracao}
                           className="mt-1 block text-xs text-[#e1c77c] hover:underline"
                         >
                           {ficha.escudo_concentracao
