@@ -2658,6 +2658,13 @@ useEffect(() => {
   const feiticosFiltrados = availableSpells.filter(feitico =>
     normalizarBuscaFeitico(feitico.name).includes(termoFeitico) &&
     (circuloFeitico === '' || String(feitico.level) === circuloFeitico)
+        && (
+      !trocaIniciado ||
+      !(ficha?.spellcasting?.spells ?? []).some(salva =>
+        salva.lista_origem === trocaIniciado.origem &&
+        normalizarBuscaFeitico(salva.name) === normalizarBuscaFeitico(feitico.name)
+      )
+    )
   );
 
   const concentracaoAtiva = ficha?.escudo_concentracao;
@@ -3854,6 +3861,7 @@ useEffect(() => {
                         type="button"
                         onClick={() => {
                           abrirModalAddSpell(spell.lista_origem);
+                          setCirculoFeitico(String(spell.level));
                           setTrocaIniciado({
                             indice: idx,
                             origem: spell.lista_origem,
@@ -4256,7 +4264,7 @@ useEffect(() => {
                   Lista de magias
                   <select
                     value={listaMagiasAtiva}
-                    disabled={loadingSpells}
+                    disabled={loadingSpells || Boolean(trocaIniciado)}
                     onChange={e => buscarFeiticosDaLista(e.target.value)}
                     className="mt-1 block w-full rounded-sm border border-[#c8a84b40] bg-[#0f0e0c] px-3 py-2"
                   >
@@ -4300,6 +4308,7 @@ useEffect(() => {
                       aria-label="Filtrar pelo círculo do feitiço"
                       value={circuloFeitico}
                       onChange={e => setCirculoFeitico(e.target.value)}
+                      disabled={Boolean(trocaIniciado)}
                       className="rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-3 py-2 text-sm"
                     >
                       <option value="">Todos os círculos</option>
