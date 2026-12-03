@@ -847,6 +847,7 @@ export default function Ficha() {
   const [availableSpells, setAvailableSpells] = useState([]);
   const [loadingSpells, setLoadingSpells] = useState(false);
   const [listaMagiasAtiva, setListaMagiasAtiva] = useState('');
+  const [trocaIniciado, setTrocaIniciado] = useState(null);
   const [somenteMagiasFixadas, setSomenteMagiasFixadas] = useState(false);
   const [buscaFeitico, setBuscaFeitico] = useState('');
   const [circuloFeitico, setCirculoFeitico] = useState('');
@@ -1585,6 +1586,7 @@ async function abrirSkill(skillName) {
 
     setBuscaFeitico('');
     setCirculoFeitico('');
+    setTrocaIniciado(null);
     setModalAddSpell(true);
     buscarFeiticosDaLista(listaInicial);
   }
@@ -1665,6 +1667,48 @@ function temVagaNaListaIniciado(spell, listaOrigem, magias) {
           }]
       }
     }));
+    setModalAddSpell(false);
+  }
+
+  function selecionarFeiticoDoCatalogo(spell) {
+    if (!trocaIniciado) {
+      adicionarFeiticoDoDropdown(spell, listaMagiasAtiva);
+      return;
+    }
+
+    const { indice, origem, circulo, nome } = trocaIniciado;
+    if (listaMagiasAtiva !== origem || Number(spell.level) !== circulo) return;
+
+    setFicha(atual => {
+      const conjuracao = atual?.spellcasting;
+      const magias = conjuracao?.spells ?? [];
+      const anterior = magias[indice];
+
+      if (anterior?.lista_origem !== origem || anterior.name !== nome) return atual;
+
+      const nova = {
+        ...anterior,
+        name: spell.name,
+        description: spell.description ?? '',
+        mechanics: spell.mechanics ?? '',
+        range: spell.range ?? '',
+        duration: spell.duration ?? '',
+        components: spell.components ?? '',
+        school: spell.school ?? '',
+        concentration: spell.concentration ?? false,
+        cd_propria: null,
+      };
+
+      return {
+        ...atual,
+        spellcasting: {
+          ...conjuracao,
+          spells: magias.map((magia, i) => i === indice ? nova : magia),
+        },
+      };
+    });
+
+    setTrocaIniciado(null);
     setModalAddSpell(false);
   }
 
@@ -3805,6 +3849,24 @@ useEffect(() => {
                       </p>
                     )}
 
+                    {!exportandoPDF && fontesIniciado[spell.lista_origem] && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          abrirModalAddSpell(spell.lista_origem);
+                          setTrocaIniciado({
+                            indice: idx,
+                            origem: spell.lista_origem,
+                            circulo: Number(spell.level),
+                            nome: spell.name,
+                          });
+                        }}
+                        className="mt-1 block text-xs text-[#c8a84b] hover:underline"
+                      >
+                        Trocar magia do talento
+                      </button>
+                    )}
+
                     {!exportandoPDF && abaAtiva === 'magias' && (
                       <div className="flex flex-wrap gap-2">
                         {['Ao amanhecer', 'Descanso curto', 'Descanso longo']
@@ -4219,6 +4281,11 @@ useEffect(() => {
 
                 {tab === 'procurar' && (
                   <>
+                  {trocaIniciado && (
+                    <p className="mb-2 text-xs text-[#e1c77c]">
+                      Trocando {trocaIniciado.nome} · escolha outra magia do mesmo círculo.
+                    </p>
+                  )}
                   <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input
                       type="search"
@@ -4242,6 +4309,7 @@ useEffect(() => {
                       ))}
                     </select>
                   </div>
+
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {loadingSpells ? (
                       <div className="flex items-center gap-3 justify-center py-4">
@@ -4250,12 +4318,16 @@ useEffect(() => {
                       </div>
                     ) : (
                       feiticosFiltrados.map((spell, i) => (
-                        <button key={i} onClick={() => adicionarFeiticoDoDropdown(spell, listaMagiasAtiva)}
+                        <button key={i} onClick={() => selecionarFeiticoDoCatalogo(spell)}
                           disabled={
-                            !temVagaNaListaIniciado(
-                              spell,
-                              listaMagiasAtiva,
-                              ficha.spellcasting?.spells ?? []
+                            (trocaIniciado
+                              ? listaMagiasAtiva !== trocaIniciado.origem ||
+                                Number(spell.level) !== trocaIniciado.circulo
+                              : !temVagaNaListaIniciado(
+                                  spell,
+                                  listaMagiasAtiva,
+                                  ficha.spellcasting?.spells ?? []
+                                )
                             ) ||
                               (ficha.spellcasting?.spells ?? []).some(salva =>
                                 Boolean(listaMagiasAtiva) &&
@@ -4274,133 +4346,134 @@ useEffect(() => {
                 )}
 
                 {tab === 'manual' && (
-          <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
-            <div>
-              <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NOME</label>
-              <input value={manualSpell.name}
-                onChange={e => setManualSpell(prev => ({ ...prev, name: e.target.value }))}
-                placeholder="ex: Beijo do Desespero" aria-label="ex: Beijo do Desespero"
-                className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-                style={{ borderRadius: '2px' }} />
-            </div>
+                  <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                    <div>
+                      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NOME</label>
+                      <input value={manualSpell.name}
+                        onChange={e => setManualSpell(prev => ({ ...prev, name: e.target.value }))}
+                        placeholder="ex: Beijo do Desespero" aria-label="ex: Beijo do Desespero"
+                        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                        style={{ borderRadius: '2px' }} />
+                    </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NÍVEL</label>
-                <input type="number" min={0} max={9} value={manualSpell.level}
-                  onChange={e => setManualSpell(prev => ({ ...prev, level: Number(e.target.value) }))}
-                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-                  style={{ borderRadius: '2px' }} />
-              </div>
-              <div>
-                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ESCOLA</label>
-                <input value={manualSpell.school}
-                  onChange={e => setManualSpell(prev => ({ ...prev, school: e.target.value }))}
-                  placeholder="ex: Enchantment" aria-label="ex: Enchantment"
-                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-                  style={{ borderRadius: '2px' }} />
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">NÍVEL</label>
+                        <input type="number" min={0} max={9} value={manualSpell.level}
+                          onChange={e => setManualSpell(prev => ({ ...prev, level: Number(e.target.value) }))}
+                          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                          style={{ borderRadius: '2px' }} />
+                      </div>
+
+                      <div>
+                        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ESCOLA</label>
+                        <input value={manualSpell.school}
+                          onChange={e => setManualSpell(prev => ({ ...prev, school: e.target.value }))}
+                          placeholder="ex: Enchantment" aria-label="ex: Enchantment"
+                          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                          style={{ borderRadius: '2px' }} />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DESCRIÇÃO</label>
+                      <textarea value={manualSpell.description}
+                        onChange={e => setManualSpell(prev => ({ ...prev, description: e.target.value }))}
+                        placeholder="ex: Usa carisma para enfeitiçar o alvo..." aria-label="ex: Usa carisma para enfeitiçar o alvo..."
+                        rows={2}
+                        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
+                        style={{ borderRadius: '2px' }} />
+                    </div>
+
+                    <div>
+                      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">MECÂNICA</label>
+                      <textarea value={manualSpell.mechanics}
+                        onChange={e => setManualSpell(prev => ({ ...prev, mechanics: e.target.value }))}
+                        placeholder="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..." aria-label="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..."
+                        rows={2}
+                        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
+                        style={{ borderRadius: '2px' }} />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ALCANCE</label>
+                        <input value={manualSpell.range}
+                          onChange={e => setManualSpell(prev => ({ ...prev, range: e.target.value }))}
+                          placeholder="60 feet" aria-label="60 feet"
+                          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                          style={{ borderRadius: '2px' }} />
+                      </div>
+                      <div>
+                        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DURAÇÃO</label>
+                        <input value={manualSpell.duration}
+                          onChange={e => setManualSpell(prev => ({ ...prev, duration: e.target.value }))}
+                          placeholder="1 minute" aria-label="1 minute"
+                          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                          style={{ borderRadius: '2px' }} />
+                      </div>
+                      <div>
+                        <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">COMPONENTES</label>
+                        <input value={manualSpell.components}
+                          onChange={e => setManualSpell(prev => ({ ...prev, components: e.target.value }))}
+                          placeholder="V, S" aria-label="V, S"
+                          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                          style={{ borderRadius: '2px' }} />
+                      </div>
+                    </div>
+
+                    <button onClick={criarMagiaManual}
+                      disabled={criandoManual || !manualSpell.name.trim()}
+                      className="w-full bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
+                      style={{ ...cinzel, borderRadius: '2px' }}>
+                      {criandoManual ? 'Salvando...' : 'ADICIONAR MAGIA →'}
+                    </button>
+                  </div>
+                )}
+
+                {tab === 'criar' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">
+                        NOME DA MAGIA
+                      </label>
+                      <input 
+                        type="text"
+                        value={homebrewInput}
+                        onChange={e => setHomebrewInput(e.target.value)}
+                        placeholder="ex: Magia Obscura da Perdição" aria-label="ex: Magia Obscura da Perdição"
+                        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
+                        style={{ borderRadius: '2px' }}
+                      />
+                    </div>
+
+                    <div className="border border-[#c8a84b15] bg-[#0f0e0c] px-4 py-3">
+                      <p className="text-[#9a8e78] text-xs font-light">
+                        ✦ A IA vai criar uma magia completa baseada no nome e sua classe. 
+                        A magia fica salva no banco pra próxima vez!
+                      </p>
+                    </div>
+
+                    {criandoHomebrew && (
+                      <div className="flex items-center gap-3">
+                        <div className="w-5 h-5 border border-[#c8a84b40] border-t-[#c8a84b] rounded-full animate-spin flex-shrink-0" />
+                        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-widest">CRIANDO MAGIA...</p>
+                      </div>
+                    )}
+
+                    <button 
+                      onClick={criarMagiaHomebrew}
+                      disabled={criandoHomebrew || !homebrewInput.trim()}
+                      className="w-full bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
+                      style={{ ...cinzel, borderRadius: '2px' }}>
+                      {criandoHomebrew ? 'Aguarde...' : 'CRIAR MAGIA COM IA →'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
-
-            <div>
-              <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DESCRIÇÃO</label>
-              <textarea value={manualSpell.description}
-                onChange={e => setManualSpell(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="ex: Usa carisma para enfeitiçar o alvo..." aria-label="ex: Usa carisma para enfeitiçar o alvo..."
-                rows={2}
-                className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
-                style={{ borderRadius: '2px' }} />
-            </div>
-
-            <div>
-              <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">MECÂNICA</label>
-              <textarea value={manualSpell.mechanics}
-                onChange={e => setManualSpell(prev => ({ ...prev, mechanics: e.target.value }))}
-                placeholder="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..." aria-label="ex: Se falhar num teste de Destreza, fica enfeitiçado por 1 minuto..."
-                rows={2}
-                className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm resize-none"
-                style={{ borderRadius: '2px' }} />
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">ALCANCE</label>
-                <input value={manualSpell.range}
-                  onChange={e => setManualSpell(prev => ({ ...prev, range: e.target.value }))}
-                  placeholder="60 feet" aria-label="60 feet"
-                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-                  style={{ borderRadius: '2px' }} />
-              </div>
-              <div>
-                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DURAÇÃO</label>
-                <input value={manualSpell.duration}
-                  onChange={e => setManualSpell(prev => ({ ...prev, duration: e.target.value }))}
-                  placeholder="1 minute" aria-label="1 minute"
-                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-                  style={{ borderRadius: '2px' }} />
-              </div>
-              <div>
-                <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">COMPONENTES</label>
-                <input value={manualSpell.components}
-                  onChange={e => setManualSpell(prev => ({ ...prev, components: e.target.value }))}
-                  placeholder="V, S" aria-label="V, S"
-                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-                  style={{ borderRadius: '2px' }} />
-              </div>
-            </div>
-
-            <button onClick={criarMagiaManual}
-              disabled={criandoManual || !manualSpell.name.trim()}
-              className="w-full bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
-              style={{ ...cinzel, borderRadius: '2px' }}>
-              {criandoManual ? 'Salvando...' : 'ADICIONAR MAGIA →'}
-            </button>
           </div>
         )}
-
-        {tab === 'criar' && (
-          <div className="space-y-3">
-            <div>
-              <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">
-                NOME DA MAGIA
-              </label>
-              <input 
-                type="text"
-                value={homebrewInput}
-                onChange={e => setHomebrewInput(e.target.value)}
-                placeholder="ex: Magia Obscura da Perdição" aria-label="ex: Magia Obscura da Perdição"
-                className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full focus:outline-none focus:border-[#c8a84b50] text-sm"
-                style={{ borderRadius: '2px' }}
-              />
-            </div>
-
-            <div className="border border-[#c8a84b15] bg-[#0f0e0c] px-4 py-3">
-              <p className="text-[#9a8e78] text-xs font-light">
-                ✦ A IA vai criar uma magia completa baseada no nome e sua classe. 
-                A magia fica salva no banco pra próxima vez!
-              </p>
-            </div>
-
-            {criandoHomebrew && (
-              <div className="flex items-center gap-3">
-                <div className="w-5 h-5 border border-[#c8a84b40] border-t-[#c8a84b] rounded-full animate-spin flex-shrink-0" />
-                <p style={cinzel} className="text-[#c8a84b] text-xs tracking-widest">CRIANDO MAGIA...</p>
-              </div>
-            )}
-
-            <button 
-              onClick={criarMagiaHomebrew}
-              disabled={criandoHomebrew || !homebrewInput.trim()}
-              className="w-full bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
-              style={{ ...cinzel, borderRadius: '2px' }}>
-              {criandoHomebrew ? 'Aguarde...' : 'CRIAR MAGIA COM IA →'}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  </div>
-)}
 
         {/* ATRIBUTOS */}
         {(abaAtiva === 'atributos' || exportandoPDF) && ficha.attributes && (
