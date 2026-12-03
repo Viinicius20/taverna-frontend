@@ -2405,6 +2405,11 @@ useEffect(() => {
     (circuloFeitico === '' || String(feitico.level) === circuloFeitico)
   );
 
+  const concentracaoAtiva = ficha?.escudo_concentracao;
+  const quantidadePendencias = (ficha?.escolhas_level_up ?? []).filter(
+    escolha => !escolha.resolvida
+  ).length;
+
   if (carregando) return (
     <div className="min-h-screen bg-[#0f0e0c] flex items-center justify-center" style={crimson}>
       <div className="flex flex-col items-center gap-4">
@@ -2473,12 +2478,6 @@ useEffect(() => {
       ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `${i + 1}º círculo`]),
       ['pacto', 'Pacto'],
     ];
-
-    const concentracaoAtiva = ficha?.escudo_concentracao;
-    const escolhasPendentesNoTopo = (ficha?.escolhas_level_up ?? []).filter(
-      escolha => !escolha.resolvida
-    );
-    const quantidadePendencias = escolhasPendentesNoTopo.length;
 
     return (
       <details className="rounded-sm border border-[#c8a84b25] bg-[#0f0e0c] p-3">
