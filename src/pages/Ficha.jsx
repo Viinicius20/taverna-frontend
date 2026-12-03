@@ -1323,6 +1323,25 @@ async function abrirSkill(skillName) {
     setModalAddSpell(false);
   }
 
+  function exigeConcentracao(spell) {
+    return spell.concentration === true ||
+      /\b(?:concentration|concentração)\b/i.test(spell.duration ?? '');
+  }
+
+  function iniciarConcentracao(spell) {
+    setFicha(atual => ({
+      ...atual,
+      escudo_concentracao: {
+        nome: spell.name,
+        lista: spell.lista_origem ?? null,
+      },
+    }));
+  }
+
+  function encerrarConcentracao() {
+    setFicha(atual => ({ ...atual, escudo_concentracao: null }));
+  }
+
   async function criarMagiaHomebrew() {
   if (!homebrewInput.trim()) {
     alert("Digite o nome da magia");
@@ -2636,18 +2655,43 @@ useEffect(() => {
               {ficha.spellcasting.spells && ficha.spellcasting.spells.length > 0 ? (
                 <div>
                   <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-3">FEITIÇOS</p>
+                  {!exportandoPDF && ficha.escudo_concentracao && (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] p-3 text-sm">
+                      <span>
+                        <strong>Concentração ativa</strong> · {ficha.escudo_concentracao.nome}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={encerrarConcentracao}
+                        className="text-xs text-[#e1c77c] hover:underline"
+                      >
+                        Encerrar concentração
+                      </button>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     {ficha.spellcasting.spells.map((spell, idx) => (
                       <div key={idx} className="border border-[#c8a84b15] bg-[#0f0e0c] p-3 flex items-end gap-3">
                       <div className="flex-1">
                     <label style={cinzel} className="text-[#8a7e68] text-xs tracking-widest block mb-1">NOME</label>
+                    {spell.name || '—'}
+                    {mostrarCalculoMagia(spell)}
+                    {!exportandoPDF && exigeConcentracao(spell) && (
+                      <button
+                        type="button"
+                        onClick={() => iniciarConcentracao(spell)}
+                        className="mt-1 block text-xs text-[#e1c77c] hover:underline"
+                      >
+                        {ficha.escudo_concentracao
+                          ? `Concentrar em ${spell.name} no lugar de ${ficha.escudo_concentracao.nome}`
+                          : `Concentrar em ${spell.name}`}
+                      </button>
+                    )}
                     <button
                       onClick={() => setSpellDetalhes(spell)}
                       className="text-left text-[#e8e0d0] hover:text-[#c8a84b] text-sm transition-colors w-full"
                       style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
-                      {spell.name || '—'}
                     </button>
-                    {mostrarCalculoMagia(spell)}
                       {spell.lista_origem && (
                       <p className="mt-1 text-xs text-[#b5a78e]">
                         Lista de {traduzirClasseParaExibicao(spell.lista_origem)}
