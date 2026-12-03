@@ -2513,7 +2513,7 @@ useEffect(() => {
       spellcasting: { ability: 'int', dc: 0, spells: [] },
     };
   });
-}, [temSubclasseConjuradora, temMagiasNaFicha]);
+}, [temSubclasseConjuradora, temIniciadoEmMagia, temMagiasNaFicha]);
 
     const classesComLista = new Set([
     'Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin',
