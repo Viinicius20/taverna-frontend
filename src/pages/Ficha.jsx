@@ -3348,7 +3348,7 @@ useEffect(() => {
                       Só fixadas
                     </label>
                   )}
-                  
+
                   {!exportandoPDF && ficha.escudo_concentracao && (
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] p-3 text-sm">
                       <span>
@@ -3433,6 +3433,17 @@ useEffect(() => {
                     >
                       {spell.name || '—'}
                     </button>
+
+                    {!exportandoPDF && (
+                      <button
+                        type="button"
+                        aria-pressed={Boolean(spell.fixada)}
+                        onClick={() => alternarMagiaFixada(idx)}
+                        className="mt-1 block text-xs text-[#c8a84b] hover:underline"
+                      >
+                        {spell.fixada ? 'Desafixar' : 'Fixar magia'}
+                      </button>
+                    )}
 
                     {mostrarCalculoMagia(spell)}
                     {!exportandoPDF && exigeConcentracao(spell) && (
