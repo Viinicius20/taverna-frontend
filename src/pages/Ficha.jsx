@@ -319,6 +319,7 @@ function TalentosFicha({
   edicaoDefinida,
   onAdicionar,
   onRemover,
+  onAbrirMagiasDoTalento,
   escolhasPendentes = [],
   historicoEscolhas = [],
   escolhaInicial = '',
@@ -455,6 +456,16 @@ function TalentosFicha({
               )}
             </summary>
             {texto && <p className="mt-2 whitespace-pre-wrap text-sm">{texto}</p>}
+
+            {talento?.lista_magias && (
+              <button
+                type="button"
+                onClick={() => onAbrirMagiasDoTalento(talento.lista_magias)}
+                className="mr-3 mt-3 text-xs text-[#e1c77c] hover:underline"
+              >
+                Escolher magias deste talento ↗
+              </button>
+            )}
 
             <button
               type="button"
@@ -1526,6 +1537,11 @@ async function abrirSkill(skillName) {
 
     try {
       const fonte = fontesIniciado[className];
+      const magiasDoIniciadoAtivo = fontesIniciado[listaMagiasAtiva]
+      ? (ficha?.spellcasting?.spells ?? []).filter(
+          magia => magia.lista_origem === listaMagiasAtiva
+        )
+      : null;
       const { data } = await api.get('/spells', {
         params: { class_name: fonte?.classe ?? className }
       });
@@ -1540,12 +1556,14 @@ async function abrirSkill(skillName) {
     }
   }
 
-  function abrirModalAddSpell() {
+  function abrirModalAddSpell(listaPreferida = '') {
     const classeOriginal = ficha.classes?.[0]?.name || ficha.class || 'Wizard';
-    const listaInicial = listasDeMagia[0] || normalizarClasseParaEN(classeOriginal);
+    const listaInicial = listasDeMagia.includes(listaPreferida)
+      ? listaPreferida
+      : listasDeMagia[0] || normalizarClasseParaEN(classeOriginal);
 
     setBuscaFeitico('');
-  setCirculoFeitico('');
+    setCirculoFeitico('');
     setModalAddSpell(true);
     buscarFeiticosDaLista(listaInicial);
   }
@@ -4125,11 +4143,13 @@ useEffect(() => {
                     style={{ ...cinzel, borderRadius: '2px' }}>
                     PROCURAR
                   </button>
+
                   <button onClick={() => setTab('manual')}
                     className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${tab === 'manual' ? 'bg-[#c8a84b] text-[#0f0e0c]' : 'border border-[#c8a84b30] text-[#c8a84b]'}`}
                     style={{ ...cinzel, borderRadius: '2px' }}>
                     MANUAL
                   </button>
+                  
                   <button 
                     onClick={() => setTab('criar')}
                     className={`flex-1 px-3 py-2 text-xs tracking-widest transition-colors ${
@@ -4160,6 +4180,15 @@ useEffect(() => {
                 </label>
               )}
               
+              {magiasDoIniciadoAtivo && (
+                <p className="mb-3 text-xs text-[#b5a78e]">
+                  {rotuloListaMagia(listaMagiasAtiva)}
+                  {' · Truques '}
+                  {magiasDoIniciadoAtivo.filter(magia => Number(magia.level) === 0).length}/2
+                  {' · Magia de 1º círculo '}
+                  {magiasDoIniciadoAtivo.filter(magia => Number(magia.level) === 1).length}/1
+                </p>
+              )}
 
                 {tab === 'procurar' && (
                   <>
@@ -4449,6 +4478,10 @@ useEffect(() => {
                 talentos={ficha.feats ?? []}
                 edicao={String(ficha.ruleset) === '2024' ? '2024' : '2014'}
                 onRemover={removerTalentoDaFicha}
+                onAbrirMagiasDoTalento={lista => {
+                  setAbaAtiva('magias');
+                  abrirModalAddSpell(`iniciado:${lista}`);
+                }}
                 edicaoDefinida={['2014', '2024'].includes(String(ficha.ruleset))}
                 key={escolhaTalentoInicial || 'talentos'}
                 escolhaInicial={escolhaTalentoInicial}
