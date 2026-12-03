@@ -302,6 +302,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'warlock-pact-magic',
         'warlock-eldritch-invocations',
         'barbarian-rage',
+        'barbarian-weapon-mastery',
       ].includes(habilidade.slug)) {
         continue;
       }
