@@ -762,6 +762,7 @@ export default function Ficha() {
   const [availableSpells, setAvailableSpells] = useState([]);
   const [loadingSpells, setLoadingSpells] = useState(false);
   const [listaMagiasAtiva, setListaMagiasAtiva] = useState('');
+  const [somenteMagiasFixadas, setSomenteMagiasFixadas] = useState(false);
   const [buscaFeitico, setBuscaFeitico] = useState('');
   const [circuloFeitico, setCirculoFeitico] = useState('');
   const [tab, setTab] = useState('procurar'); 
@@ -1497,6 +1498,23 @@ async function abrirSkill(skillName) {
             i === indice
               ? { ...entrada, usos_gratuitos: atualizar(usos) }
               : entrada
+          ),
+        },
+      };
+    });
+  }
+
+  function alternarMagiaFixada(indice) {
+    setFicha(atual => {
+      const conjuracao = atual?.spellcasting;
+      if (!conjuracao?.spells?.[indice]) return atual;
+
+      return {
+        ...atual,
+        spellcasting: {
+          ...conjuracao,
+          spells: conjuracao.spells.map((magia, i) =>
+            i === indice ? { ...magia, fixada: !magia.fixada } : magia
           ),
         },
       };
@@ -3319,6 +3337,18 @@ useEffect(() => {
               {ficha.spellcasting.spells && ficha.spellcasting.spells.length > 0 ? (
                 <div>
                   <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-3">FEITIÇOS</p>
+                  {!exportandoPDF && (
+                    <label className="mb-3 flex items-center gap-2 text-xs text-[#b5a78e]">
+                      <input
+                        type="checkbox"
+                        checked={somenteMagiasFixadas}
+                        onChange={e => setSomenteMagiasFixadas(e.target.checked)}
+                        className="accent-[#c8a84b]"
+                      />
+                      Só fixadas
+                    </label>
+                  )}
+                  
                   {!exportandoPDF && ficha.escudo_concentracao && (
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] p-3 text-sm">
                       <span>
