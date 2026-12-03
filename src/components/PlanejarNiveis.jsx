@@ -282,6 +282,14 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     }
 
     for (const habilidade of habilidadesCompendio) {
+      if (habilidade.slug === 'barbarian-weapon-mastery' && nivel === 4) {
+        console.log('Maestria no planejador', {
+          classeCompendio,
+          classeDaCarta: habilidade.classe,
+          categoria: habilidade.categoria,
+          progressao: habilidade.mecanica?.progressao,
+        });
+      }
       if (habilidade.classe !== classeCompendio) continue;
 
       const subclasseSelecionada = subclassesDaEdicao[classeCompendio];
