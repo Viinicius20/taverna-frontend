@@ -1118,9 +1118,16 @@ async function salvarNotaDiario(sessionNumber) {
     const hp = Number(atual.combat.hp);
     if (!Number.isFinite(hp)) return atual;
 
+    const hpTemporario = Math.max(0, Number(atual.combat.hp_temp) || 0);
+    const absorvido = Math.min(hpTemporario, dano);
+
     return {
       ...atual,
-      combat: { ...atual.combat, hp: Math.max(0, hp - dano) },
+      combat: {
+        ...atual.combat,
+        hp_temp: hpTemporario - absorvido,
+        hp: Math.max(0, hp - (dano - absorvido)),
+      },
     };
   });
 
@@ -2549,6 +2556,23 @@ useEffect(() => {
         >
           Aplicar dano
         </button>
+
+        <label className="grid gap-1 text-xs text-[#b5a78e]">
+          PV temporários
+          <input
+            type="number"
+            min={0}
+            step={1}
+            value={combat.hp_temp ?? 0}
+            onChange={e => {
+              const valor = Number(e.target.value);
+              if (Number.isInteger(valor) && valor >= 0) {
+                editarCombat('hp_temp', valor);
+              }
+            }}
+            className="w-24 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
+          />
+        </label>
 
         {ficha.escudo_concentracao && cdConcentracao !== null && (
           <button
