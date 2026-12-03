@@ -841,6 +841,7 @@ export default function Ficha() {
   const [danoConcentracao, setDanoConcentracao] = useState('');
   const [danoRecebido, setDanoRecebido] = useState('');
   const [curaRecebida, setCuraRecebida] = useState('');
+  const [ultimoAjustePv, setUltimoAjustePv] = useState(null);
   const [rolandoConcentracao, setRolandoConcentracao] = useState(false);
   const [resultadoConcentracao, setResultadoConcentracao] = useState(null);
 
@@ -1113,6 +1114,16 @@ async function salvarNotaDiario(sessionNumber) {
   const dano = Number(danoRecebido);
   if (!Number.isInteger(dano) || dano <= 0 || rolandoConcentracao) return;
 
+  const hpAntes = Number(ficha?.combat?.hp);
+  const temporarioAntes = Math.max(0, Number(ficha?.combat?.hp_temp) || 0);
+  if (ficha?.combat?.hp == null || !Number.isFinite(hpAntes)) return;
+
+  const absorvido = Math.min(temporarioAntes, dano);
+  guardarAjustePv(
+    Math.max(0, hpAntes - (dano - absorvido)),
+    temporarioAntes - absorvido
+  );
+
   setFicha(atual => {
     if (!atual || atual.combat?.hp == null) return atual;
 
@@ -1140,9 +1151,28 @@ async function salvarNotaDiario(sessionNumber) {
   setDanoRecebido('');
 }
 
+function guardarAjustePv(hpDepois, temporarioDepois) {
+  const combate = ficha?.combat;
+  if (combate?.hp == null) return;
+
+  setUltimoAjustePv({
+    personagemId: id,
+    hpAntes: combate.hp,
+    temporarioAntes: combate.hp_temp ?? 0,
+    hpDepois,
+    temporarioDepois,
+  });
+}
+
 function aplicarCuraNaFicha() {
   const cura = Number(curaRecebida);
   if (!Number.isInteger(cura) || cura <= 0) return;
+
+  const hpAntes = Number(ficha?.combat?.hp);
+  const maximo = Number(ficha?.combat?.hp_max);
+  if (!Number.isFinite(hpAntes) || !Number.isFinite(maximo) || hpAntes >= maximo) return;
+
+  guardarAjustePv(Math.min(maximo, hpAntes + cura), ficha.combat.hp_temp ?? 0);
 
   setFicha(atual => {
     const combate = atual?.combat;
@@ -2263,6 +2293,11 @@ useEffect(() => {
           : cdConcentracaoBase)
       : null;
 
+  const podeDesfazerPv =
+    ultimoAjustePv?.personagemId === id &&
+    Number(ficha?.combat?.hp) === Number(ultimoAjustePv.hpDepois) &&
+    Number(ficha?.combat?.hp_temp ?? 0) === Number(ultimoAjustePv.temporarioDepois);
+
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
 
@@ -2624,6 +2659,26 @@ useEffect(() => {
         >
           Aplicar cura
         </button>
+
+        {podeDesfazerPv && (
+          <button
+            type="button"
+            className="px-2 py-1 text-xs text-[#e1c77c] hover:underline"
+            onClick={() => {
+              setFicha(atual => ({
+                ...atual,
+                combat: {
+                  ...atual.combat,
+                  hp: ultimoAjustePv.hpAntes,
+                  hp_temp: ultimoAjustePv.temporarioAntes,
+                },
+              }));
+              setUltimoAjustePv(null);
+            }}
+          >
+            Desfazer último ajuste de PV
+          </button>
+        )}
 
         {ficha.escudo_concentracao && cdConcentracao !== null && (
           <button
