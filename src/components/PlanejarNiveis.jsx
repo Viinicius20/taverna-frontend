@@ -218,63 +218,23 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     const id = chaveClasse(nome);
     const classeCompendio =
       normalizarClasseParaEN(nome)?.trim().toLowerCase() || id;
-      
+
     const anterior = niveisPorClasse.get(id);
-    const nivel = (anterior?.nivel || 0) + 1;
-    const regra = localizarRegra(nome);
+    const nivel = (anterior?.nivel ?? 0) + 1;
+    const nomeClasse = anterior?.nome || nome;
     const linhas = [];
-    const usaProgressao2014 = edicaoCompendio === '2014';
-    const asi = usaProgressao2014 && Boolean(regra?.niveis_asi?.includes(nivel));
-    
+    const regra = localizarRegra(nome);
 
-    for (const habilidade of habilidadesCompendio) {
-      if (habilidade.classe !== classeCompendio) continue;
-
-      if (!['habilidade', 'habilidade_subclasse'].includes(habilidade.categoria)) {
-        continue;
-      }
-
-      if (habilidade.categoria === 'habilidade_subclasse') {
-        const selecionada = subclasses2024[classeCompendio];
-
-        if (
-          edicaoCompendio !== '2024' ||
-          !selecionada ||
-          habilidade.mecanica?.subclasse !== selecionada
-        ) {
-          continue;
-        }
-      }
-
-      if (habilidade.nivel_classe === nivel) {
-        linhas.push(`Compêndio · ${habilidade.nome}`);
-      }
-
-      if (!['monk-martial-arts', 'sneak-attack'].includes(habilidade.slug)) {
-        continue;
-      }
-
-      const progressao = habilidade.mecanica?.progressao;
-      const dadoNovo = progressao?.[nivel];
-      if (!dadoNovo || nivel <= habilidade.nivel_classe) continue;
-
-      const nivelAnteriorDoDado = Math.max(
-        ...Object.keys(progressao).map(Number).filter(n => n < nivel)
-      );
-      const dadoAnterior = progressao[nivelAnteriorDoDado];
-
-      if (dadoAnterior) {
-        linhas.push(`${habilidade.nome}: ${dadoAnterior} → ${dadoNovo}`);
-      }
-    }
-
-    if (asi) linhas.push('Melhoria de atributo ou talento');
-
-    if (usaProgressao2014 && regra?.nivel_arquetipo === nivel && regra.arquetipos?.length) {
-      linhas.push(`Escolha de subclasse: ${regra.arquetipos.join(', ')}`);
-    }
-
+    const asi = edicaoCompendio === '2014' &&
+      Boolean(regra?.niveis_asi?.includes(nivel));
     let permiteMelhoria2024 = false;
+
+    if (edicaoCompendio === '2014') {
+      if (asi) linhas.push('Melhoria de atributo ou talento');
+      if (regra?.nivel_arquetipo === nivel && regra.arquetipos?.length) {
+        linhas.push(`Escolha de subclasse: ${regra.arquetipos.join(', ')}`);
+      }
+    }
 
     if (edicaoCompendio === '2024') {
       const progressao = habilidadesCompendio.find(
@@ -299,47 +259,41 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
     for (const habilidade of habilidadesCompendio) {
       if (habilidade.classe !== classeCompendio) continue;
 
+      const subclasseSelecionada = subclasses2024[classeCompendio];
+      const valePraSubclasse =
+        habilidade.categoria === 'habilidade_subclasse' &&
+        edicaoCompendio === '2024' &&
+        Boolean(subclasseSelecionada) &&
+        habilidade.mecanica?.subclasse === subclasseSelecionada;
+
+      if (habilidade.categoria !== 'habilidade' && !valePraSubclasse) continue;
+
       if (habilidade.nivel_classe === nivel) {
         linhas.push(`Compêndio · ${habilidade.nome}`);
       }
 
-      if (!['habilidade', 'habilidade_subclasse'].includes(habilidade.categoria)) {
-        continue;
-      }
-
-      if (
-        habilidade.categoria === 'habilidade_subclasse' &&
-        (
-          edicaoCompendio !== '2024' ||
-          !subclasses2024[classeCompendio] ||
-          habilidade.mecanica?.subclasse !== subclasses2024[classeCompendio]
-        )
-      ) {
-        continue;
-      }
-
-      if (!['monk-martial-arts', 'sneak-attack'].includes(habilidade.slug)) {
-        continue;
-      }
+      if (!['monk-martial-arts', 'sneak-attack'].includes(habilidade.slug)) continue;
 
       const progressao = habilidade.mecanica?.progressao;
       const dadoNovo = progressao?.[nivel];
       if (!dadoNovo || nivel <= habilidade.nivel_classe) continue;
 
-      const nivelAnteriorDoDado = Math.max(
+      const marcoAnterior = Math.max(
         ...Object.keys(progressao).map(Number).filter(n => n < nivel)
       );
-      const dadoAnterior = progressao[nivelAnteriorDoDado];
+      const dadoAnterior = progressao[marcoAnterior];
 
       if (dadoAnterior) {
         linhas.push(`${habilidade.nome}: ${dadoAnterior} → ${dadoNovo}`);
       }
     }
-    niveisPorClasse.set(id, { nome: anterior?.nome || nome, nivel });
+
+    niveisPorClasse.set(id, { nome: nomeClasse, nivel });
+
     if (linhas.length) {
       marcos.push({
         nivelTotal: nivelAtual + indice + 1,
-        nome: anterior?.nome || nome,
+        nome: nomeClasse,
         nivel,
         asi,
         permiteMelhoria2024,
