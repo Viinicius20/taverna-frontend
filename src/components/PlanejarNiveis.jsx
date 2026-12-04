@@ -308,6 +308,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'bard-song-of-rest',
         'cleric-channel-divinity',
         'druid-wild-shape',
+        'ranger-favored-enemy',
       ].includes(habilidade.slug)) {
         continue;
       }
