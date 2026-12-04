@@ -84,24 +84,6 @@ function Atributos2024({
     });
   }
 
-  async function carregarCompendioDoPlanejador(params) {
-  const limite = 100;
-  const cartas = [];
-
-  for (let offset = 0; ; offset += limite) {
-    const resposta = await api.get('/compendio', {
-      params: { ...params, limite, offset },
-    });
-
-    const pagina = resposta.data.data;
-    cartas.push(...pagina);
-
-    if (pagina.length < limite) {
-      return cartas;
-    }
-  }
-}
-
   return (
     <div className="space-y-3 border-t border-[#c8a84b20] pt-3">
       <label className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
@@ -550,6 +532,24 @@ function compararRascunhos() {
     setComparacaoRascunhos(comparacao);
   } catch {
     setMensagemRascunho('Não foi possível ler os rascunhos salvos.');
+  }
+}
+
+  async function carregarCompendioDoPlanejador(params) {
+  const limite = 100;
+  const cartas = [];
+
+  for (let offset = 0; ; offset += limite) {
+    const resposta = await api.get('/compendio', {
+      params: { ...params, limite, offset },
+    });
+
+    const pagina = resposta.data.data;
+    cartas.push(...pagina);
+
+    if (pagina.length < limite) {
+      return cartas;
+    }
   }
 }
 
