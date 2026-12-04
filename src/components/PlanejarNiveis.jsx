@@ -325,6 +325,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'ranger-spell-circles',
         'paladin-channel-divinity',
         'druid-wild-shape-uses',
+        'druid-wild-shape-known-forms',
       ].includes(habilidade.slug)) {
         continue;
       }
