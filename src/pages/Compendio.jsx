@@ -122,15 +122,24 @@ function CompararRegra({ slug, edicao }) {
               <p style={cinzel} className="text-[#e1c77c]">
                 {regra.nome} · {outraEdicao}
               </p>
+
               <p className="leading-relaxed">{regra.descricao}</p>
-              <a
-                href={resultado.fonte.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-[#c8a84b] hover:underline"
-              >
-                {resultado.fonte.nome} · {regra.secao_fonte}
-              </a>
+
+              {regra.fonte_livro ? (
+                <p className="text-xs text-[#a09880]">
+                  Fonte · {regra.fonte_livro}
+                </p>
+              ) : resultado?.fonte?.url && (
+                <a
+                  href={resultado.fonte.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-[#c8a84b] hover:underline"
+                >
+                  {resultado.fonte.nome}
+                  {regra.secao_fonte && ` · ${regra.secao_fonte}`}
+                </a>
+              )}
             </>
           )}
         </div>
