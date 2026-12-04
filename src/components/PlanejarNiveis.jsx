@@ -323,6 +323,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'wizard-spell-circles',
         'paladin-spell-circles',
         'ranger-spell-circles',
+        'paladin-channel-divinity',
       ].includes(habilidade.slug)) {
         continue;
       }
