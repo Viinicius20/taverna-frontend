@@ -321,6 +321,8 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'druid-spell-circles',
         'sorcerer-spell-circles',
         'wizard-spell-circles',
+        'paladin-spell-circles',
+        'ranger-spell-circles',
       ].includes(habilidade.slug)) {
         continue;
       }
