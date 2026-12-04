@@ -315,6 +315,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'cleric-spellcasting',
         'druid-spellcasting',
         'sorcerer-spellcasting',
+        'warlock-cantrips'
       ].includes(habilidade.slug)) {
         continue;
       }
