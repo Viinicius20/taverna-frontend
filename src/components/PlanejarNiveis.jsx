@@ -84,6 +84,24 @@ function Atributos2024({
     });
   }
 
+  async function carregarCompendioDoPlanejador(params) {
+  const limite = 100;
+  const cartas = [];
+
+  for (let offset = 0; ; offset += limite) {
+    const resposta = await api.get('/compendio', {
+      params: { ...params, limite, offset },
+    });
+
+    const pagina = resposta.data.data;
+    cartas.push(...pagina);
+
+    if (pagina.length < limite) {
+      return cartas;
+    }
+  }
+}
+
   return (
     <div className="space-y-3 border-t border-[#c8a84b20] pt-3">
       <label className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
@@ -342,22 +360,21 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
 useEffect(() => {
   let ativo = true;
 
-  api.get('/compendio', {
-    params: {
-      edicao: edicaoCompendio,
-      limite: 100,
-    },
-  }).then(({ data }) => {
-    if (ativo) {
-      setCompendio({ edicao: edicaoCompendio, habilidades: data.data ?? [] });
-    }
-  }).catch(() => {
-    if (ativo) {
-      setCompendio({ edicao: edicaoCompendio, erro: true });
-    }
-  });
+  carregarCompendioDoPlanejador({ edicao: edicaoCompendio })
+    .then(habilidades => {
+      if (ativo) {
+        setCompendio({ edicao: edicaoCompendio, habilidades });
+      }
+    })
+    .catch(() => {
+      if (ativo) {
+        setCompendio({ edicao: edicaoCompendio, erro: true });
+      }
+    });
 
-  return () => { ativo = false; };
+  return () => {
+    ativo = false;
+  };
 }, [edicaoCompendio]);
 
   const classesFuturas = [...niveisPorClasse.values()];
