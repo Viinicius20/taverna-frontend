@@ -296,7 +296,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         linhas.push(`Compêndio · ${habilidade.nome}`);
       }
 
-      if (![
+      if (habilidade.mecanica?.mostrar_progressao_no_planejador !== true && ![
         'monk-martial-arts',
         'sneak-attack',
         'warlock-pact-magic',
