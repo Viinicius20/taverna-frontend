@@ -311,6 +311,10 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'ranger-favored-enemy',
         'sorcerer-metamagic',
         'wizard-spellcasting',
+        'bard-spellcasting',
+        'cleric-spellcasting',
+        'druid-spellcasting',
+        'sorcerer-spellcasting',
       ].includes(habilidade.slug)) {
         continue;
       }
