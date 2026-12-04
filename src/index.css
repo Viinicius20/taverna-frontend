@@ -67,18 +67,89 @@ html, body {
   100% { background-position: -200% 0; }
 }
 
-.tema-guerreiro { --cor-classe: #e07a7a; --cor-classe-20: #c84b4b20; --cor-classe-40: #c84b4b40; }
-.tema-mago      { --cor-classe: #7aa8e0; --cor-classe-20: #4b7ac820; --cor-classe-40: #4b7ac840; }
-.tema-druida    { --cor-classe: #7ae0a8; --cor-classe-20: #4bc87a20; --cor-classe-40: #4bc87a40; }
-.tema-ladino    { --cor-classe: #b07ae0; --cor-classe-20: #8a4bc820; --cor-classe-40: #8a4bc840; }
-.tema-paladino  { --cor-classe: #e0c87a; --cor-classe-20: #c8a84b20; --cor-classe-40: #c8a84b40; }
-.tema-barbaro   { --cor-classe: #e0917a; --cor-classe-20: #c8614b20; --cor-classe-40: #c8614b40; }
-.tema-bardo     { --cor-classe: #e07ab0; --cor-classe-20: #c84b8a20; --cor-classe-40: #c84b8a40; }
-.tema-clerigo   { --cor-classe: #e0e07a; --cor-classe-20: #c8c84b20; --cor-classe-40: #c8c84b40; }
-.tema-monge     { --cor-classe: #7ae0e0; --cor-classe-20: #4bc8c820; --cor-classe-40: #4bc8c840; }
-.tema-cacador   { --cor-classe: #a8e07a; --cor-classe-20: #7ac84b20; --cor-classe-40: #7ac84b40; }
-.tema-feiticeiro{ --cor-classe: #e07a7a; --cor-classe-20: #c84b4b20; --cor-classe-40: #c84b4b40; }
-.tema-bruxo     { --cor-classe: #9b7ae0; --cor-classe-20: #6b4bc820; --cor-classe-40: #6b4bc840; }
+/* Guerreiro · vermelho de batalha */
+.tema-guerreiro {
+  --cor-classe: #ef7777;
+  --cor-classe-20: #ef777720;
+  --cor-classe-40: #ef777740;
+}
+
+/* Mago · azul arcano */
+.tema-mago {
+  --cor-classe: #7db5ff;
+  --cor-classe-20: #7db5ff20;
+  --cor-classe-40: #7db5ff40;
+}
+
+/* Druida · verde esmeralda */
+.tema-druida {
+  --cor-classe: #75d99c;
+  --cor-classe-20: #75d99c20;
+  --cor-classe-40: #75d99c40;
+}
+
+/* Ladino · prata fria */
+.tema-ladino {
+  --cor-classe: #b8c5d6;
+  --cor-classe-20: #b8c5d620;
+  --cor-classe-40: #b8c5d640;
+}
+
+/* Paladino · ouro solar */
+.tema-paladino {
+  --cor-classe: #ffca73;
+  --cor-classe-20: #ffca7320;
+  --cor-classe-40: #ffca7340;
+}
+
+/* Bárbaro · cobre quente */
+.tema-barbaro {
+  --cor-classe: #eea06c;
+  --cor-classe-20: #eea06c20;
+  --cor-classe-40: #eea06c40;
+}
+
+/* Bardo · rosa de palco */
+.tema-bardo {
+  --cor-classe: #f3a4b5;
+  --cor-classe-20: #f3a4b520;
+  --cor-classe-40: #f3a4b540;
+}
+
+/* Clérigo · marfim luminoso */
+.tema-clerigo {
+  --cor-classe: #f2e9cd;
+  --cor-classe-20: #f2e9cd20;
+  --cor-classe-40: #f2e9cd40;
+}
+
+/* Monge · turquesa */
+.tema-monge {
+  --cor-classe: #70ddd9;
+  --cor-classe-20: #70ddd920;
+  --cor-classe-40: #70ddd940;
+}
+
+/* Patrulheiro · verde musgo */
+.tema-cacador {
+  --cor-classe: #bacd7c;
+  --cor-classe-20: #bacd7c20;
+  --cor-classe-40: #bacd7c40;
+}
+
+/* Feiticeiro · magenta vivo */
+.tema-feiticeiro {
+  --cor-classe: #f37dd6;
+  --cor-classe-20: #f37dd620;
+  --cor-classe-40: #f37dd640;
+}
+
+/* Bruxo · violeta de pacto */
+.tema-bruxo {
+  --cor-classe: #b394ff;
+  --cor-classe-20: #b394ff20;
+  --cor-classe-40: #b394ff40;
+}
 
 :root { color-scheme: dark; }
 * { scrollbar-width: thin; scrollbar-color: #c8a84b40 #0f0e0c; }
