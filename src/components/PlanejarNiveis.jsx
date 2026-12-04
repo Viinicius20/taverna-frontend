@@ -315,7 +315,12 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'cleric-spellcasting',
         'druid-spellcasting',
         'sorcerer-spellcasting',
-        'warlock-cantrips'
+        'warlock-cantrips',
+        'bard-spell-circles',
+        'cleric-spell-circles',
+        'druid-spell-circles',
+        'sorcerer-spell-circles',
+        'wizard-spell-circles',
       ].includes(habilidade.slug)) {
         continue;
       }
