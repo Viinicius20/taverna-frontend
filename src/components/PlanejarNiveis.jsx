@@ -310,6 +310,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'druid-wild-shape',
         'ranger-favored-enemy',
         'sorcerer-metamagic',
+        'wizard-spellcasting',
       ].includes(habilidade.slug)) {
         continue;
       }
