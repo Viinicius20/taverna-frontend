@@ -306,6 +306,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'barbarian-rage-damage',
         'bard-bardic-inspiration',
         'bard-song-of-rest',
+        'cleric-channel-divinity',
       ].includes(habilidade.slug)) {
         continue;
       }
