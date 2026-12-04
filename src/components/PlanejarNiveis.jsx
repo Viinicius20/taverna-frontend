@@ -309,6 +309,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
         'cleric-channel-divinity',
         'druid-wild-shape',
         'ranger-favored-enemy',
+        'sorcerer-metamagic',
       ].includes(habilidade.slug)) {
         continue;
       }
