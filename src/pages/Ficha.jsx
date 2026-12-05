@@ -3509,16 +3509,17 @@ useEffect(() => {
           Rolar iniciativa
         </button>
 
-        {temAlerta2024 && proficienciaIniciativa !== null && (
+        {bonusAlertaIniciativa > 0 && (
           <button
             type="button"
             onClick={() => rolarPericia(
               'Iniciativa com Alerta',
-              bonusIniciativa + proficienciaIniciativa
+              bonusIniciativa + bonusAlertaIniciativa
             )}
             className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
           >
-            Rolar com Alerta · +{proficienciaIniciativa} de proficiência
+            Rolar com Alerta · +{bonusAlertaIniciativa}
+            {temAlerta2024 ? ' de proficiência' : ' de Alerta (2014)'}
           </button>
         )}
       </div>
