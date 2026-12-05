@@ -1115,15 +1115,22 @@ usePolling(async () => {
 }
 
 async function abrirSimulacaoCombate() {
-  setSimulacaoCombate({ carregando: true, monstros: [], monstroId: '' });
+  setSimulacaoCombate({
+    carregando: true,
+    monstros: [],
+    monstroId: '',
+    distancia: '9',
+    temOndeSeEsconder: false,
+    tentarFurtividade: false,
+  });
 
   try {
     const { data } = await api.get(`/enciclopedia/${CAMPANHA_ID}`);
-    setSimulacaoCombate({
-      carregando: false,
-      monstros: data.data?.monstros ?? [],
-      monstroId: '',
-    });
+    setSimulacaoCombate(atual => ({
+    ...atual,
+    carregando: false,
+    monstros: data.data?.monstros ?? [],
+  }));
   } catch {
     setSimulacaoCombate({
       carregando: false,
@@ -1131,6 +1138,64 @@ async function abrirSimulacaoCombate() {
       monstroId: '',
       erro: 'Não foi possível carregar os monstros revelados.',
     });
+  }
+}
+
+async function iniciarSimulacaoCombate() {
+  const { monstroId, distancia, temOndeSeEsconder, tentarFurtividade } =
+    simulacaoCombate;
+
+  const metros = Number(distancia);
+
+  if (!monstroId || !distancia.trim() || !Number.isFinite(metros) || metros < 0) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Escolha um adversário e informe uma distância válida.',
+    }));
+    return;
+  }
+
+  setSimulacaoCombate(atual => ({
+    ...atual,
+    iniciando: true,
+    erroInicio: null,
+  }));
+
+  try {
+    const { data } = await api.get(
+      `/simulacao-combate/adversarios/${encodeURIComponent(monstroId)}`
+    );
+
+    const adversario = data.data;
+    const pv = Number(adversario?.hp);
+    const ca = Number(adversario?.ac);
+
+    if (!Number.isFinite(pv) || pv <= 0 || !Number.isFinite(ca) || ca <= 0) {
+      setSimulacaoCombate(atual => ({
+        ...atual,
+        iniciando: false,
+        erroInicio: 'Esse adversário precisa ter CA e PV cadastrados.',
+      }));
+      return;
+    }
+
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      iniciando: false,
+      encontro: {
+        adversario,
+        pvAdversario: pv,
+        caAdversario: ca,
+        distancia: metros,
+        furtividadePendente: temOndeSeEsconder && tentarFurtividade,
+      },
+    }));
+  } catch {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      iniciando: false,
+      erroInicio: 'Não foi possível carregar a ficha do adversário.',
+    }));
   }
 }
 
@@ -3551,7 +3616,7 @@ useEffect(() => {
         <button
           type="button"
           onClick={abrirSimulacaoCombate}
-          disabled={simulacaoCombate?.carregando}
+          disabled={simulacaoCombate.iniciando || Boolean(simulacaoCombate.encontro)}
           className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-50"
         >
           Simular combate
@@ -3586,9 +3651,88 @@ useEffect(() => {
               </label>
             )}
 
+            {simulacaoCombate.monstroId && (
+              <fieldset className="space-y-3 border-t border-[#c8a84b20] pt-3 text-sm">
+                <legend className="pr-2 text-xs text-[#e1c77c]">Situação inicial</legend>
+
+                <label className="flex items-center gap-2">
+                  Distância inicial (m)
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={simulacaoCombate.distancia}
+                    onChange={e => {
+                      const distancia = e.target.value;
+                      setSimulacaoCombate(atual => ({ ...atual, distancia }));
+                    }}
+                    className="w-20 rounded-sm border border-[#c8a84b40] bg-[#0f0e0c] px-2 py-1"
+                  />
+                </label>
+
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={simulacaoCombate.temOndeSeEsconder}
+                    onChange={e => {
+                      const temOndeSeEsconder = e.target.checked;
+                      setSimulacaoCombate(atual => ({
+                        ...atual,
+                        temOndeSeEsconder,
+                        tentarFurtividade: temOndeSeEsconder && atual.tentarFurtividade,
+                      }));
+                    }}
+                  />
+                  Há um local fora da visão do adversário
+                </label>
+
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={simulacaoCombate.tentarFurtividade}
+                    disabled={!simulacaoCombate.temOndeSeEsconder}
+                    onChange={e => {
+                      const tentarFurtividade = e.target.checked;
+                      setSimulacaoCombate(atual => ({ ...atual, tentarFurtividade }));
+                    }}
+                  />
+                  Tentar começar escondido
+                </label>
+              </fieldset>
+            )}
+
+            {simulacaoCombate.monstroId && !simulacaoCombate.encontro && (
+              <button
+                type="button"
+                onClick={iniciarSimulacaoCombate}
+                disabled={simulacaoCombate.iniciando}
+                className="block rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] disabled:opacity-50"
+              >
+                {simulacaoCombate.iniciando ? 'Preparando treino…' : 'Iniciar treino'}
+              </button>
+            )}
+
+            {simulacaoCombate.erroInicio && (
+              <p role="alert" className="text-sm text-red-300">{simulacaoCombate.erroInicio}</p>
+            )}
+
+            {simulacaoCombate.encontro && (
+              <div className="space-y-1 border-t border-[#c8a84b20] pt-3 text-sm">
+                <p>
+                  <strong>{simulacaoCombate.encontro.adversario.name}</strong>
+                  {' · CA '}{simulacaoCombate.encontro.caAdversario}
+                  {' · PV '}{simulacaoCombate.encontro.pvAdversario}
+                  {' · '}{simulacaoCombate.encontro.distancia} m
+                </p>
+                {simulacaoCombate.encontro.furtividadePendente && (
+                  <p>Teste de furtividade pendente.</p>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
-              disabled={simulacaoCombate.carregando}
+              disabled={simulacaoCombate.iniciando || Boolean(simulacaoCombate.encontro)}
               onClick={() => setSimulacaoCombate(null)}
               className="block text-xs text-[#e1c77c] hover:underline disabled:opacity-50"
             >
