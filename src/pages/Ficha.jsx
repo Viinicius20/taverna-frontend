@@ -1199,6 +1199,85 @@ async function iniciarSimulacaoCombate() {
   }
 }
 
+function rolarFurtividadeSimulacao() {
+  const encontro = simulacaoCombate?.encontro;
+  if (!encontro?.furtividadePendente) return;
+
+  const normalizar = texto => String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+  const lerNumero = valor => {
+    if (typeof valor !== 'number' && typeof valor !== 'string') return null;
+    if (String(valor).trim() === '') return null;
+    const numero = Number(valor);
+    return Number.isFinite(numero) ? numero : null;
+  };
+
+  const entrada = Object.entries(calcularPericias()).find(([nome]) =>
+    ['furtividade', 'stealth'].includes(normalizar(nome))
+  );
+  const bonus = lerNumero(entrada?.[1]);
+
+  const edicao2024 = String(ficha?.ruleset) === '2024';
+  const { adversario } = encontro;
+
+  const passivaInformada = normalizar(adversario.senses).match(
+    /(?:passive perception|percepcao passiva)\s*:?\s*(\d+)/
+  );
+  const periciaPercepcao = Object.entries(adversario.skills ?? {}).find(([nome]) =>
+    ['percepcao', 'perception'].includes(normalizar(nome))
+  );
+  const sabedoria = Object.entries(adversario.attributes ?? {}).find(([nome]) =>
+    ['wisdom', 'wis', 'sabedoria', 'sab'].includes(normalizar(nome))
+  );
+
+  const bonusPercepcao = lerNumero(periciaPercepcao?.[1]);
+  const valorSabedoria = lerNumero(sabedoria?.[1]);
+
+  const percepcaoPassiva = passivaInformada
+    ? Number(passivaInformada[1])
+    : bonusPercepcao !== null
+      ? 10 + bonusPercepcao
+      : valorSabedoria !== null
+        ? 10 + Math.floor((valorSabedoria - 10) / 2)
+        : null;
+
+  const cd = edicao2024 ? 15 : percepcaoPassiva;
+
+  if (bonus === null || cd === null) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: bonus === null
+        ? 'Não encontrei o bônus de Furtividade na ficha.'
+        : 'O adversário precisa ter Percepção passiva, bônus de Percepção ou Sabedoria cadastrados.',
+    }));
+    return;
+  }
+
+  const dado = 1 + Math.floor(Math.random() * 20);
+  const total = dado + bonus;
+  const escondido = edicao2024 ? total >= cd : total > cd;
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        furtividadePendente: false,
+        escondido,
+        cdParaEncontrar: escondido ? total : null,
+        testeFurtividade: { dado, bonus, total, cd, edicao2024 },
+      },
+    };
+  });
+}
+
 function abrirProximaPendencia(fila) {
   const [proxima, ...resto] = fila;
   setFilaPendencias(resto);
@@ -3716,19 +3795,28 @@ useEffect(() => {
               <p role="alert" className="text-sm text-red-300">{simulacaoCombate.erroInicio}</p>
             )}
 
-            {simulacaoCombate.encontro && (
-              <div className="space-y-1 border-t border-[#c8a84b20] pt-3 text-sm">
-                <p>
-                  <strong>{simulacaoCombate.encontro.adversario.name}</strong>
-                  {' · CA '}{simulacaoCombate.encontro.caAdversario}
-                  {' · PV '}{simulacaoCombate.encontro.pvAdversario}
-                  {' · '}{simulacaoCombate.encontro.distancia} m
-                </p>
-                {simulacaoCombate.encontro.furtividadePendente && (
-                  <p>Teste de furtividade pendente.</p>
-                )}
-              </div>
+            {simulacaoCombate.encontro.furtividadePendente && (
+              <button
+                type="button"
+                onClick={rolarFurtividadeSimulacao}
+                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+              >
+                Rolar Furtividade
+              </button>
             )}
+
+            {simulacaoCombate.encontro.testeFurtividade && (() => {
+              const { testeFurtividade: teste, escondido } = simulacaoCombate.encontro;
+
+              return (
+                <p role="status">
+                  Furtividade · d20 {teste.dado}{' '}
+                  {teste.bonus < 0 ? '−' : '+'} {Math.abs(teste.bonus)} = {teste.total}
+                  {' · '}{teste.edicao2024 ? 'CD' : 'Percepção passiva'} {teste.cd}
+                  {' · '}{escondido ? 'Começou escondido' : 'Foi percebido'}
+                </p>
+              );
+            })()}
 
             <button
               type="button"
