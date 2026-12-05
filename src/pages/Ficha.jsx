@@ -3616,7 +3616,7 @@ useEffect(() => {
         <button
           type="button"
           onClick={abrirSimulacaoCombate}
-          disabled={simulacaoCombate.iniciando || Boolean(simulacaoCombate.encontro)}
+          disabled={Boolean(simulacaoCombate?.carregando || simulacaoCombate?.iniciando)}
           className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-50"
         >
           Simular combate
@@ -3732,7 +3732,7 @@ useEffect(() => {
 
             <button
               type="button"
-              disabled={simulacaoCombate.iniciando || Boolean(simulacaoCombate.encontro)}
+              disabled={simulacaoCombate.carregando || simulacaoCombate.iniciando}
               onClick={() => setSimulacaoCombate(null)}
               className="block text-xs text-[#e1c77c] hover:underline disabled:opacity-50"
             >
