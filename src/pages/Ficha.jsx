@@ -4012,43 +4012,6 @@ useEffect(() => {
                           ))}
                         </div>
                       )}
-
-                      <p className="text-sm text-[#b5a78e]">
-                        Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
-                      </p>
-
-                      {simulacaoCombate.encontro.pvAdversario === 0 ? (
-                        <p role="status">Adversário derrotado.</p>
-                      ) : simulacaoCombate.encontro.ataqueAbertura &&
-                          !simulacaoCombate.encontro.turnoMonstro && (
-                        <button
-                          type="button"
-                          onClick={resolverTurnoMonstro}
-                          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
-                        >
-                          Encerrar turno
-                        </button>
-                      )}
-
-                      {simulacaoCombate.encontro.turnoMonstro && (() => {
-                        const turno = simulacaoCombate.encontro.turnoMonstro;
-
-                        return (
-                          <p role="status" className="text-sm text-[#b5a78e]">
-                            {turno.mensagem ?? (
-                              <>
-                                {turno.nome} · d20 {turno.d20} · Total {turno.total}
-                                {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
-                                {turno.acertou && ` · ${turno.dano} de dano`}
-                              </>
-                            )}
-                          </p>
-                        );
-                      })()}
-
-                      {simulacaoCombate.encontro.pvJogador === 0 && (
-                        <p role="status">Você chegou a 0 PV no treino.</p>
-                      )}
                     </div>
                   )}
 
@@ -4064,6 +4027,43 @@ useEffect(() => {
                     </p>
                   );
                 })()}
+
+                <p className="text-sm text-[#b5a78e]">
+                  Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
+                </p>
+
+                {simulacaoCombate.encontro.pvAdversario === 0 ? (
+                  <p role="status">Adversário derrotado.</p>
+                ) : simulacaoCombate.encontro.ataqueAbertura &&
+                    !simulacaoCombate.encontro.turnoMonstro && (
+                  <button
+                    type="button"
+                    onClick={resolverTurnoMonstro}
+                    className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                  >
+                    Encerrar turno
+                  </button>
+                )}
+
+                {simulacaoCombate.encontro.turnoMonstro && (() => {
+                  const turno = simulacaoCombate.encontro.turnoMonstro;
+
+                  return (
+                    <p role="status" className="text-sm text-[#b5a78e]">
+                      {turno.mensagem ?? (
+                        <>
+                          {turno.nome} · d20 {turno.d20} · Total {turno.total}
+                          {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
+                          {turno.acertou && ` · ${turno.dano} de dano`}
+                        </>
+                      )}
+                    </p>
+                  );
+                })()}
+
+                {simulacaoCombate.encontro.pvJogador === 0 && (
+                  <p role="status">Você chegou a 0 PV no treino.</p>
+                )}
               </>
             )}
 
