@@ -1147,6 +1147,18 @@ async function iniciarSimulacaoCombate() {
 
   const metros = Number(distancia);
 
+  const pvJogador = Number(combat.hp);
+  const caJogador = Number(combat.ac);
+
+  if (!Number.isFinite(pvJogador) || pvJogador <= 0 ||
+      !Number.isFinite(caJogador) || caJogador <= 0) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Pra iniciar o treino, preencha a CA e os PV atuais da ficha.',
+    }));
+    return;
+  }
+
   if (!monstroId || !distancia.trim() || !Number.isFinite(metros) || metros < 0) {
     setSimulacaoCombate(atual => ({
       ...atual,
@@ -1188,6 +1200,8 @@ async function iniciarSimulacaoCombate() {
         caAdversario: ca,
         distancia: metros,
         furtividadePendente: temOndeSeEsconder && tentarFurtividade,
+        pvJogador,
+        caJogador,
       },
     }));
   } catch {
@@ -1348,6 +1362,86 @@ function atacarNaSimulacao(ataque) {
           critico,
           dano,
         },
+      },
+    };
+  });
+}
+
+function resolverTurnoMonstro() {
+  const encontro = simulacaoCombate?.encontro;
+  if (!encontro?.ataqueAbertura || encontro.turnoMonstro ||
+      encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
+
+  const acoes = Array.isArray(encontro.adversario.actions)
+    ? encontro.adversario.actions
+    : [];
+
+  const ataquesValidos = acoes.flatMap(acao => {
+    const texto = String(acao?.description ?? acao?.desc ?? acao?.descricao ?? '');
+    const acerto = texto.match(/([+-]\s*\d+)\s*(?:para acertar|to hit)/i);
+    const dano = texto.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/i);
+    const alcance = texto.match(
+      /(?:alcance|reach|range)\s*:?\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*(metros?|m\b|p[eé]s|ft\b)/i
+    );
+
+    if (!acerto || !dano || !alcance) return [];
+
+    const emPes = /^(?:p[eé]s|ft)$/i.test(alcance[2]);
+    const metros = Number(alcance[1].replace(',', '.')) * (emPes ? 0.3 : 1);
+    const quantidade = Number(dano[1]);
+    const faces = Number(dano[2]);
+
+    if (encontro.distancia > metros + 0.001 ||
+        quantidade < 1 || quantidade > 100 || faces < 2 || faces > 1000) return [];
+
+    return [{
+      nome: acao.name ?? acao.nome ?? 'Ataque do monstro',
+      bonus: Number(acerto[1].replace(/\s/g, '')),
+      quantidade,
+      faces,
+      modificador: Number(dano[4] ?? 0) * (dano[3] === '-' ? -1 : 1),
+    }];
+  });
+
+  const ataque = ataquesValidos[0];
+  if (!ataque) {
+    setSimulacaoCombate(atual => {
+      if (atual?.encontro !== encontro) return atual;
+
+      return {
+        ...atual,
+        encontro: {
+          ...encontro,
+          turnoMonstro: {
+            mensagem: 'Nenhum ataque cadastrado pôde ser resolvido à distância atual.',
+          },
+        },
+      };
+    });
+    return;
+  }
+
+  const rolarDado = faces => 1 + Math.floor(Math.random() * faces);
+  const d20 = rolarDado(20);
+  const total = d20 + ataque.bonus;
+  const critico = d20 === 20;
+  const acertou = critico || (d20 !== 1 && total >= encontro.caJogador);
+  const dano = acertou
+    ? Math.max(0, Array.from(
+        { length: ataque.quantidade * (critico ? 2 : 1) },
+        () => rolarDado(ataque.faces)
+      ).reduce((soma, dado) => soma + dado, ataque.modificador))
+    : 0;
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      encontro: {
+        ...encontro,
+        pvJogador: Math.max(0, encontro.pvJogador - dano),
+        turnoMonstro: { nome: ataque.nome, d20, total, acertou, critico, dano },
       },
     };
   });
@@ -3917,6 +4011,43 @@ useEffect(() => {
                             </button>
                           ))}
                         </div>
+                      )}
+
+                      <p className="text-sm text-[#b5a78e]">
+                        Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
+                      </p>
+
+                      {simulacaoCombate.encontro.pvAdversario === 0 ? (
+                        <p role="status">Adversário derrotado.</p>
+                      ) : simulacaoCombate.encontro.ataqueAbertura &&
+                          !simulacaoCombate.encontro.turnoMonstro && (
+                        <button
+                          type="button"
+                          onClick={resolverTurnoMonstro}
+                          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                        >
+                          Encerrar turno
+                        </button>
+                      )}
+
+                      {simulacaoCombate.encontro.turnoMonstro && (() => {
+                        const turno = simulacaoCombate.encontro.turnoMonstro;
+
+                        return (
+                          <p role="status" className="text-sm text-[#b5a78e]">
+                            {turno.mensagem ?? (
+                              <>
+                                {turno.nome} · d20 {turno.d20} · Total {turno.total}
+                                {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
+                                {turno.acertou && ` · ${turno.dano} de dano`}
+                              </>
+                            )}
+                          </p>
+                        );
+                      })()}
+
+                      {simulacaoCombate.encontro.pvJogador === 0 && (
+                        <p role="status">Você chegou a 0 PV no treino.</p>
                       )}
                     </div>
                   )}
