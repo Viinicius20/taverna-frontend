@@ -876,6 +876,7 @@ export default function Ficha() {
   const [personagens, setPersonagens] = useState([]); 
   const [enviarCopia, setEnviarCopia] = useState(false); 
   const [enviandoItem, setEnviandoItem] = useState(false);
+  const [visualizacaoHabilidades, setVisualizacaoHabilidades] = useState(null);
 
   const [uploadandoAvatar, setUploadandoAvatar] = useState(false);
 
@@ -1495,13 +1496,17 @@ function aplicarCuraNaFicha() {
     });
   }
 
-async function abrirSkill(skillName) {
+async function abrirSkill(skillName, edicao = edicaoDaFicha) {
   setModal({ skill: skillName });
   setDescricaoSkill(null);
   setCarregandoSkill(true);
 
   const slug = SLUGS_COMPENDIO.get(skillName.trim().toLowerCase());
-  const edicao = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const edicaoDaFicha = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const edicaoDasDescricoes =
+    visualizacaoHabilidades?.fichaId === id
+      ? visualizacaoHabilidades.edicao
+      : edicaoDaFicha;
   const textoProvisorio =
     'Consulte o livro indicado na fonte desta carta para os detalhes da regra.';
   let consultandoCompendio = Boolean(slug);
@@ -1557,6 +1562,13 @@ async function abrirSkill(skillName) {
           .filter(Boolean)
           .join(' · '),
         sourceUrl: livro ? undefined : fonte?.url,
+      });
+      return;
+    }
+
+    if (edicao !== edicaoDaFicha) {
+      setDescricaoSkill({
+        error: `Esta habilidade ainda não tem uma descrição cadastrada em ${edicao}.`,
       });
       return;
     }
@@ -4665,6 +4677,20 @@ useEffect(() => {
           </>
         )}
 
+        {abaAtiva === 'habilidades' && secaoHabilidades === 'classe' && !exportandoPDF && (
+          <label className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[#b5a78e]">
+            Edição das descrições
+            <select
+              value={edicaoDasDescricoes}
+              onChange={e => setVisualizacaoHabilidades({ fichaId: id, edicao: e.target.value })}
+              className="rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1 text-[#e8e0d8]"
+            >
+              <option value="2014">2014</option>
+              <option value="2024">2024</option>
+            </select>
+          </label>
+        )}
+
         {/* HABILIDADES DE CLASSE */}
         {((abaAtiva === 'habilidades' && secaoHabilidades === 'classe') || exportandoPDF) && ficha.features && (
           <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
@@ -4682,7 +4708,7 @@ useEffect(() => {
                 .map((f, i) => {
                   const nome = typeof f === 'object' ? f.nome : f;
                   return (
-                    <button key={i} onClick={() => abrirSkill(nome)}
+                    <button key={i} onClick={() => abrirSkill(nome, edicaoDasDescricoes)}
                       className="border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b18] hover:border-[#c8a84b50] transition-all"
                       style={{ ...cinzel, borderRadius: '2px', letterSpacing: '0.5px' }}>
                       {nome} ↗
@@ -4704,7 +4730,7 @@ useEffect(() => {
               {ficha.features
                 .filter(f => typeof f === 'object' && (f.origem === 'racial' || f.origem === 'antecedente'))
                 .map((f, i) => (
-                  <button key={i} onClick={() => abrirSkill(f.nome)}
+                  <button key={i} onClick={() => abrirSkill(f.nome, edicaoDasDescricoes)}
                     className="border border-[#a8c87a25] bg-[#a8c87a08] text-[#a8c87a] px-3 py-1 text-xs hover:bg-[#a8c87a18] hover:border-[#a8c87a50] transition-all"
                     style={{ ...cinzel, borderRadius: '2px', letterSpacing: '0.5px' }}>
                     {f.nome} ↗
