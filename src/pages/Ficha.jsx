@@ -1496,20 +1496,23 @@ function aplicarCuraNaFicha() {
     });
   }
 
-async function abrirSkill(skillName, edicao = edicaoDaFicha) {
+const edicaoPadraoHabilidades =
+  String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+
+const edicaoDasDescricoes =
+  (visualizacaoHabilidades?.fichaId === id
+    ? visualizacaoHabilidades?.edicao
+    : null) ?? edicaoPadraoHabilidades;
+
+async function abrirSkill(skillName, edicao = edicaoPadraoHabilidades) {
   setModal({ skill: skillName });
   setDescricaoSkill(null);
   setCarregandoSkill(true);
 
   const slug = SLUGS_COMPENDIO.get(skillName.trim().toLowerCase());
-  const edicaoDaFicha = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
-  const edicaoDasDescricoes =
-    visualizacaoHabilidades?.fichaId === id
-      ? visualizacaoHabilidades.edicao
-      : edicaoDaFicha;
   const textoProvisorio =
     'Consulte o livro indicado na fonte desta carta para os detalhes da regra.';
-  let consultandoCompendio = Boolean(slug);
+  let consultandoCompendio = true;
 
   try {
     const normalizarNome = (nome = '') =>
@@ -1566,7 +1569,7 @@ async function abrirSkill(skillName, edicao = edicaoDaFicha) {
       return;
     }
 
-    if (edicao !== edicaoDaFicha) {
+    if (edicao !== edicaoPadraoHabilidades) {
       setDescricaoSkill({
         error: `Esta habilidade ainda não tem uma descrição cadastrada em ${edicao}.`,
       });
