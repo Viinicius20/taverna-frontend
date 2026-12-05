@@ -1278,6 +1278,74 @@ function rolarFurtividadeSimulacao() {
   });
 }
 
+function atacarNaSimulacao(ataque) {
+  const encontro = simulacaoCombate?.encontro;
+  if (!encontro || encontro.furtividadePendente ||
+      encontro.ataqueAbertura || encontro.pvAdversario <= 0) return;
+
+  const bonus = Number(ataque.bonus || 0);
+  const expressao = String(ataque.dano ?? '').replace(/\s+/g, '').toLowerCase();
+  const partes = expressao.match(/^(\d+)d(\d+)([+-]\d+)?$/);
+
+  if (!Number.isInteger(bonus) || !partes) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Esse ataque precisa de um bônus numérico e dano como 1d8+4.',
+    }));
+    return;
+  }
+
+  const quantidade = Number(partes[1]);
+  const faces = Number(partes[2]);
+  const modificador = Number(partes[3] ?? 0);
+
+  if (quantidade < 1 || quantidade > 100 || faces < 2 || faces > 1000) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'A quantidade de dados ou o número de faces está fora do limite do treino.',
+    }));
+    return;
+  }
+
+  const rolarDado = lados => 1 + Math.floor(Math.random() * lados);
+  const dadosAtaque = [rolarDado(20)];
+  if (encontro.escondido) dadosAtaque.push(rolarDado(20));
+
+  const d20 = Math.max(...dadosAtaque);
+  const total = d20 + bonus;
+  const critico = d20 === 20;
+  const acertou = critico || (d20 !== 1 && total >= encontro.caAdversario);
+  const dadosDano = acertou
+    ? Array.from({ length: critico ? quantidade * 2 : quantidade }, () => rolarDado(faces))
+    : [];
+  const dano = acertou
+    ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
+    : 0;
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        escondido: false,
+        cdParaEncontrar: null,
+        pvAdversario: Math.max(0, encontro.pvAdversario - dano),
+        ataqueAbertura: {
+          nome: ataque.nome,
+          dadosAtaque,
+          total,
+          acertou,
+          critico,
+          dano,
+        },
+      },
+    };
+  });
+}
+
 function abrirProximaPendencia(fila) {
   const [proxima, ...resto] = fila;
   setFilaPendencias(resto);
@@ -3812,11 +3880,54 @@ useEffect(() => {
                 <p role="status">
                   Furtividade · d20 {teste.dado}{' '}
                   {teste.bonus < 0 ? '−' : '+'} {Math.abs(teste.bonus)} = {teste.total}
-                  {' · '}{teste.edicao2024 ? 'CD' : 'Percepção passiva'} {teste.cd}
+                  {teste.edicao2024 && <> · CD {teste.cd}</>}
                   {' · '}{escondido ? 'Começou escondido' : 'Foi percebido'}
                 </p>
               );
             })()}
+
+            {simulacaoCombate?.encontro && (
+              <>
+                {!simulacaoCombate.encontro.furtividadePendente &&
+                  !simulacaoCombate.encontro.ataqueAbertura && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-[#b5a78e]">
+                        Escolha um ataque que alcance o adversário à distância atual.
+                      </p>
+
+                      {ataques.length === 0 ? (
+                        <p className="text-xs">Cadastre um ataque na aba Principal pra testar.</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {ataques.map((ataque, indice) => (
+                            <button
+                              key={indice}
+                              type="button"
+                              onClick={() => atacarNaSimulacao(ataque)}
+                              className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                            >
+                              {ataque.nome}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                {simulacaoCombate.encontro.ataqueAbertura && (() => {
+                  const ataque = simulacaoCombate.encontro.ataqueAbertura;
+
+                  return (
+                    <p role="status" className="text-sm text-[#b5a78e]">
+                      {ataque.nome} · d20 {ataque.dadosAtaque.join(' / ')}
+                      {' · Total '}{ataque.total}
+                      {' · '}{ataque.critico ? 'Crítico' : ataque.acertou ? 'Acertou' : 'Errou'}
+                      {ataque.acertou && ` · ${ataque.dano} de dano`}
+                    </p>
+                  );
+                })()}
+              </>
+            )}
 
             <button
               type="button"
