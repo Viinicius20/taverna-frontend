@@ -1507,28 +1507,58 @@ async function abrirSkill(skillName) {
   let consultandoCompendio = Boolean(slug);
 
   try {
-    if (slug) {
+    const normalizarNome = (nome = '') =>
+      String(nome ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+
+    const nomeBuscado = normalizarNome(skillName);
+    let regra;
+    let fonte;
+
+    if (slug || nomeBuscado) {
       const { data } = await api.get('/compendio', {
-        params: { edicao, slug },
+        params: slug
+          ? { edicao, slug }
+          : { edicao, q: nomeBuscado.slice(0, 80), limite: 100 },
       });
-      const regra = data.data?.[0];
-      const descricao = regra?.descricao?.trim();
 
-      if (descricao && descricao !== textoProvisorio) {
-        const livro = regra.fonte_livro?.trim();
-        const fonte = data.fonte;
-        const source = [livro || fonte?.nome, edicao, regra.secao_fonte]
-          .filter(Boolean)
-          .join(' · ');
+      fonte = data.fonte;
+      const cartas = data.data ?? [];
 
-        setDescricaoSkill({
-          name: regra.nome,
-          description: descricao,
-          source,
-          sourceUrl: livro ? undefined : fonte?.url,
-        });
-        return;
+      if (slug) {
+        regra = cartas.find(carta => carta.slug === slug);
+      } else {
+        const candidatas = cartas.filter(carta =>
+          ['habilidade', 'habilidade_subclasse'].includes(carta.categoria) &&
+          [carta.nome, carta.nome_original].some(
+            nome => normalizarNome(nome) === nomeBuscado
+          )
+        );
+
+        if (candidatas.length === 1) {
+          regra = candidatas[0];
+        }
       }
+    }
+
+    const descricao = regra?.descricao?.trim();
+
+    if (descricao && descricao !== textoProvisorio) {
+      const livro = regra.fonte_livro?.trim();
+
+      setDescricaoSkill({
+        name: regra.nome,
+        description: descricao,
+        source: [livro || fonte?.nome, edicao, regra.secao_fonte]
+          .filter(Boolean)
+          .join(' · '),
+        sourceUrl: livro ? undefined : fonte?.url,
+      });
+      return;
     }
 
     consultandoCompendio = false;
