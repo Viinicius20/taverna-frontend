@@ -787,13 +787,7 @@ function SinergiasFicha({ ficha }) {
     });
   }
 
-  if (!dicas.length) {
-    return (
-      <p className="mb-4 text-xs text-[#b5a78e]">
-        Nenhuma combinação cadastrada para as habilidades desta ficha.
-      </p>
-    );
-  }
+  if (!dicas.length) return null;
 
   return (
     <section className="mb-6 rounded-sm border border-[#c8a84b25] bg-[#161410] p-4">
@@ -1508,6 +1502,9 @@ async function abrirSkill(skillName) {
 
   const slug = SLUGS_COMPENDIO.get(skillName.trim().toLowerCase());
   const edicao = String(ficha?.ruleset) === '2024' ? '2024' : '2014';
+  const textoProvisorio =
+    'Consulte o livro indicado na fonte desta carta para os detalhes da regra.';
+  let consultandoCompendio = Boolean(slug);
 
   try {
     if (slug) {
@@ -1515,34 +1512,48 @@ async function abrirSkill(skillName) {
         params: { edicao, slug },
       });
       const regra = data.data?.[0];
+      const descricao = regra?.descricao?.trim();
 
-      if (!regra) {
+      if (descricao && descricao !== textoProvisorio) {
+        const livro = regra.fonte_livro?.trim();
+        const fonte = data.fonte;
+        const source = [livro || fonte?.nome, edicao, regra.secao_fonte]
+          .filter(Boolean)
+          .join(' · ');
+
         setDescricaoSkill({
-          error: `Regra ainda não cadastrada na edição ${edicao}.`,
+          name: regra.nome,
+          description: descricao,
+          source,
+          sourceUrl: livro ? undefined : fonte?.url,
         });
         return;
       }
-
-      setDescricaoSkill({
-        name: regra.nome,
-        description: regra.descricao,
-        source: `${data.fonte.nome} · ${edicao} · ${regra.secao_fonte}`,
-        sourceUrl: data.fonte.url,
-      });
-      return;
     }
 
-    const context = `${ficha?.race || ''} ${ficha?.class || ''} nível ${ficha?.level || 1}`;
-    const res = await api.get(`/skill-description/${encodeURIComponent(skillName)}`, {
-      params: {
-        system: personagem?.system || 'D&D 5e',
-        character_context: context,
-      },
-    });
-    setDescricaoSkill(res.data.data);
+    consultandoCompendio = false;
+
+    const context = [
+      `Edição da ficha ${edicao}`,
+      ficha?.race,
+      ficha?.class,
+      `nível ${ficha?.level || 1}`,
+    ].filter(Boolean).join(' · ');
+
+    const { data } = await api.get(
+      `/skill-description/${encodeURIComponent(skillName)}`,
+      {
+        params: {
+          system: personagem?.system || 'D&D 5e',
+          character_context: context,
+        },
+      }
+    );
+
+    setDescricaoSkill(data.data);
   } catch {
     setDescricaoSkill({
-      error: slug
+      error: consultandoCompendio
         ? 'Não foi possível consultar o Compêndio.'
         : 'Não foi possível carregar a descrição.',
     });
