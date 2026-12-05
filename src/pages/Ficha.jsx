@@ -3795,7 +3795,7 @@ useEffect(() => {
               <p role="alert" className="text-sm text-red-300">{simulacaoCombate.erroInicio}</p>
             )}
 
-            {simulacaoCombate.encontro.furtividadePendente && (
+            {simulacaoCombate?.encontro?.furtividadePendente && (
               <button
                 type="button"
                 onClick={rolarFurtividadeSimulacao}
@@ -3805,7 +3805,7 @@ useEffect(() => {
               </button>
             )}
 
-            {simulacaoCombate.encontro.testeFurtividade && (() => {
+            {simulacaoCombate?.encontro?.testeFurtividade && (() => {
               const { testeFurtividade: teste, escondido } = simulacaoCombate.encontro;
 
               return (
