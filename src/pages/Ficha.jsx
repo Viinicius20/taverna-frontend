@@ -1272,7 +1272,14 @@ function rolarFurtividadeSimulacao() {
         furtividadePendente: false,
         escondido,
         cdParaEncontrar: escondido ? total : null,
-        testeFurtividade: { dado, bonus, total, cd, edicao2024 },
+        testeFurtividade: {
+          dado,
+          bonus,
+          total,
+          cd,
+          edicao2024,
+          sucesso: escondido,
+        },
       },
     };
   });
@@ -3874,14 +3881,14 @@ useEffect(() => {
             )}
 
             {simulacaoCombate?.encontro?.testeFurtividade && (() => {
-              const { testeFurtividade: teste, escondido } = simulacaoCombate.encontro;
+              const teste = simulacaoCombate.encontro.testeFurtividade;
 
               return (
                 <p role="status">
                   Furtividade · d20 {teste.dado}{' '}
                   {teste.bonus < 0 ? '−' : '+'} {Math.abs(teste.bonus)} = {teste.total}
                   {teste.edicao2024 && <> · CD {teste.cd}</>}
-                  {' · '}{escondido ? 'Começou escondido' : 'Foi percebido'}
+                  {' · '}{teste.sucesso ? 'Começou escondido' : 'Foi percebido'}
                 </p>
               );
             })()}
