@@ -2745,25 +2745,23 @@ useEffect(() => {
 
   const edicaoDaFicha = String(ficha?.ruleset ?? '2014');
 
-    const temAlerta2024 = (ficha?.feats ?? []).some(talento => {
+    const edicoesAlerta = (ficha?.feats ?? []).flatMap(talento => {
       const nome = typeof talento === 'string'
         ? talento
         : talento?.nome ?? talento?.name;
 
-      const edicao = typeof talento === 'string'
-        ? edicaoDaFicha
-        : String(talento?.edicao_fonte ?? edicaoDaFicha);
+      if (!['alerta', 'alert'].includes(String(nome ?? '').trim().toLowerCase())) {
+        return [];
+      }
 
-      return edicao === '2024' &&
-        ['alerta', 'alert'].includes(String(nome ?? '').trim().toLowerCase());
+      return [String(talento?.edicao_fonte ?? edicaoDaFicha)];
     });
-    (ficha?.feats ?? []).some(talento => {
-      const nome = typeof talento === 'string' ? talento : talento?.nome ?? talento?.name;
-      const edicao = typeof talento === 'string' ? '2024' : talento?.edicao_fonte ?? '2024';
 
-      return String(edicao) === '2024' &&
-        ['alerta', 'alert'].includes(String(nome ?? '').trim().toLowerCase());
-    });
+    const temAlerta2024 = edicoesAlerta.includes('2024');
+
+    const bonusAlertaIniciativa = temAlerta2024
+      ? (proficienciaIniciativa ?? 0)
+      : edicoesAlerta.includes('2014') ? 5 : 0;
 
   if (carregando) return (
     <div className="min-h-screen bg-[#0f0e0c] flex items-center justify-center" style={crimson}>
