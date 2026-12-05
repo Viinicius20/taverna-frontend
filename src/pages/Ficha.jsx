@@ -877,6 +877,7 @@ export default function Ficha() {
   const [enviarCopia, setEnviarCopia] = useState(false); 
   const [enviandoItem, setEnviandoItem] = useState(false);
   const [visualizacaoHabilidades, setVisualizacaoHabilidades] = useState(null);
+  const [simulacaoCombate, setSimulacaoCombate] = useState(null);
 
   const [uploadandoAvatar, setUploadandoAvatar] = useState(false);
 
@@ -1111,6 +1112,26 @@ usePolling(async () => {
     setErro('Personagem não encontrado.');
   }
   setCarregando(false);
+}
+
+async function abrirSimulacaoCombate() {
+  setSimulacaoCombate({ carregando: true, monstros: [], monstroId: '' });
+
+  try {
+    const { data } = await api.get(`/enciclopedia/${CAMPANHA_ID}`);
+    setSimulacaoCombate({
+      carregando: false,
+      monstros: data.data?.monstros ?? [],
+      monstroId: '',
+    });
+  } catch {
+    setSimulacaoCombate({
+      carregando: false,
+      monstros: [],
+      monstroId: '',
+      erro: 'Não foi possível carregar os monstros revelados.',
+    });
+  }
 }
 
 function abrirProximaPendencia(fila) {
@@ -1435,13 +1456,13 @@ function aplicarCuraNaFicha() {
         ...atual,
         feats: restantes,
         ...(origemDoTalento && atual.spellcasting && {
-  spellcasting: {
-    ...atual.spellcasting,
-    spells: (atual.spellcasting.spells ?? []).filter(
-      magia => magia.lista_origem !== origemDoTalento
-    ),
-  },
-}),
+          spellcasting: {
+            ...atual.spellcasting,
+            spells: (atual.spellcasting.spells ?? []).filter(
+              magia => magia.lista_origem !== origemDoTalento
+            ),
+          },
+        }),
         ...(reabrir && {
           escolhas_level_up: escolhas.map(item =>
             item.id === reabrir
@@ -3523,6 +3544,59 @@ useEffect(() => {
           </button>
         )}
       </div>
+    )}
+
+    {!exportandoPDF && (
+      <>
+        <button
+          type="button"
+          onClick={abrirSimulacaoCombate}
+          disabled={simulacaoCombate?.carregando}
+          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-50"
+        >
+          Simular combate
+        </button>
+
+        {simulacaoCombate && (
+          <section className="my-3 space-y-3 rounded-sm border border-[#c8a84b40] bg-[#161410] p-4">
+            {simulacaoCombate.carregando ? (
+              <p role="status">Carregando monstros revelados…</p>
+            ) : simulacaoCombate.erro ? (
+              <p role="alert">{simulacaoCombate.erro}</p>
+            ) : simulacaoCombate.monstros.length === 0 ? (
+              <p>Nenhum monstro revelado no Bestiário.</p>
+            ) : (
+              <label className="flex flex-wrap items-center gap-2 text-sm">
+                Adversário
+                <select
+                  value={simulacaoCombate.monstroId}
+                  onChange={e => {
+                    const monstroId = e.target.value;
+                    setSimulacaoCombate(atual => ({ ...atual, monstroId }));
+                  }}
+                  className="rounded-sm border border-[#c8a84b40] bg-[#0f0e0c] px-2 py-1"
+                >
+                  <option value="">Escolha um monstro revelado</option>
+                  {simulacaoCombate.monstros.map(monstro => (
+                    <option key={monstro.id} value={monstro.id}>
+                      {monstro.nome}{monstro.subtitulo ? ` · ${monstro.subtitulo}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <button
+              type="button"
+              disabled={simulacaoCombate.carregando}
+              onClick={() => setSimulacaoCombate(null)}
+              className="block text-xs text-[#e1c77c] hover:underline disabled:opacity-50"
+            >
+              Fechar simulação
+            </button>
+          </section>
+        )}
+      </>
     )}
 
     {/* ATAQUES */}
