@@ -1383,6 +1383,9 @@ function resolverTurnoMonstro() {
     const alcance = texto.match(
       /(?:alcance|reach|range)\s*:?\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*(metros?|m\b|p[eé]s|ft\b)/i
     );
+    const veneno = texto.match(
+      /(\d+)d(\d+)\s+de\s+veneno\s*\(\s*Sal\s+CON\s+CD\s+(\d+)\s+para\s+metade\s*\)/i
+    );
 
     if (!acerto || !dano || !alcance) return [];
 
@@ -1391,15 +1394,20 @@ function resolverTurnoMonstro() {
     const quantidade = Number(dano[1]);
     const faces = Number(dano[2]);
 
-    if (encontro.distancia > metros + 0.001 ||
-        quantidade < 1 || quantidade > 100 || faces < 2 || faces > 1000) return [];
+    if (quantidade < 1 || quantidade > 100 || faces < 2 || faces > 1000) {
+      return [];
+    }
 
     return [{
       nome: acao.name ?? acao.nome ?? 'Ataque do monstro',
       bonus: Number(acerto[1].replace(/\s/g, '')),
       quantidade,
       faces,
+      alcance: metros,
       modificador: Number(dano[4] ?? 0) * (dano[3] === '-' ? -1 : 1),
+      veneno: veneno
+        ? { quantidade: Number(veneno[1]), faces: Number(veneno[2]), cd: Number(veneno[3]) }
+        : null,
     }];
   });
 
@@ -1442,6 +1450,53 @@ function resolverTurnoMonstro() {
         ...encontro,
         pvJogador: Math.max(0, encontro.pvJogador - dano),
         turnoMonstro: { nome: ataque.nome, d20, total, acertou, critico, dano },
+      },
+    };
+  });
+}
+
+function rolarVenenoSimulacao() {
+  const encontro = simulacaoCombate?.encontro;
+  const veneno = encontro?.turnoMonstro?.venenoPendente;
+  if (!veneno || encontro.pvJogador <= 0) return;
+
+  const salvaguardas = combat.saving_throws ?? {};
+  const con = salvaguardas.con ?? salvaguardas.constitution;
+
+  if (con == null || String(con).trim() === '' || !Number.isInteger(Number(con))) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Preencha o bônus da salvaguarda de CON na ficha.',
+    }));
+    return;
+  }
+
+  const bonus = Number(con);
+  const d20 = 1 + Math.floor(Math.random() * 20);
+  const total = d20 + bonus;
+  const passou = total >= veneno.cd;
+
+  const danoRolado = Array.from(
+    { length: veneno.quantidade * (encontro.turnoMonstro.critico ? 2 : 1) },
+    () => 1 + Math.floor(Math.random() * veneno.faces)
+  ).reduce((soma, dado) => soma + dado, 0);
+
+  const dano = passou ? Math.floor(danoRolado / 2) : danoRolado;
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        pvJogador: Math.max(0, encontro.pvJogador - dano),
+        turnoMonstro: {
+          ...encontro.turnoMonstro,
+          venenoPendente: null,
+          resultadoVeneno: { d20, bonus, total, cd: veneno.cd, passou, danoRolado, dano },
+        },
       },
     };
   });
@@ -4023,7 +4078,8 @@ useEffect(() => {
                       {ataque.nome} · d20 {ataque.dadosAtaque.join(' / ')}
                       {' · Total '}{ataque.total}
                       {' · '}{ataque.critico ? 'Crítico' : ataque.acertou ? 'Acertou' : 'Errou'}
-                      {ataque.acertou && ` · ${ataque.dano} de dano`}
+                      {ataque.acertou && ataque.dadosDano?.length > 0 &&
+                        ` · Dados de dano: ${ataque.dadosDano.join(' + ')}`}
                     </p>
                   );
                 })()}
@@ -4057,6 +4113,29 @@ useEffect(() => {
                           {turno.acertou && ` · ${turno.dano} de dano`}
                         </>
                       )}
+                    </p>
+                  );
+                })()}
+
+                {simulacaoCombate?.encontro?.turnoMonstro?.venenoPendente &&
+                  simulacaoCombate.encontro.pvJogador > 0 && (
+                    <button
+                      type="button"
+                      onClick={rolarVenenoSimulacao}
+                      className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                    >
+                      Rolar salvaguarda de CON
+                    </button>
+                  )}
+
+                {simulacaoCombate?.encontro?.turnoMonstro?.resultadoVeneno && (() => {
+                  const teste = simulacaoCombate.encontro.turnoMonstro.resultadoVeneno;
+
+                  return (
+                    <p role="status" className="text-sm text-[#b5a78e]">
+                      Veneno · CON {teste.total} contra CD {teste.cd}
+                      {' · '}{teste.passou ? 'Sucesso, metade do dano' : 'Falha, dano inteiro'}
+                      {' · '}{teste.dano} de {teste.danoRolado} de dano
                     </p>
                   );
                 })()}
