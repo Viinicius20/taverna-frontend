@@ -1143,34 +1143,64 @@ async function abrirSimulacaoCombate() {
 }
 
 async function iniciarSimulacaoCombate() {
-  const { monstroId, distancia, temOndeSeEsconder, tentarFurtividade } =
+  if (!simulacaoCombate || simulacaoCombate.iniciando || simulacaoCombate.encontro) {
+    return;
+  }
+
+  const { monstroId, distancia, temOndeSeEsconder, tentarFurtividade, origemFicha } =
     simulacaoCombate;
 
-  const metros = Number(distancia);
+  const distanciaTexto = String(distancia ?? '').trim();
+  const metros = Number(distanciaTexto.replace(',', '.'));
+
+  if (!monstroId || !distanciaTexto || !Number.isFinite(metros) || metros < 0) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Escolha um adversário e informe uma distância válida.',
+    }));
+    return;
+  }
+
+  const rascunho =
+    origemFicha === 'rascunho' && rascunhoParaTreino?.personagemId === id
+      ? rascunhoParaTreino
+      : null;
+
+  const nivelRascunho = Number(rascunho?.nivel);
+  const atributosFicha = ficha.attributes ?? ficha.atributos ?? {};
+
+  const perfilTreino = {
+    atributos: { ...(rascunho?.atributos ?? atributosFicha) },
+    proficiencia: rascunho
+      ? 2 + Math.floor((nivelRascunho - 1) / 4)
+      : Number(combat.proficiency_bonus),
+    classes: rascunho?.classes ?? [],
+    habilidades: rascunho?.habilidades ?? [],
+    talentos: rascunho?.talentos ?? ficha.feats ?? [],
+  };
+
+  const caJogador = Number(combat.ac);
+  let pvJogador = Number(combat.hp);
 
   if (rascunho) {
     const nivelAtual = Number(ficha.level ?? ficha.total_level);
-
-    const conAtual = Number(ficha.attributes?.con ?? ficha.attributes?.constitution);
-    const conTreino = Number(
-      perfilTreino.atributos.con ?? perfilTreino.atributos.constitution
-    );
-
-    const niveisNovos = rascunho.nivel - nivelAtual;
-
-    const soClassesD8Conhecidas = rascunho.classes.every(classe =>
-      ['monk', 'rogue'].includes(classe.classeCompendio)
-    );
+    const conAtual = Number(atributosFicha.con ?? atributosFicha.constitution);
+    const atributosTreino = perfilTreino.atributos;
+    const conTreino = Number(atributosTreino.con ?? atributosTreino.constitution);
+    const niveisNovos = nivelRascunho - nivelAtual;
+    const classesSuportadas = perfilTreino.classes.length > 0 &&
+      perfilTreino.classes.every(classe =>
+        ['monk', 'rogue'].includes(classe.classeCompendio)
+      );
 
     if (
-      soClassesD8Conhecidas &&
+      classesSuportadas &&
       Number.isInteger(nivelAtual) && nivelAtual >= 1 &&
       Number.isInteger(niveisNovos) && niveisNovos >= 0 &&
       Number.isFinite(conAtual) && Number.isFinite(conTreino)
     ) {
       const modConAtual = Math.floor((conAtual - 10) / 2);
       const modConTreino = Math.floor((conTreino - 10) / 2);
-
       const ganhoNiveisNovos = niveisNovos * Math.max(1, 5 + modConTreino);
       const ajusteNiveisAnteriores = nivelAtual * (modConTreino - modConAtual);
 
@@ -1182,18 +1212,21 @@ async function iniciarSimulacaoCombate() {
       !Number.isFinite(caJogador) || caJogador <= 0) {
     setSimulacaoCombate(atual => ({
       ...atual,
-      erroInicio: 'Pra iniciar o treino, preencha a CA e os PV atuais da ficha.',
+      erroInicio: 'Pra iniciar o treino, confira a CA e os PV do personagem.',
     }));
     return;
   }
 
-  if (!monstroId || !distancia.trim() || !Number.isFinite(metros) || metros < 0) {
-    setSimulacaoCombate(atual => ({
-      ...atual,
-      erroInicio: 'Escolha um adversário e informe uma distância válida.',
-    }));
-    return;
-  }
+  const edicao2024 = String(rascunho?.edicao ?? ficha.ruleset) === '2024';
+  const recursoMonge = (ficha.recursos ?? []).find(recurso =>
+    ['ki', 'foco', 'focus'].includes(
+      String(recurso?.nome ?? recurso?.name ?? '').trim().toLowerCase()
+    )
+  );
+  const saldoMonge = Number(recursoMonge?.atual);
+  const recursoRajada = recursoMonge && Number.isInteger(saldoMonge) && saldoMonge >= 0
+    ? { nome: recursoMonge.nome ?? recursoMonge.name, saldo: saldoMonge }
+    : null;
 
   setSimulacaoCombate(atual => ({
     ...atual,
@@ -1201,42 +1234,17 @@ async function iniciarSimulacaoCombate() {
     erroInicio: null,
   }));
 
-  const rascunho =
-    simulacaoCombate.origemFicha === 'rascunho' &&
-    rascunhoParaTreino?.personagemId === id
-      ? rascunhoParaTreino
-      : null;
-
-  const perfilTreino = {
-    atributos: { ...(rascunho?.atributos ?? ficha.attributes) },
-    proficiencia: rascunho
-      ? 2 + Math.floor((rascunho.nivel - 1) / 4)
-      : Number(combat.proficiency_bonus),
-    classes: rascunho?.classes ?? [],
-    habilidades: rascunho?.habilidades ?? [],
-  };
-
-  const caJogador = Number(combat.ac);
-  let pvJogador = Number(combat.hp);
-
-  const edicao2024 = String(rascunho?.edicao ?? ficha?.ruleset) === '2024';
-  const recursoMonge = (ficha?.recursos ?? []).find(recurso =>
-    ['ki', 'foco', 'focus'].includes(
-      String(recurso?.nome ?? recurso?.name ?? '').trim().toLowerCase()
-    )
-  );
-  const saldoMonge = Number(recursoMonge?.atual);
-
   try {
     const { data } = await api.get(
       `/simulacao-combate/adversarios/${encodeURIComponent(monstroId)}`
     );
 
     const adversario = data.data;
-    const pv = Number(adversario?.hp);
-    const ca = Number(adversario?.ac);
+    const pvAdversario = Number(adversario?.hp);
+    const caAdversario = Number(adversario?.ac);
 
-    if (!Number.isFinite(pv) || pv <= 0 || !Number.isFinite(ca) || ca <= 0) {
+    if (!Number.isFinite(pvAdversario) || pvAdversario <= 0 ||
+        !Number.isFinite(caAdversario) || caAdversario <= 0) {
       setSimulacaoCombate(atual => ({
         ...atual,
         iniciando: false,
@@ -1250,17 +1258,15 @@ async function iniciarSimulacaoCombate() {
       iniciando: false,
       encontro: {
         adversario,
-        pvAdversario: pv,
-        caAdversario: ca,
-        distancia: metros,
-        furtividadePendente: temOndeSeEsconder && tentarFurtividade,
+        pvAdversario,
+        caAdversario,
         pvJogador,
         caJogador,
-        recursoRajada: Number.isInteger(saldoMonge) && saldoMonge >= 0
-          ? { nome: recursoMonge.nome ?? recursoMonge.name, saldo: saldoMonge }
-          : null,
-        edicao2024,
         perfilTreino,
+        recursoRajada,
+        edicao2024,
+        distancia: metros,
+        furtividadePendente: temOndeSeEsconder && tentarFurtividade,
       },
     }));
   } catch {
