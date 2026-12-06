@@ -1174,7 +1174,22 @@ async function iniciarSimulacaoCombate() {
     erroInicio: null,
   }));
 
-  const edicao2024 = String(ficha?.ruleset) === '2024';
+  const rascunho =
+    simulacaoCombate.origemFicha === 'rascunho' &&
+    rascunhoParaTreino?.personagemId === id
+      ? rascunhoParaTreino
+      : null;
+
+  const perfilTreino = {
+    atributos: { ...(rascunho?.atributos ?? ficha.attributes) },
+    proficiencia: rascunho
+      ? 2 + Math.floor((rascunho.nivel - 1) / 4)
+      : Number(combat.proficiency_bonus),
+    classes: rascunho?.classes ?? [],
+    habilidades: rascunho?.habilidades ?? [],
+  };
+
+  const edicao2024 = String(rascunho?.edicao ?? ficha?.ruleset) === '2024';
   const recursoMonge = (ficha?.recursos ?? []).find(recurso =>
     ['ki', 'foco', 'focus'].includes(
       String(recurso?.nome ?? recurso?.name ?? '').trim().toLowerCase()
@@ -1215,6 +1230,7 @@ async function iniciarSimulacaoCombate() {
           ? { nome: recursoMonge.nome ?? recursoMonge.name, saldo: saldoMonge }
           : null,
         edicao2024,
+        perfilTreino,
       },
     }));
   } catch {
@@ -1248,7 +1264,7 @@ function rolarFurtividadeSimulacao() {
   );
   const bonus = lerNumero(entrada?.[1]);
 
-  const edicao2024 = String(ficha?.ruleset) === '2024';
+  const edicao2024 = encontro.edicao2024;
   const { adversario } = encontro;
 
   const passivaInformada = normalizar(adversario.senses).match(
@@ -1429,8 +1445,11 @@ function usarGolpeAtordoanteSimulacao() {
 
   if (!ultimoGolpe?.acertou || ultimoGolpe.golpeAtordoante) return;
 
-  const sabedoria = Number(ficha?.attributes?.wis ?? ficha?.attributes?.wisdom);
-  const proficiencia = Number(combat.proficiency_bonus);
+  const atributosTreino = encontro.perfilTreino.atributos;
+  const sabedoria = Number(
+    atributosTreino.wis ?? atributosTreino.wisdom ?? atributosTreino.sab
+  );
+  const proficiencia = encontro.perfilTreino.proficiencia;
   const salvaguardas = encontro.adversario.saving_throws ?? {};
   const atributos = encontro.adversario.attributes ?? {};
   const conMonstro = Number(atributos.con ?? atributos.constitution);
@@ -4130,6 +4149,26 @@ useEffect(() => {
 
         {simulacaoCombate && (
           <section className="my-3 space-y-3 rounded-sm border border-[#c8a84b40] bg-[#161410] p-4">
+            {rascunhoParaTreino?.personagemId === id && (
+              <label className="flex flex-wrap items-center gap-2 text-sm">
+                Personagem no treino
+                <select
+                  value={simulacaoCombate.origemFicha ?? 'atual'}
+                  disabled={simulacaoCombate.iniciando || Boolean(simulacaoCombate.encontro)}
+                  onChange={e => {
+                    const origemFicha = e.target.value;
+                    setSimulacaoCombate(atual => ({ ...atual, origemFicha }));
+                  }}
+                  className="rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                >
+                  <option value="atual">Ficha atual</option>
+                  <option value="rascunho">
+                    Rascunho · {rascunhoParaTreino.edicao} ·{' '}
+                    {rascunhoParaTreino.classes.map(c => `${c.nome} ${c.nivel}`).join(' / ')}
+                  </option>
+                </select>
+              </label>
+            )}
             {simulacaoCombate.carregando ? (
               <p role="status">Carregando monstros revelados…</p>
             ) : simulacaoCombate.erro ? (

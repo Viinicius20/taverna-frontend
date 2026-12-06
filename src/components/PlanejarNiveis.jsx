@@ -389,11 +389,21 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
       )
     );
 
+    const atributosFinais = { ...atributos };
+
+    for (const [chave] of ATRIBUTOS) {
+      if (atributos[chave] == null) continue;
+
+      const aumento = melhorias > 0 ? Number(aumentos[chave] ?? 0) : 0;
+      atributosFinais[chave] = Number(atributos[chave]) + aumento;
+    }
+
     onUsarNoTreino?.({
       edicao: edicaoCompendio,
       nivel: classes.reduce((soma, classe) => soma + classe.nivel, 0),
       classes,
       habilidades,
+      atributos: atributosFinais,
     });
   }
 
@@ -619,7 +629,7 @@ function compararRascunhos() {
         aria-labelledby="planejar-niveis-titulo"
         onKeyDown={e => { if (e.key === 'Escape') onFechar(); }}
         className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto
-                   rounded-sm border border-[#c8a84b40] bg-[#161410] p-4 sm:p-6"
+        rounded-sm border border-[#c8a84b40] bg-[#161410] p-4 sm:p-6"
       >
         <header className="flex items-center justify-between gap-3">
           <h2 id="planejar-niveis-titulo" style={cinzel} className="text-lg text-[#e8e0d0]">
