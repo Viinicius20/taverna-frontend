@@ -1268,7 +1268,6 @@ async function iniciarSimulacaoCombate() {
           ) ? 2 : 1,
           ataquesAcaoExtras: [],
           recursoRajada,
-        recursoRajada,
         edicao2024,
         distancia: metros,
         furtividadePendente: temOndeSeEsconder && tentarFurtividade,
