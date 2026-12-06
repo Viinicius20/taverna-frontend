@@ -169,6 +169,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
   const [catalogoTalentos2014, setCatalogoTalentos2014] = useState([]);
   const [talentosEscolhidos2014, setTalentosEscolhidos2014] = useState([]);
   const [erroTalentos2014, setErroTalentos2014] = useState('');
+  const [magiaToqueFeerico, setMagiaToqueFeerico] = useState('');
 
   useEffect(() => {
     let ativo = true;
@@ -417,6 +418,9 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
       classes,
       habilidades,
       atributos: atributosFinais,
+      magiasDoRascunho: talentosAtivos2014.some(carta => carta.slug === 'fey-touched')
+      ? ['Passo Nebuloso', magiaToqueFeerico].filter(Boolean)
+      : [],
     });
   }
 
@@ -981,6 +985,23 @@ function compararRascunhos() {
                         .map(carta => (
                           <option key={carta.slug} value={carta.slug}>{carta.nome}</option>
                         ))}
+                    </select>
+                  </label>
+                )}
+
+                {talentosAtivos2014.some(carta => carta.slug === 'fey-touched') && (
+                  <label className="flex flex-wrap items-center gap-2 text-sm">
+                    Magia de 1º círculo do Toque Feérico
+                    <select
+                      value={magiaToqueFeerico}
+                      onChange={e => setMagiaToqueFeerico(e.target.value)}
+                      className="rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                    >
+                      <option value="">Escolher magia</option>
+                      <option value="Bênção">Bênção</option>
+                      <option value="Comando">Comando</option>
+                      <option value="Detectar Magia">Detectar Magia</option>
+                      <option value="Hex">Hex</option>
                     </select>
                   </label>
                 )}

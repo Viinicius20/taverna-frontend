@@ -1177,6 +1177,7 @@ async function iniciarSimulacaoCombate() {
     classes: rascunho?.classes ?? [],
     habilidades: rascunho?.habilidades ?? [],
     talentos: rascunho?.talentos ?? ficha.feats ?? [],
+    magias: rascunho?.magiasDoRascunho ?? [],
   };
 
   const caJogador = Number(combat.ac);
@@ -1263,12 +1264,18 @@ async function iniciarSimulacaoCombate() {
         pvJogador,
         caJogador,
         perfilTreino,
-          limiteAtaquesAcao: perfilTreino.classes.some(classe =>
-            classe.classeCompendio === 'monk' && classe.nivel >= 5
-          ) ? 2 : 1,
-          ataquesAcaoExtras: [],
-          recursoRajada,
+        limiteAtaquesAcao: perfilTreino.classes.some(classe =>
+          classe.classeCompendio === 'monk' && classe.nivel >= 5
+        ) ? 2 : 1,
+        ataquesAcaoExtras: [],
+        recursoRajada,
         edicao2024,
+        adversarioSurpreso: !edicao2024 && Boolean(simulacaoCombate.adversarioSurpreso),
+        assassino2014: !edicao2024 && perfilTreino.classes.some(classe =>
+          classe.classeCompendio === 'rogue' &&
+          classe.nivel >= 3 &&
+          classe.subclasse === 'assassin'
+        ),
         distancia: metros,
         furtividadePendente: temOndeSeEsconder && tentarFurtividade,
       },
@@ -1416,10 +1423,22 @@ function atacarNaSimulacao(ataque, rajada = false) {
     dadosAtaque.push(rolarDado(20));
   }
 
+  const antesDoPrimeiroTurnoDoMonstro =
+  (encontro.rodada ?? 1) === 1 && !encontro.turnoMonstro;
+
+  const vantagemAssassinar =
+    encontro.assassino2014 && antesDoPrimeiroTurnoDoMonstro;
+
+  if (encontro.escondido || adversarioAtordoado || vantagemAssassinar) {
+    dadosAtaque.push(rolarDado(20));
+  }
+
   const d20 = Math.max(...dadosAtaque);
   const total = d20 + bonus;
-  const critico = d20 === 20;
-  const acertou = critico || (d20 !== 1 && total >= encontro.caAdversario);
+  const acertou = d20 === 20 || (d20 !== 1 && total >= encontro.caAdversario);
+  const critico = acertou && (
+    d20 === 20 || (vantagemAssassinar && encontro.adversarioSurpreso)
+  );
   const dadosDano = acertou
     ? Array.from({ length: critico ? quantidade * 2 : quantidade }, () => rolarDado(faces))
     : [];
@@ -1568,6 +1587,22 @@ function resolverTurnoMonstro() {
   const encontro = simulacaoCombate?.encontro;
   if (!encontro?.ataqueAbertura || encontro.turnoMonstro ||
       encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
+
+  if ((encontro.rodada ?? 1) === 1 && encontro.adversarioSurpreso) {
+    setSimulacaoCombate(atual => {
+      if (atual?.encontro !== encontro) return atual;
+
+      return {
+        ...atual,
+        encontro: {
+          ...encontro,
+          adversarioSurpreso: false,
+          turnoMonstro: { mensagem: 'O adversário perdeu o primeiro turno por surpresa.' },
+        },
+      };
+    });
+    return;
+  }
 
   if ((encontro.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)) {
     setSimulacaoCombate(atual => {
@@ -4307,6 +4342,18 @@ useEffect(() => {
                   />
                   Tentar começar escondido
                 </label>
+
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(simulacaoCombate.adversarioSurpreso)}
+                    onChange={e => {
+                      const adversarioSurpreso = e.target.checked;
+                      setSimulacaoCombate(atual => ({ ...atual, adversarioSurpreso }));
+                    }}
+                  />
+                  O adversário está surpreso na abertura (2014)
+                </label>
               </fieldset>
             )}
 
@@ -4582,6 +4629,12 @@ useEffect(() => {
                                     {registro.ataque.nome} · {resumirGolpeSimulacao(registro.ataque)}
                                   </div>
                                 )}
+
+                                {(registro.ataquesAcaoExtras ?? []).map((golpe, indice) => (
+                                  <div key={indice}>
+                                    Ataque {indice + 2} · {golpe.nome} · {resumirGolpeSimulacao(golpe)}
+                                  </div>
+                                ))}
 
                                 {(registro.golpesRajada ?? []).map((golpe, indice) => (
                                   <div key={indice}>
