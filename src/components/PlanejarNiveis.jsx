@@ -166,6 +166,9 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
   const [slotRascunho, setSlotRascunho] = useState('a');
   const [comparacaoRascunhos, setComparacaoRascunhos] = useState(null);
   const [planoAsi2024, setPlanoAsi2024] = useState(null);
+  const [catalogoTalentos2014, setCatalogoTalentos2014] = useState([]);
+  const [talentosEscolhidos2014, setTalentosEscolhidos2014] = useState([]);
+  const [erroTalentos2014, setErroTalentos2014] = useState('');
 
   useEffect(() => {
     let ativo = true;
@@ -365,11 +368,21 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
       const classeCompendio = nomeNormalizado === 'barbaro'
         ? 'barbarian'
         : (normalizarClasseParaEN(classe.nome)?.trim().toLowerCase() || id);
+        
 
       return {
         ...classe,
         classeCompendio,
         subclasse: subclassesDaEdicao[classeCompendio] || null,
+        talentos: [
+          ...(ficha.feats ?? []),
+          ...talentosAtivos2014.map(carta => ({
+            slug: carta.slug,
+            nome: carta.nome,
+            descricao: carta.descricao,
+            edicao_fonte: '2014',
+          })),
+        ],
       };
     });
 
@@ -434,8 +447,20 @@ useEffect(() => {
   const atributos = ficha.atributos || ficha.attributes || {};
   const temAtributo = chave => atributos[chave] != null &&
     String(atributos[chave]).trim() !== '' && Number.isInteger(Number(atributos[chave]));
-  const gastos = Object.entries(aumentos).reduce((soma, [chave, valor]) =>
+  const gastosAtributos = Object.entries(aumentos).reduce((soma, [chave, valor]) =>
     soma + custoAumento(Number(atributos[chave]), valor), 0);
+
+  const melhoriasNovas2014 = edicaoCompendio === '2014'
+    ? marcos.filter(marco => marco.asi).length
+    : 0;
+
+  const vagasTalentos2014 = Math.min(
+    melhoriasNovas2014,
+    Math.max(0, Math.floor((pontos - gastosAtributos) / 2))
+  );
+
+  const talentosAtivos2014 = talentosEscolhidos2014.slice(0, vagasTalentos2014);
+  const gastos = gastosAtributos + 2 * talentosAtivos2014.length;
   const retrato = retratos?.find(item => item.nivel === Number(nivelAntigo))?.retrato;
 
   function adicionarNivel(nome) {
@@ -910,6 +935,71 @@ function compararRascunhos() {
                 })}
               </div>
             </div>
+            )}
+
+            {melhoriasNovas2014 > 0 && (
+              <div className="mt-3 space-y-2 text-sm">
+                {!catalogoTalentos2014.length && (
+                  <button
+                    type="button"
+                    className={botao}
+                    onClick={async () => {
+                      setErroTalentos2014('');
+                      try {
+                        const { data } = await api.get('/compendio', {
+                          params: { edicao: '2014', categoria: 'talento', limite: 100 },
+                        });
+                        const cartas = data.data ?? [];
+                        setCatalogoTalentos2014(cartas);
+                        if (!cartas.length) setErroTalentos2014('Nenhum talento de 2014 encontrado.');
+                      } catch {
+                        setErroTalentos2014('Não foi possível carregar os talentos de 2014.');
+                      }
+                    }}
+                  >
+                    Buscar talentos de 2014
+                  </button>
+                )}
+
+                {erroTalentos2014 && <p role="alert">{erroTalentos2014}</p>}
+
+                {catalogoTalentos2014.length > 0 && (
+                  <label className="flex flex-wrap items-center gap-2">
+                    Talento no rascunho
+                    <select
+                      value=""
+                      disabled={talentosAtivos2014.length >= vagasTalentos2014}
+                      onChange={e => {
+                        const carta = catalogoTalentos2014.find(item => item.slug === e.target.value);
+                        if (carta) setTalentosEscolhidos2014([...talentosAtivos2014, carta]);
+                      }}
+                      className="rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                    >
+                      <option value="">Escolha um talento</option>
+                      {catalogoTalentos2014
+                        .filter(carta => !talentosAtivos2014.some(item => item.slug === carta.slug))
+                        .map(carta => (
+                          <option key={carta.slug} value={carta.slug}>{carta.nome}</option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+
+                {talentosAtivos2014.map(carta => (
+                  <div key={carta.slug} className="flex items-center gap-2">
+                    <span>{carta.nome} · 2 pontos</span>
+                    <button
+                      type="button"
+                      className={botao}
+                      onClick={() => setTalentosEscolhidos2014(
+                        talentosAtivos2014.filter(item => item.slug !== carta.slug)
+                      )}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
 
             {edicaoCompendio === '2024' && (

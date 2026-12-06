@@ -1148,8 +1148,38 @@ async function iniciarSimulacaoCombate() {
 
   const metros = Number(distancia);
 
-  const pvJogador = Number(combat.hp);
   const caJogador = Number(combat.ac);
+  let pvJogador = Number(combat.hp);
+
+  if (rascunho) {
+    const nivelAtual = Number(ficha.level ?? ficha.total_level);
+
+    const conAtual = Number(ficha.attributes?.con ?? ficha.attributes?.constitution);
+    const conTreino = Number(
+      perfilTreino.atributos.con ?? perfilTreino.atributos.constitution
+    );
+
+    const niveisNovos = rascunho.nivel - nivelAtual;
+
+    const soClassesD8Conhecidas = rascunho.classes.every(classe =>
+      ['monk', 'rogue'].includes(classe.classeCompendio)
+    );
+
+    if (
+      soClassesD8Conhecidas &&
+      Number.isInteger(nivelAtual) && nivelAtual >= 1 &&
+      Number.isInteger(niveisNovos) && niveisNovos >= 0 &&
+      Number.isFinite(conAtual) && Number.isFinite(conTreino)
+    ) {
+      const modConAtual = Math.floor((conAtual - 10) / 2);
+      const modConTreino = Math.floor((conTreino - 10) / 2);
+
+      const ganhoNiveisNovos = niveisNovos * Math.max(1, 5 + modConTreino);
+      const ajusteNiveisAnteriores = nivelAtual * (modConTreino - modConAtual);
+
+      pvJogador = Math.max(0, pvJogador + ganhoNiveisNovos + ajusteNiveisAnteriores);
+    }
+  }
 
   if (!Number.isFinite(pvJogador) || pvJogador <= 0 ||
       !Number.isFinite(caJogador) || caJogador <= 0) {
