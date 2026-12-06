@@ -1456,7 +1456,6 @@ function resolverTurnoMonstro() {
           acertou,
           critico,
           dano,
-          movimento,
           venenoPendente: acertou ? ataque.veneno : null,
         },
       },
