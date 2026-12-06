@@ -1,3 +1,6 @@
+import { acaoBonusDisponivel } from '../utils/acoesTreino';
+
+
 export default function AcoesDoTreino({
   simulacaoCombate,
   setSimulacaoCombate,

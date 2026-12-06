@@ -22,6 +22,7 @@ import { PedidosRolagemFicha } from '../components/PedidosRolagem';
 import { useUser } from '../context/UserContext';
 import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
+import { acaoBonusDisponivel } from '../utils/acoesTreino';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -1309,13 +1310,11 @@ function conjurarPassoNebulosoSimulacao(direcao, distanciaPedida) {
   setSimulacaoCombate(atual => {
     const encontro = atual?.encontro;
 
-    if (!encontro?.perfilTreino?.magias?.includes('Passo Nebuloso') ||
-        encontro.passoNebulosoGasto || encontro.rajadaUsada ||
-        encontro.defesaPacienteAtiva || encontro.turnoMonstro ||
-        encontro.furtividadePendente || encontro.hexNestaRodada ||
-        encontro.pvJogador <= 0 || encontro.pvAdversario <= 0) {
-      return atual;
-    }
+    if (
+      !acaoBonusDisponivel(encontro) ||
+      !encontro.perfilTreino?.magias?.includes('Passo Nebuloso') ||
+      encontro.passoNebulosoGasto
+    ) return atual;
 
     const distanciaAntes = encontro.distancia;
     const distanciaDepois = direcao === 'aproximar'
@@ -1331,6 +1330,7 @@ function conjurarPassoNebulosoSimulacao(direcao, distanciaPedida) {
         distancia: Number(distanciaDepois.toFixed(2)),
         passoNebulosoGasto: true,
         passoNebulosoNestaRodada: true,
+        acaoBonusUsada: 'passo-nebuloso',
         registroPassoNebuloso: `Passo Nebuloso · ${distanciaAntes} m → ${distanciaDepois.toFixed(2)} m`,
       },
     };
@@ -1341,14 +1341,12 @@ function conjurarHexSimulacao() {
   setSimulacaoCombate(atual => {
     const encontro = atual?.encontro;
 
-    if (!encontro?.perfilTreino?.magias?.includes('Hex') ||
-        encontro.hexGasto || encontro.passoNebulosoNestaRodada ||
-        encontro.rajadaUsada || encontro.defesaPacienteAtiva ||
-        encontro.turnoMonstro || encontro.furtividadePendente ||
-        encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
-        encontro.distancia > 27) {
-      return atual;
-    }
+    if (
+      !acaoBonusDisponivel(encontro) ||
+      !encontro.perfilTreino?.magias?.includes('Hex') ||
+      encontro.hexGasto ||
+      encontro.distancia > 27
+    ) return atual;
 
     return {
       ...atual,
@@ -1357,6 +1355,7 @@ function conjurarHexSimulacao() {
         hexGasto: true,
         hexAtivo: true,
         hexNestaRodada: true,
+        acaoBonusUsada: 'hex',
         escondido: false,
         cdParaEncontrar: null,
       },
@@ -1568,10 +1567,11 @@ function atacarNaSimulacao(ataque, rajada = false) {
 function ativarRajadaSimulacao() {
   setSimulacaoCombate(atual => {
     const encontro = atual?.encontro;
-    if (!encontro?.recursoRajada?.saldo || encontro.passoNebulosoNestaRodada ||  encontro.rajadaUsada ||
-        encontro.furtividadePendente || encontro.turnoMonstro ||  encontro.hexNestaRodada ||
-        encontro.pvAdversario <= 0 || encontro.pvJogador <= 0 ||
-        (!encontro.edicao2024 && !encontro.ataqueAbertura)) return atual;
+    if (
+      !acaoBonusDisponivel(encontro) ||
+      !encontro.recursoRajada?.saldo ||
+      (!encontro.edicao2024 && !encontro.ataqueAbertura)
+    ) return atual;
 
     return {
       ...atual,
@@ -1583,6 +1583,7 @@ function ativarRajadaSimulacao() {
         },
         rajadaUsada: true,
         golpesRajadaRestantes: 2,
+        acaoBonusUsada: 'rajada',
       },
     };
   });
@@ -1935,6 +1936,7 @@ function avancarRodadaSimulacao() {
         ataquesAcaoExtras: [],
         turnoMonstro: null,
         rajadaUsada: false,
+        acaoBonusUsada: null,
         passoNebulosoNestaRodada: false,
         registroPassoNebuloso: null,
         golpesRajada: [],
