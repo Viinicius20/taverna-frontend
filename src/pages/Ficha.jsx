@@ -1300,7 +1300,7 @@ function conjurarPassoNebulosoSimulacao(direcao, distanciaPedida) {
     if (!encontro?.perfilTreino?.magias?.includes('Passo Nebuloso') ||
         encontro.passoNebulosoGasto || encontro.rajadaUsada ||
         encontro.defesaPacienteAtiva || encontro.turnoMonstro ||
-        encontro.furtividadePendente ||
+        encontro.furtividadePendente || encontro.hexNestaRodada ||
         encontro.pvJogador <= 0 || encontro.pvAdversario <= 0) {
       return atual;
     }
@@ -1320,6 +1320,33 @@ function conjurarPassoNebulosoSimulacao(direcao, distanciaPedida) {
         passoNebulosoGasto: true,
         passoNebulosoNestaRodada: true,
         registroPassoNebuloso: `Passo Nebuloso · ${distanciaAntes} m → ${distanciaDepois.toFixed(2)} m`,
+      },
+    };
+  });
+}
+
+function conjurarHexSimulacao() {
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+
+    if (!encontro?.perfilTreino?.magias?.includes('Hex') ||
+        encontro.hexGasto || encontro.passoNebulosoNestaRodada ||
+        encontro.rajadaUsada || encontro.defesaPacienteAtiva ||
+        encontro.turnoMonstro || encontro.furtividadePendente ||
+        encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
+        encontro.distancia > 27) {
+      return atual;
+    }
+
+    return {
+      ...atual,
+      encontro: {
+        ...encontro,
+        hexGasto: true,
+        hexAtivo: true,
+        hexNestaRodada: true,
+        escondido: false,
+        cdParaEncontrar: null,
       },
     };
   });
@@ -1476,9 +1503,16 @@ function atacarNaSimulacao(ataque, rajada = false) {
   const dadosDano = acertou
     ? Array.from({ length: critico ? quantidade * 2 : quantidade }, () => rolarDado(faces))
     : [];
-  const dano = acertou
-    ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
-    : 0;
+  const danoBase = acertou
+  ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
+  : 0;
+
+  const dadosHex = acertou && encontro.hexAtivo
+    ? Array.from({ length: critico ? 2 : 1 }, () => rolarDado(6))
+    : [];
+
+  const danoHex = dadosHex.reduce((soma, dado) => soma + dado, 0);
+  const dano = danoBase + danoHex;
 
   const resultado = {
     nome: ataque.nome,
@@ -1488,6 +1522,7 @@ function atacarNaSimulacao(ataque, rajada = false) {
     acertou,
     critico,
     dano,
+    danoHex,
   };
 
   setSimulacaoCombate(atual => {
@@ -1522,7 +1557,7 @@ function ativarRajadaSimulacao() {
   setSimulacaoCombate(atual => {
     const encontro = atual?.encontro;
     if (!encontro?.recursoRajada?.saldo || encontro.passoNebulosoNestaRodada ||  encontro.rajadaUsada ||
-        encontro.furtividadePendente || encontro.turnoMonstro ||
+        encontro.furtividadePendente || encontro.turnoMonstro ||  encontro.hexNestaRodada ||
         encontro.pvAdversario <= 0 || encontro.pvJogador <= 0 ||
         (!encontro.edicao2024 && !encontro.ataqueAbertura)) return atual;
 
@@ -1828,6 +1863,7 @@ function avancarRodadaSimulacao() {
         golpesRajada: [],
         golpesRajadaRestantes: 0,
         ultimoAtordoamento: null,
+        hexNestaRodada: false,
       },
     };
   });
@@ -3746,6 +3782,8 @@ useEffect(() => {
       );
     }
 
+    if (golpe.danoHex > 0) partes.push(`${golpe.danoHex} de Hex incluídos`);
+
     return partes.join(' · ');
   }
 
@@ -4566,6 +4604,45 @@ useEffect(() => {
                         </p>
                       )}
                     </>
+                  );
+                })()}
+
+                {simulacaoCombate?.encontro?.perfilTreino?.magias?.includes('Hex') && (() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const indisponivel = encontro.passoNebulosoNestaRodada ||
+                    encontro.rajadaUsada || encontro.defesaPacienteAtiva ||
+                    encontro.turnoMonstro || encontro.furtividadePendente ||
+                    encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
+                    encontro.distancia > 27;
+
+                  return (
+                    <div className="space-y-2 text-sm">
+                      {!encontro.hexGasto ? (
+                        <button
+                          type="button"
+                          disabled={Boolean(indisponivel)}
+                          onClick={conjurarHexSimulacao}
+                          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-[#e1c77c] disabled:opacity-50"
+                        >
+                          Conjurar Hex · uso gratuito
+                        </button>
+                      ) : (
+                        <p>Hex · {encontro.hexAtivo ? 'Concentração ativa' : 'Uso gratuito gasto'}</p>
+                      )}
+
+                      {encontro.hexAtivo && (
+                        <button
+                          type="button"
+                          onClick={() => setSimulacaoCombate(atual => {
+                            if (!atual?.encontro?.hexAtivo) return atual;
+                            return { ...atual, encontro: { ...atual.encontro, hexAtivo: false } };
+                          })}
+                          className="text-xs text-[#e1c77c] hover:underline"
+                        >
+                          Encerrar concentração de Hex
+                        </button>
+                      )}
+                    </div>
                   );
                 })()}
 
