@@ -1289,6 +1289,42 @@ async function iniciarSimulacaoCombate() {
   }
 }
 
+function conjurarPassoNebulosoSimulacao(direcao, distanciaPedida) {
+  const metros = Number(String(distanciaPedida ?? '').trim().replace(',', '.'));
+  if (!Number.isFinite(metros) || metros <= 0 || metros > 9) return;
+  if (direcao !== 'aproximar' && direcao !== 'afastar') return;
+
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+
+    if (!encontro?.perfilTreino?.magias?.includes('Passo Nebuloso') ||
+        encontro.passoNebulosoGasto || encontro.rajadaUsada ||
+        encontro.defesaPacienteAtiva || encontro.turnoMonstro ||
+        encontro.furtividadePendente ||
+        encontro.pvJogador <= 0 || encontro.pvAdversario <= 0) {
+      return atual;
+    }
+
+    const distanciaAntes = encontro.distancia;
+    const distanciaDepois = direcao === 'aproximar'
+      ? Math.max(1.5, distanciaAntes - metros)
+      : distanciaAntes + metros;
+
+    if (direcao === 'aproximar' && distanciaDepois >= distanciaAntes) return atual;
+
+    return {
+      ...atual,
+      encontro: {
+        ...encontro,
+        distancia: Number(distanciaDepois.toFixed(2)),
+        passoNebulosoGasto: true,
+        passoNebulosoNestaRodada: true,
+        registroPassoNebuloso: `Passo Nebuloso · ${distanciaAntes} m → ${distanciaDepois.toFixed(2)} m`,
+      },
+    };
+  });
+}
+
 function rolarFurtividadeSimulacao() {
   const encontro = simulacaoCombate?.encontro;
   if (!encontro?.furtividadePendente) return;
@@ -1415,23 +1451,21 @@ function atacarNaSimulacao(ataque, rajada = false) {
   }
 
   const rolarDado = lados => 1 + Math.floor(Math.random() * lados);
-  const dadosAtaque = [rolarDado(20)];
+
   const adversarioAtordoado =
     (encontro.atordoadoAteRodada ?? 0) >= (encontro.rodada ?? 1);
 
-  if (encontro.escondido || adversarioAtordoado) {
-    dadosAtaque.push(rolarDado(20));
-  }
-
   const antesDoPrimeiroTurnoDoMonstro =
-  (encontro.rodada ?? 1) === 1 && !encontro.turnoMonstro;
+    (encontro.rodada ?? 1) === 1 && !encontro.turnoMonstro;
 
   const vantagemAssassinar =
     encontro.assassino2014 && antesDoPrimeiroTurnoDoMonstro;
 
-  if (encontro.escondido || adversarioAtordoado || vantagemAssassinar) {
-    dadosAtaque.push(rolarDado(20));
-  }
+  const temVantagem =
+    encontro.escondido || adversarioAtordoado || vantagemAssassinar;
+
+  const dadosAtaque = [rolarDado(20)];
+  if (temVantagem) dadosAtaque.push(rolarDado(20));
 
   const d20 = Math.max(...dadosAtaque);
   const total = d20 + bonus;
@@ -1487,7 +1521,7 @@ function atacarNaSimulacao(ataque, rajada = false) {
 function ativarRajadaSimulacao() {
   setSimulacaoCombate(atual => {
     const encontro = atual?.encontro;
-    if (!encontro?.recursoRajada?.saldo || encontro.rajadaUsada ||
+    if (!encontro?.recursoRajada?.saldo || encontro.passoNebulosoNestaRodada ||  encontro.rajadaUsada ||
         encontro.furtividadePendente || encontro.turnoMonstro ||
         encontro.pvAdversario <= 0 || encontro.pvJogador <= 0 ||
         (!encontro.edicao2024 && !encontro.ataqueAbertura)) return atual;
@@ -1789,6 +1823,8 @@ function avancarRodadaSimulacao() {
         ataquesAcaoExtras: [],
         turnoMonstro: null,
         rajadaUsada: false,
+        passoNebulosoNestaRodada: false,
+        registroPassoNebuloso: null,
         golpesRajada: [],
         golpesRajadaRestantes: 0,
         ultimoAtordoamento: null,
@@ -4530,6 +4566,67 @@ useEffect(() => {
                         </p>
                       )}
                     </>
+                  );
+                })()}
+
+                {simulacaoCombate?.encontro?.perfilTreino?.magias?.includes('Passo Nebuloso') && (() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const distanciaPedida = simulacaoCombate.distanciaTeleporte ?? '9';
+                  const metros = Number(distanciaPedida.replace(',', '.'));
+                  const indisponivel = encontro.passoNebulosoGasto || encontro.rajadaUsada ||
+                    encontro.defesaPacienteAtiva || encontro.turnoMonstro ||
+                    encontro.furtividadePendente ||
+                    encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
+                    !Number.isFinite(metros) || metros <= 0 || metros > 9;
+
+                  return (
+                    <div className="space-y-2 text-sm">
+                      <p>Passo Nebuloso · {encontro.passoNebulosoGasto ? 'Uso gratuito gasto' : '1 uso gratuito'}</p>
+
+                      {!encontro.passoNebulosoGasto && (
+                        <>
+                          <label className="flex items-center gap-2">
+                            Distância do teleporte (m)
+                            <input
+                              type="number"
+                              min="0.1"
+                              max="9"
+                              step="any"
+                              value={distanciaPedida}
+                              onChange={e => {
+                                const distanciaTeleporte = e.target.value;
+                                setSimulacaoCombate(atual => ({ ...atual, distanciaTeleporte }));
+                              }}
+                              className="w-20 rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                            />
+                          </label>
+
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={Boolean(indisponivel) || encontro.distancia <= 1.5}
+                              onClick={() => conjurarPassoNebulosoSimulacao('aproximar', distanciaPedida)}
+                              className="rounded-sm border border-[#c8a84b40] px-3 py-2 disabled:opacity-50"
+                            >
+                              Teleportar pra perto
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(indisponivel)}
+                              onClick={() => conjurarPassoNebulosoSimulacao('afastar', distanciaPedida)}
+                              className="rounded-sm border border-[#c8a84b40] px-3 py-2 disabled:opacity-50"
+                            >
+                              Teleportar pra longe
+                            </button>
+                          </div>
+                          <p className="text-xs text-[#b5a78e]">Use um destino livre que o personagem consiga ver.</p>
+                        </>
+                      )}
+
+                      {encontro.registroPassoNebuloso && (
+                        <p role="status">{encontro.registroPassoNebuloso}</p>
+                      )}
+                    </div>
                   );
                 })()}
 
