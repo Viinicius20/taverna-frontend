@@ -146,7 +146,7 @@ function Atributos2024({
   );
 }
 
-export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
+export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNoTreino }) {
   const nivelAtual = nivelValido(ficha.level ?? ficha.total_level);
   const [aba, setAba] = useState('simular');
   const [regras, setRegras] = useState(null);
