@@ -1664,6 +1664,21 @@ function usarGolpeAtordoanteSimulacao() {
   });
 }
 
+function aplicarDanoComHex(encontro, dano, origem) {
+  const pvJogador = Math.max(0, encontro.pvJogador - dano);
+
+  return {
+    pvJogador,
+    hexAtivo: Boolean(encontro.hexAtivo && pvJogador > 0),
+    testesHexPendentes: !encontro.hexAtivo || pvJogador === 0
+      ? []
+      : [
+          ...(encontro.testesHexPendentes ?? []),
+          ...(dano > 0 ? [{ origem, cd: Math.max(10, Math.floor(dano / 2)) }] : []),
+        ],
+  };
+}
+
 function resolverTurnoMonstro() {
   const encontro = simulacaoCombate?.encontro;
   if (!encontro?.ataqueAbertura || encontro.turnoMonstro ||
@@ -1776,7 +1791,7 @@ function resolverTurnoMonstro() {
       ...atual,
       encontro: {
         ...encontro,
-        pvJogador: Math.max(0, encontro.pvJogador - dano),
+        ...aplicarDanoComHex(encontro, dano, ataque.nome),
         turnoMonstro: {
           nome: ataque.nome,
           d20,
@@ -1827,7 +1842,7 @@ function rolarVenenoSimulacao() {
       erroInicio: null,
       encontro: {
         ...encontro,
-        pvJogador: Math.max(0, encontro.pvJogador - dano),
+        ...aplicarDanoComHex(encontro, dano, 'Veneno'),
         turnoMonstro: {
           ...encontro.turnoMonstro,
           venenoPendente: null,
@@ -1838,11 +1853,61 @@ function rolarVenenoSimulacao() {
   });
 }
 
+function rolarConcentracaoHexSimulacao() {
+  const encontro = simulacaoCombate?.encontro;
+  const teste = encontro?.testesHexPendentes?.[0];
+
+  if (!encontro?.hexAtivo || !teste || encontro.pvJogador <= 0 ||
+      encontro.turnoMonstro?.venenoPendente) return;
+
+  const salvaguardas = combat.saving_throws ?? {};
+  const valor = salvaguardas.con ?? salvaguardas.constitution;
+  const bonus = Number(valor);
+
+  if (valor == null || String(valor).trim() === '' || !Number.isInteger(bonus)) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Preencha o bônus da salvaguarda de CON na ficha.',
+    }));
+    return;
+  }
+
+  const d20 = 1 + Math.floor(Math.random() * 20);
+  const total = d20 + bonus;
+  const passou = total >= teste.cd;
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        hexAtivo: passou,
+        testesHexPendentes: passou ? encontro.testesHexPendentes.slice(1) : [],
+        turnoMonstro: {
+          ...encontro.turnoMonstro,
+          testesConcentracaoHex: [
+            ...(encontro.turnoMonstro?.testesConcentracaoHex ?? []),
+            { ...teste, d20, bonus, total, passou },
+          ],
+        },
+      },
+    };
+  });
+}
+
 function avancarRodadaSimulacao() {
   setSimulacaoCombate(atual => {
     const encontro = atual?.encontro;
-    if (!encontro?.turnoMonstro || encontro.turnoMonstro.venenoPendente ||
-        encontro.pvJogador <= 0 || encontro.pvAdversario <= 0) {
+    if (
+      !encontro?.turnoMonstro ||
+      encontro.turnoMonstro.venenoPendente ||
+      (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0) ||
+      encontro.pvJogador <= 0 ||
+      encontro.pvAdversario <= 0
+    ) {
       return atual;
     }
 
@@ -4632,8 +4697,11 @@ useEffect(() => {
                 {simulacaoCombate?.encontro && (() => {
                   const encontro = simulacaoCombate.encontro;
                   const turno = encontro.turnoMonstro;
-                  const podeAvancar = turno && !turno.venenoPendente &&
-                    encontro.pvJogador > 0 && encontro.pvAdversario > 0;
+                  const podeAvancar = turno &&
+                  !turno.venenoPendente &&
+                  !(encontro.hexAtivo && encontro.testesHexPendentes?.length > 0) &&
+                  encontro.pvJogador > 0 &&
+                  encontro.pvAdversario > 0;
 
                   return (
                     <div className="space-y-2 border-t border-[#c8a84b20] pt-3 text-sm">
@@ -4693,6 +4761,32 @@ useEffect(() => {
                         conjurarPassoNebulosoSimulacao={conjurarPassoNebulosoSimulacao}
                         resumirGolpeSimulacao={resumirGolpeSimulacao}
                       />
+
+                      {simulacaoCombate?.encontro && (() => {
+                        const encontro = simulacaoCombate.encontro;
+                        const teste = encontro.testesHexPendentes?.[0];
+
+                        return (
+                          <>
+                            {encontro.hexAtivo && teste && !encontro.turnoMonstro?.venenoPendente && (
+                              <button
+                                type="button"
+                                onClick={rolarConcentracaoHexSimulacao}
+                                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                              >
+                                Rolar CON pra manter Hex · CD {teste.cd} ({teste.origem})
+                              </button>
+                            )}
+
+                            {(encontro.turnoMonstro?.testesConcentracaoHex ?? []).map((resultado, indice) => (
+                              <p key={indice} role="status" className="text-sm text-[#b5a78e]">
+                                Hex · CON {resultado.total} contra CD {resultado.cd}
+                                {' · '}{resultado.passou ? 'Concentração mantida' : 'Concentração perdida'}
+                              </p>
+                            ))}
+                          </>
+                        );
+                      })()}
 
                       {podeAvancar && (
                         <button
