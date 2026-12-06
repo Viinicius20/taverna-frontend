@@ -1148,9 +1148,6 @@ async function iniciarSimulacaoCombate() {
 
   const metros = Number(distancia);
 
-  const caJogador = Number(combat.ac);
-  let pvJogador = Number(combat.hp);
-
   if (rascunho) {
     const nivelAtual = Number(ficha.level ?? ficha.total_level);
 
@@ -1218,6 +1215,9 @@ async function iniciarSimulacaoCombate() {
     classes: rascunho?.classes ?? [],
     habilidades: rascunho?.habilidades ?? [],
   };
+
+  const caJogador = Number(combat.ac);
+  let pvJogador = Number(combat.hp);
 
   const edicao2024 = String(rascunho?.edicao ?? ficha?.ruleset) === '2024';
   const recursoMonge = (ficha?.recursos ?? []).find(recurso =>
