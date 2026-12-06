@@ -1263,6 +1263,11 @@ async function iniciarSimulacaoCombate() {
         pvJogador,
         caJogador,
         perfilTreino,
+          limiteAtaquesAcao: perfilTreino.classes.some(classe =>
+            classe.classeCompendio === 'monk' && classe.nivel >= 5
+          ) ? 2 : 1,
+          ataquesAcaoExtras: [],
+          recursoRajada,
         recursoRajada,
         edicao2024,
         distancia: metros,
@@ -1358,10 +1363,6 @@ function rolarFurtividadeSimulacao() {
           cd,
           edicao2024,
           sucesso: escondido,
-          limiteAtaquesAcao: perfilTreino.classes.some(classe =>
-            classe.classeCompendio === 'monk' && classe.nivel >= 5
-          ) ? 2 : 1,
-          ataquesAcaoExtras: [],
         },
       },
     };
