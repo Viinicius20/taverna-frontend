@@ -3568,6 +3568,32 @@ useEffect(() => {
       : traduzirClasseParaExibicao(lista);
   }
 
+  function resumirGolpeSimulacao(golpe) {
+    if (!golpe) return '';
+
+    const partes = [];
+
+    if (golpe.dadosAtaque?.length) {
+      partes.push(`d20 ${golpe.dadosAtaque.join(' / ')} → ${golpe.total}`);
+    }
+
+    partes.push(
+      golpe.critico ? 'Crítico' : golpe.acertou ? 'Acertou' : 'Errou'
+    );
+
+    if (golpe.acertou) partes.push(`${golpe.dano} de dano`);
+
+    const teste = golpe.golpeAtordoante;
+    if (teste) {
+      partes.push(
+        `Golpe Atordoante: CON ${teste.total} contra CD ${teste.cd}`,
+        teste.atordoou ? 'Atordoado' : 'Resistiu'
+      );
+    }
+
+    return partes.join(' · ');
+  }
+
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
 
@@ -4427,11 +4453,16 @@ useEffect(() => {
                                   ` · Veneno: ${registro.turnoMonstro.resultadoVeneno.dano} de dano`}
                                 {' · Seus PV: '}{registro.pvJogador}
                                 {' · PV do adversário: '}{registro.pvAdversario}
+                                {registro.ataque && (
+                                  <div>
+                                    {registro.ataque.nome} · {resumirGolpeSimulacao(registro.ataque)}
+                                  </div>
+                                )}
+
                                 {(registro.golpesRajada ?? []).map((golpe, indice) => (
-                                  <span key={indice}>
-                                    {' · Rajada '}{indice + 1}{' · '}
-                                    {golpe.acertou ? `${golpe.dano} de dano` : 'Errou'}
-                                  </span>
+                                  <div key={indice}>
+                                    Rajada {indice + 1} · {resumirGolpeSimulacao(golpe)}
+                                  </div>
                                 ))}
                               </li>
                             ))}
