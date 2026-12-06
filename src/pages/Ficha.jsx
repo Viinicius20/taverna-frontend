@@ -879,6 +879,17 @@ export default function Ficha() {
   const [visualizacaoHabilidades, setVisualizacaoHabilidades] = useState(null);
   const [simulacaoCombate, setSimulacaoCombate] = useState(null);
 
+  const painelSimulacaoRef = useRef(null);
+  const painelSimulacaoAberto = Boolean(simulacaoCombate);
+
+  useEffect(() => {
+    const painel = painelSimulacaoRef.current;
+
+    if (painelSimulacaoAberto && painel && !painel.open) {
+      painel.showModal();
+    }
+  }, [painelSimulacaoAberto]);
+
   const [uploadandoAvatar, setUploadandoAvatar] = useState(false);
 
   const ASI_LEVELS = [4, 8, 12, 16, 19];
@@ -3191,7 +3202,6 @@ useEffect(() => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, []);
 
-
 async function buscarMensagensSecretas() {
   try {
     const res = await api.get(`/secret-messages/${id}`, {
@@ -4321,7 +4331,39 @@ useEffect(() => {
         </button>
 
         {simulacaoCombate && (
-          <section className="my-3 space-y-3 rounded-sm border border-[#c8a84b40] bg-[#161410] p-4">
+          <dialog
+              ref={painelSimulacaoRef}
+              aria-labelledby="titulo-simulacao-combate"
+              onCancel={evento => {
+                evento.preventDefault();
+
+                if (!simulacaoCombate.carregando && !simulacaoCombate.iniciando) {
+                  setSimulacaoCombate(null);
+                }
+              }}
+              className="fixed inset-y-0 left-auto right-0 m-0 h-full max-h-none
+                        w-full max-w-xl overflow-y-auto overscroll-contain border-0
+                        border-l border-[#c8a84b40] bg-[#161410] p-0 text-[#e8e0d8]
+                        backdrop:bg-black/50"
+            >
+              <header className="sticky top-0 z-10 flex items-center justify-between gap-4
+                                border-b border-[#c8a84b40] bg-[#161410] px-5 py-4">
+                <h2 id="titulo-simulacao-combate" style={cinzel} className="text-sm text-[#e1c77c]">
+                  Simulação de combate
+                </h2>
+
+                <button
+                  type="button"
+                  disabled={simulacaoCombate.carregando || simulacaoCombate.iniciando}
+                  onClick={() => setSimulacaoCombate(null)}
+                  className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs
+                            text-[#e1c77c] disabled:opacity-50"
+                >
+                  Fechar
+                </button>
+              </header>
+
+              <div className="space-y-3 p-5">
             {rascunhoParaTreino?.personagemId === id && (
               <label className="flex flex-wrap items-center gap-2 text-sm">
                 Personagem no treino
@@ -4839,16 +4881,8 @@ useEffect(() => {
                 )}
               </>
             )}
-
-            <button
-              type="button"
-              disabled={simulacaoCombate.carregando || simulacaoCombate.iniciando}
-              onClick={() => setSimulacaoCombate(null)}
-              className="block text-xs text-[#e1c77c] hover:underline disabled:opacity-50"
-            >
-              Fechar simulação
-            </button>
-          </section>
+            </div>
+          </dialog>
         )}
       </>
     )}
