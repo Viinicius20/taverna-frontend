@@ -1173,6 +1173,14 @@ async function iniciarSimulacaoCombate() {
     erroInicio: null,
   }));
 
+  const edicao2024 = String(ficha?.ruleset) === '2024';
+  const recursoMonge = (ficha?.recursos ?? []).find(recurso =>
+    ['ki', 'foco', 'focus'].includes(
+      String(recurso?.nome ?? recurso?.name ?? '').trim().toLowerCase()
+    )
+  );
+  const saldoMonge = Number(recursoMonge?.atual);
+
   try {
     const { data } = await api.get(
       `/simulacao-combate/adversarios/${encodeURIComponent(monstroId)}`
@@ -1202,6 +1210,10 @@ async function iniciarSimulacaoCombate() {
         furtividadePendente: temOndeSeEsconder && tentarFurtividade,
         pvJogador,
         caJogador,
+        recursoRajada: Number.isInteger(saldoMonge) && saldoMonge >= 0
+          ? { nome: recursoMonge.nome ?? recursoMonge.name, saldo: saldoMonge }
+          : null,
+        edicao2024,
       },
     }));
   } catch {
@@ -1299,10 +1311,12 @@ function rolarFurtividadeSimulacao() {
   });
 }
 
-function atacarNaSimulacao(ataque) {
+function atacarNaSimulacao(ataque, rajada = false) {
   const encontro = simulacaoCombate?.encontro;
-  if (!encontro || encontro.furtividadePendente ||
-      encontro.ataqueAbertura || encontro.pvAdversario <= 0) return;
+  if (!encontro || encontro.furtividadePendente || encontro.turnoMonstro ||
+      encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
+
+  if (rajada ? !(encontro.golpesRajadaRestantes > 0) : encontro.ataqueAbertura) return;
 
   const bonus = Number(ataque.bonus || 0);
   const expressao = String(ataque.dano ?? '').replace(/\s+/g, '').toLowerCase();
@@ -1343,6 +1357,16 @@ function atacarNaSimulacao(ataque) {
     ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
     : 0;
 
+  const resultado = {
+    nome: ataque.nome,
+    dadosAtaque,
+    dadosDano,
+    total,
+    acertou,
+    critico,
+    dano,
+  };
+
   setSimulacaoCombate(atual => {
     if (atual?.encontro !== encontro) return atual;
 
@@ -1354,14 +1378,36 @@ function atacarNaSimulacao(ataque) {
         escondido: false,
         cdParaEncontrar: null,
         pvAdversario: Math.max(0, encontro.pvAdversario - dano),
-        ataqueAbertura: {
-          nome: ataque.nome,
-          dadosAtaque,
-          total,
-          acertou,
-          critico,
-          dano,
+        ataqueAbertura: rajada ? encontro.ataqueAbertura : resultado,
+        golpesRajada: rajada
+          ? [...(encontro.golpesRajada ?? []), resultado]
+          : encontro.golpesRajada,
+        golpesRajadaRestantes: rajada
+          ? encontro.golpesRajadaRestantes - 1
+          : encontro.golpesRajadaRestantes,
+      },
+    };
+  });
+}
+
+function ativarRajadaSimulacao() {
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+    if (!encontro?.recursoRajada?.saldo || encontro.rajadaUsada ||
+        encontro.furtividadePendente || encontro.turnoMonstro ||
+        encontro.pvAdversario <= 0 || encontro.pvJogador <= 0 ||
+        (!encontro.edicao2024 && !encontro.ataqueAbertura)) return atual;
+
+    return {
+      ...atual,
+      encontro: {
+        ...encontro,
+        recursoRajada: {
+          ...encontro.recursoRajada,
+          saldo: encontro.recursoRajada.saldo - 1,
         },
+        rajadaUsada: true,
+        golpesRajadaRestantes: 2,
       },
     };
   });
@@ -1531,6 +1577,7 @@ function avancarRodadaSimulacao() {
           {
             rodada,
             ataque: encontro.ataqueAbertura,
+            golpesRajada: encontro.golpesRajada ?? [],
             turnoMonstro: encontro.turnoMonstro,
             pvJogador: encontro.pvJogador,
             pvAdversario: encontro.pvAdversario,
@@ -1538,6 +1585,9 @@ function avancarRodadaSimulacao() {
         ],
         ataqueAbertura: null,
         turnoMonstro: null,
+        rajadaUsada: false,
+        golpesRajada: [],
+        golpesRajadaRestantes: 0,
       },
     };
   });
@@ -4126,6 +4176,55 @@ useEffect(() => {
                   );
                 })()}
 
+                {simulacaoCombate?.encontro && (() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const garras = ataques.find(ataque =>
+                    String(ataque.nome ?? '').trim().toLowerCase() === 'garras de gato'
+                  );
+
+                  if (!encontro.recursoRajada || !garras) return null;
+
+                  return (
+                    <div className="space-y-2 text-sm text-[#b5a78e]">
+                      <p>{encontro.recursoRajada.nome} no treino: {encontro.recursoRajada.saldo}</p>
+
+                      {encontro.pvAdversario > 0 && encontro.pvJogador > 0 &&
+                        !encontro.furtividadePendente && !encontro.turnoMonstro && (
+                          <>
+                            {!encontro.rajadaUsada && (encontro.edicao2024 || encontro.ataqueAbertura) && (
+                              <button
+                                type="button"
+                                disabled={encontro.recursoRajada.saldo === 0}
+                                onClick={ativarRajadaSimulacao}
+                                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-[#e1c77c] disabled:opacity-50"
+                              >
+                                Rajada de Golpes · gastar 1 {encontro.recursoRajada.nome}
+                              </button>
+                            )}
+
+                            {encontro.golpesRajadaRestantes > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => atacarNaSimulacao(garras, true)}
+                                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-[#e1c77c]"
+                              >
+                                Rolar golpe da Rajada · {encontro.golpesRajadaRestantes} restantes
+                              </button>
+                            )}
+                          </>
+                        )}
+
+                      {(encontro.golpesRajada ?? []).map((golpe, indice) => (
+                        <p key={indice}>
+                          Rajada {indice + 1} · Total {golpe.total}
+                          {' · '}{golpe.critico ? 'Crítico' : golpe.acertou ? 'Acertou' : 'Errou'}
+                          {golpe.acertou && ` · ${golpe.dano} de dano`}
+                        </p>
+                      ))}
+                    </div>
+                  );
+                })()}
+
                 <p className="text-sm text-[#b5a78e]">
                   Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
                 </p>
@@ -4212,6 +4311,12 @@ useEffect(() => {
                                   ` · Veneno: ${registro.turnoMonstro.resultadoVeneno.dano} de dano`}
                                 {' · Seus PV: '}{registro.pvJogador}
                                 {' · PV do adversário: '}{registro.pvAdversario}
+                                {(registro.golpesRajada ?? []).map((golpe, indice) => (
+                                  <span key={indice}>
+                                    {' · Rajada '}{indice + 1}{' · '}
+                                    {golpe.acertou ? `${golpe.dano} de dano` : 'Errou'}
+                                  </span>
+                                ))}
                               </li>
                             ))}
                           </ol>
