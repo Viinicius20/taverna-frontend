@@ -1449,7 +1449,16 @@ function resolverTurnoMonstro() {
       encontro: {
         ...encontro,
         pvJogador: Math.max(0, encontro.pvJogador - dano),
-        turnoMonstro: { nome: ataque.nome, d20, total, acertou, critico, dano },
+        turnoMonstro: {
+          nome: ataque.nome,
+          d20,
+          total,
+          acertou,
+          critico,
+          dano,
+          movimento,
+          venenoPendente: acertou ? ataque.veneno : null,
+        },
       },
     };
   });
@@ -4078,11 +4087,23 @@ useEffect(() => {
                       {ataque.nome} · d20 {ataque.dadosAtaque.join(' / ')}
                       {' · Total '}{ataque.total}
                       {' · '}{ataque.critico ? 'Crítico' : ataque.acertou ? 'Acertou' : 'Errou'}
+                      {ataque.acertou && ` · ${ataque.dano} de dano`}
                       {ataque.acertou && ataque.dadosDano?.length > 0 &&
                         ` · Dados de dano: ${ataque.dadosDano.join(' + ')}`}
                     </p>
                   );
                 })()}
+
+              {simulacaoCombate?.encontro?.turnoMonstro?.venenoPendente &&
+                simulacaoCombate.encontro.pvJogador > 0 && (
+                  <button
+                    type="button"
+                    onClick={rolarVenenoSimulacao}
+                    className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                  >
+                    Rolar salvaguarda de CON
+                  </button>
+                )}
 
                 <p className="text-sm text-[#b5a78e]">
                   Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
