@@ -1358,6 +1358,10 @@ function rolarFurtividadeSimulacao() {
           cd,
           edicao2024,
           sucesso: escondido,
+          limiteAtaquesAcao: perfilTreino.classes.some(classe =>
+            classe.classeCompendio === 'monk' && classe.nivel >= 5
+          ) ? 2 : 1,
+          ataquesAcaoExtras: [],
         },
       },
     };
@@ -1369,7 +1373,15 @@ function atacarNaSimulacao(ataque, rajada = false) {
   if (!encontro || encontro.furtividadePendente || encontro.turnoMonstro ||
       encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
 
-  if (rajada ? !(encontro.golpesRajadaRestantes > 0) : encontro.ataqueAbertura) return;
+  const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
+  const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) + ataquesAcaoExtras.length;
+  const limite = encontro.limiteAtaquesAcao ?? 1;
+
+  if (
+    rajada
+      ? !(encontro.golpesRajadaRestantes > 0)
+      : encontro.rajadaUsada || ataquesFeitos >= limite
+  ) return;
 
   const bonus = Number(ataque.bonus || 0);
   const expressao = String(ataque.dano ?? '').replace(/\s+/g, '').toLowerCase();
@@ -1436,7 +1448,12 @@ function atacarNaSimulacao(ataque, rajada = false) {
         escondido: false,
         cdParaEncontrar: null,
         pvAdversario: Math.max(0, encontro.pvAdversario - dano),
-        ataqueAbertura: rajada ? encontro.ataqueAbertura : resultado,
+        ataqueAbertura: rajada || encontro.ataqueAbertura
+          ? encontro.ataqueAbertura
+          : resultado,
+        ataquesAcaoExtras: !rajada && encontro.ataqueAbertura
+          ? [...ataquesAcaoExtras, resultado]
+          : ataquesAcaoExtras,
         golpesRajada: rajada
           ? [...(encontro.golpesRajada ?? []), resultado]
           : encontro.golpesRajada,
@@ -1476,8 +1493,12 @@ function usarGolpeAtordoanteSimulacao() {
   if (!encontro || encontro.edicao2024 || encontro.turnoMonstro ||
       !encontro.recursoRajada?.saldo || encontro.pvAdversario <= 0) return;
 
-  const ultimoGolpe =
-    encontro.golpesRajada?.at(-1) ?? encontro.ataqueAbertura;
+  const veioDaRajada = Boolean(encontro.golpesRajada?.length);
+  const veioDoAtaqueExtra = !veioDaRajada && Boolean(encontro.ataquesAcaoExtras?.length);
+
+  const ultimoGolpe = encontro.golpesRajada?.at(-1) ??
+    encontro.ataquesAcaoExtras?.at(-1) ??
+    encontro.ataqueAbertura;
 
   if (!ultimoGolpe?.acertou || ultimoGolpe.golpeAtordoante) return;
 
@@ -1525,7 +1546,12 @@ function usarGolpeAtordoanteSimulacao() {
           ...encontro.recursoRajada,
           saldo: encontro.recursoRajada.saldo - 1,
         },
-        ataqueAbertura: veioDaRajada ? encontro.ataqueAbertura : golpeMarcado,
+        ataqueAbertura: veioDaRajada || veioDoAtaqueExtra
+          ? encontro.ataqueAbertura
+          : golpeMarcado,
+        ataquesAcaoExtras: veioDoAtaqueExtra
+          ? [...encontro.ataquesAcaoExtras.slice(0, -1), golpeMarcado]
+          : encontro.ataquesAcaoExtras,
         golpesRajada: veioDaRajada
           ? [...encontro.golpesRajada.slice(0, -1), golpeMarcado]
           : encontro.golpesRajada,
@@ -1721,9 +1747,11 @@ function avancarRodadaSimulacao() {
             turnoMonstro: encontro.turnoMonstro,
             pvJogador: encontro.pvJogador,
             pvAdversario: encontro.pvAdversario,
+            ataquesAcaoExtras: encontro.ataquesAcaoExtras ?? [],
           },
         ],
         ataqueAbertura: null,
+        ataquesAcaoExtras: [],
         turnoMonstro: null,
         rajadaUsada: false,
         golpesRajada: [],
@@ -4323,7 +4351,14 @@ useEffect(() => {
             {simulacaoCombate?.encontro && (
               <>
                 {!simulacaoCombate.encontro.furtividadePendente &&
-                  !simulacaoCombate.encontro.ataqueAbertura && (
+                  !simulacaoCombate.encontro.rajadaUsada &&
+                  !simulacaoCombate.encontro.turnoMonstro &&
+                  simulacaoCombate.encontro.pvAdversario > 0 &&
+                  simulacaoCombate.encontro.pvJogador > 0 &&
+                  (
+                    Number(Boolean(simulacaoCombate.encontro.ataqueAbertura)) +
+                    (simulacaoCombate.encontro.ataquesAcaoExtras?.length ?? 0)
+                  ) < (simulacaoCombate.encontro.limiteAtaquesAcao ?? 1) && (
                     <div className="space-y-2">
                       <p className="text-xs text-[#b5a78e]">
                         Escolha um ataque que alcance o adversário à distância atual.
@@ -4362,6 +4397,12 @@ useEffect(() => {
                     </p>
                   );
                 })()}
+
+                {(simulacaoCombate.encontro.ataquesAcaoExtras ?? []).map((golpe, indice) => (
+                  <p key={indice} className="text-sm text-[#b5a78e]">
+                    Ataque {indice + 2} · {golpe.nome} · {resumirGolpeSimulacao(golpe)}
+                  </p>
+                ))}
 
                 {simulacaoCombate?.encontro && (() => {
                   const encontro = simulacaoCombate.encontro;
@@ -4414,7 +4455,9 @@ useEffect(() => {
 
                 {simulacaoCombate?.encontro && (() => {
                   const encontro = simulacaoCombate.encontro;
-                  const golpe = encontro.golpesRajada?.at(-1) ?? encontro.ataqueAbertura;
+                  const golpe = encontro.golpesRajada?.at(-1) ??
+                    encontro.ataquesAcaoExtras?.at(-1) ??
+                    encontro.ataqueAbertura;
                   const teste = encontro.ultimoAtordoamento;
                   const nomeGolpe = String(golpe?.nome ?? '').trim().toLowerCase();
 
