@@ -1344,7 +1344,12 @@ function atacarNaSimulacao(ataque, rajada = false) {
 
   const rolarDado = lados => 1 + Math.floor(Math.random() * lados);
   const dadosAtaque = [rolarDado(20)];
-  if (encontro.escondido) dadosAtaque.push(rolarDado(20));
+  const adversarioAtordoado =
+    (encontro.atordoadoAteRodada ?? 0) >= (encontro.rodada ?? 1);
+
+  if (encontro.escondido || adversarioAtordoado) {
+    dadosAtaque.push(rolarDado(20));
+  }
 
   const d20 = Math.max(...dadosAtaque);
   const total = d20 + bonus;
@@ -1413,10 +1418,89 @@ function ativarRajadaSimulacao() {
   });
 }
 
+function usarGolpeAtordoanteSimulacao() {
+  const encontro = simulacaoCombate?.encontro;
+  if (!encontro || encontro.edicao2024 || encontro.turnoMonstro ||
+      !encontro.recursoRajada?.saldo || encontro.pvAdversario <= 0) return;
+
+  const ultimoGolpe =
+    encontro.golpesRajada?.at(-1) ?? encontro.ataqueAbertura;
+
+  if (!ultimoGolpe?.acertou || ultimoGolpe.golpeAtordoante) return;
+
+  const sabedoria = Number(ficha?.attributes?.wis ?? ficha?.attributes?.wisdom);
+  const proficiencia = Number(combat.proficiency_bonus);
+  const salvaguardas = encontro.adversario.saving_throws ?? {};
+  const atributos = encontro.adversario.attributes ?? {};
+  const conMonstro = Number(atributos.con ?? atributos.constitution);
+  const bonusCon = Number(
+    salvaguardas.con ?? salvaguardas.constitution ??
+    Math.floor((conMonstro - 10) / 2)
+  );
+
+  if (!Number.isFinite(sabedoria) || !Number.isInteger(proficiencia) ||
+      proficiencia < 2 || !Number.isInteger(bonusCon)) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Confira a Sabedoria e a proficiência da ficha e a Constituição do adversário.',
+    }));
+    return;
+  }
+
+  const cd = 8 + proficiencia + Math.floor((sabedoria - 10) / 2);
+  const d20 = 1 + Math.floor(Math.random() * 20);
+  const total = d20 + bonusCon;
+  const atordoou = total < cd;
+  const rodada = encontro.rodada ?? 1;
+  const resultado = { d20, total, cd, atordoou };
+  const golpeMarcado = { ...ultimoGolpe, golpeAtordoante: resultado };
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    const veioDaRajada = Boolean(encontro.golpesRajada?.length);
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        recursoRajada: {
+          ...encontro.recursoRajada,
+          saldo: encontro.recursoRajada.saldo - 1,
+        },
+        ataqueAbertura: veioDaRajada ? encontro.ataqueAbertura : golpeMarcado,
+        golpesRajada: veioDaRajada
+          ? [...encontro.golpesRajada.slice(0, -1), golpeMarcado]
+          : encontro.golpesRajada,
+        atordoadoAteRodada: atordoou
+          ? rodada + 1
+          : encontro.atordoadoAteRodada,
+        ultimoAtordoamento: resultado,
+      },
+    };
+  });
+}
+
 function resolverTurnoMonstro() {
   const encontro = simulacaoCombate?.encontro;
   if (!encontro?.ataqueAbertura || encontro.turnoMonstro ||
       encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
+
+  if ((encontro.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)) {
+    setSimulacaoCombate(atual => {
+      if (atual?.encontro !== encontro) return atual;
+
+      return {
+        ...atual,
+        encontro: {
+          ...encontro,
+          turnoMonstro: { mensagem: 'O adversário perdeu o turno por estar atordoado.' },
+        },
+      };
+    });
+    return;
+  }
 
   const acoes = Array.isArray(encontro.adversario.actions)
     ? encontro.adversario.actions
@@ -1588,6 +1672,7 @@ function avancarRodadaSimulacao() {
         rajadaUsada: false,
         golpesRajada: [],
         golpesRajadaRestantes: 0,
+        ultimoAtordoamento: null,
       },
     };
   });
@@ -4222,6 +4307,37 @@ useEffect(() => {
                         </p>
                       ))}
                     </div>
+                  );
+                })()}
+
+                {simulacaoCombate?.encontro && (() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const golpe = encontro.golpesRajada?.at(-1) ?? encontro.ataqueAbertura;
+                  const teste = encontro.ultimoAtordoamento;
+                  const nomeGolpe = String(golpe?.nome ?? '').trim().toLowerCase();
+
+                  return (
+                    <>
+                      {!encontro.edicao2024 && !encontro.turnoMonstro &&
+                        encontro.pvAdversario > 0 && encontro.recursoRajada?.saldo > 0 &&
+                        golpe?.acertou && !golpe.golpeAtordoante &&
+                        nomeGolpe === 'garras de gato' && (
+                          <button
+                            type="button"
+                            onClick={usarGolpeAtordoanteSimulacao}
+                            className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                          >
+                            Golpe Atordoante · gastar 1 {encontro.recursoRajada.nome}
+                          </button>
+                        )}
+
+                      {teste && (
+                        <p role="status">
+                          Golpe Atordoante · CON {teste.total} contra CD {teste.cd}
+                          {' · '}{teste.atordoou ? 'Adversário atordoado' : 'Adversário resistiu'}
+                        </p>
+                      )}
+                    </>
                   );
                 })()}
 
