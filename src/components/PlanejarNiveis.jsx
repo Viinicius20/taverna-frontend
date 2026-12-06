@@ -231,6 +231,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
   const classeCompendio = nomeClasseSemAcento === 'barbaro'
     ? 'barbarian'
     : (normalizarClasseParaEN(nome)?.trim().toLowerCase() || id);
+    
 
     const anterior = niveisPorClasse.get(id);
     const nivel = (anterior?.nivel ?? 0) + 1;
@@ -357,6 +358,44 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar }) {
       });
     }
   });
+
+  function usarRascunhoNoTreino() {
+    const classes = Array.from(niveisPorClasse, ([id, classe]) => {
+      const nomeNormalizado = normalizar(classe.nome);
+      const classeCompendio = nomeNormalizado === 'barbaro'
+        ? 'barbarian'
+        : (normalizarClasseParaEN(classe.nome)?.trim().toLowerCase() || id);
+
+      return {
+        ...classe,
+        classeCompendio,
+        subclasse: subclassesDaEdicao[classeCompendio] || null,
+      };
+    });
+
+    const habilidades = habilidadesCompendio.filter(carta =>
+      classes.some(classe =>
+        carta.classe === classe.classeCompendio &&
+        carta.nivel_classe != null &&
+        Number(carta.nivel_classe) <= classe.nivel &&
+        (
+          carta.categoria === 'habilidade' ||
+          (
+            carta.categoria === 'habilidade_subclasse' &&
+            Boolean(classe.subclasse) &&
+            carta.mecanica?.subclasse === classe.subclasse
+          )
+        )
+      )
+    );
+
+    onUsarNoTreino?.({
+      edicao: edicaoCompendio,
+      nivel: classes.reduce((soma, classe) => soma + classe.nivel, 0),
+      classes,
+      habilidades,
+    });
+  }
 
 useEffect(() => {
   let ativo = true;
@@ -703,6 +742,17 @@ function compararRascunhos() {
               >
                 Salvar rascunho
               </button>
+            
+            {onUsarNoTreino && (
+              <button
+                type="button"
+                onClick={usarRascunhoNoTreino}
+                disabled={!consistentes || !compendioAtual || Boolean(compendioAtual.erro)}
+                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] disabled:opacity-50"
+              >
+                Usar no treino
+              </button>
+            )}
 
               <button
                 type="button"

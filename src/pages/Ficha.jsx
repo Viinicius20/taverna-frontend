@@ -931,6 +931,7 @@ export default function Ficha() {
   const [resultadoConcentracao, setResultadoConcentracao] = useState(null);
   const [rolandoMorte, setRolandoMorte] = useState(false);
   const [resultadoMorte, setResultadoMorte] = useState(null);
+  const [rascunhoParaTreino, setRascunhoParaTreino] = useState(null);
 
   const ACOES_COMBATE = {
   'Attack': 'Faça um ataque corpo a corpo ou à distância.',
@@ -6216,6 +6217,10 @@ useEffect(() => {
             personagemId={id}
             ficha={ficha}
             onFechar={() => setPlanejandoNiveis(false)}
+            onUsarNoTreino={rascunho => {
+              setRascunhoParaTreino({ personagemId: id, ...rascunho });
+              setPlanejandoNiveis(false);
+            }}
           />
         )}
 
