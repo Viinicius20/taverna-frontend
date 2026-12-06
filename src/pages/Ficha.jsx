@@ -1510,6 +1510,39 @@ function rolarVenenoSimulacao() {
   });
 }
 
+function avancarRodadaSimulacao() {
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+    if (!encontro?.turnoMonstro || encontro.turnoMonstro.venenoPendente ||
+        encontro.pvJogador <= 0 || encontro.pvAdversario <= 0) {
+      return atual;
+    }
+
+    const rodada = encontro.rodada ?? 1;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        rodada: rodada + 1,
+        historicoRodadas: [
+          ...(encontro.historicoRodadas ?? []),
+          {
+            rodada,
+            ataque: encontro.ataqueAbertura,
+            turnoMonstro: encontro.turnoMonstro,
+            pvJogador: encontro.pvJogador,
+            pvAdversario: encontro.pvAdversario,
+          },
+        ],
+        ataqueAbertura: null,
+        turnoMonstro: null,
+      },
+    };
+  });
+}
+
 function abrirProximaPendencia(fila) {
   const [proxima, ...resto] = fila;
   setFilaPendencias(resto);
@@ -4093,17 +4126,6 @@ useEffect(() => {
                   );
                 })()}
 
-              {simulacaoCombate?.encontro?.turnoMonstro?.venenoPendente &&
-                simulacaoCombate.encontro.pvJogador > 0 && (
-                  <button
-                    type="button"
-                    onClick={rolarVenenoSimulacao}
-                    className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
-                  >
-                    Rolar salvaguarda de CON
-                  </button>
-                )}
-
                 <p className="text-sm text-[#b5a78e]">
                   Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
                 </p>
@@ -4157,6 +4179,55 @@ useEffect(() => {
                       {' · '}{teste.passou ? 'Sucesso, metade do dano' : 'Falha, dano inteiro'}
                       {' · '}{teste.dano} de {teste.danoRolado} de dano
                     </p>
+                  );
+                })()}
+
+                {simulacaoCombate?.encontro && (() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const turno = encontro.turnoMonstro;
+                  const podeAvancar = turno && !turno.venenoPendente &&
+                    encontro.pvJogador > 0 && encontro.pvAdversario > 0;
+
+                  return (
+                    <div className="space-y-2 border-t border-[#c8a84b20] pt-3 text-sm">
+                      <p>Rodada {encontro.rodada ?? 1}</p>
+
+                      {!!encontro.historicoRodadas?.length && (
+                        <details>
+                          <summary className="cursor-pointer text-[#e1c77c]">
+                            Rodadas anteriores
+                          </summary>
+                          <ol className="mt-2 space-y-2 text-[#b5a78e]">
+                            {encontro.historicoRodadas.map(registro => (
+                              <li key={registro.rodada}>
+                                <strong>Rodada {registro.rodada}</strong>
+                                {' · '}{registro.ataque.nome}
+                                {registro.ataque.acertou
+                                  ? ` causou ${registro.ataque.dano} de dano`
+                                  : ' errou'}
+                                {' · '}{registro.turnoMonstro.mensagem ?? (
+                                  `${registro.turnoMonstro.nome}: ${registro.turnoMonstro.dano} de dano`
+                                )}
+                                {registro.turnoMonstro.resultadoVeneno &&
+                                  ` · Veneno: ${registro.turnoMonstro.resultadoVeneno.dano} de dano`}
+                                {' · Seus PV: '}{registro.pvJogador}
+                                {' · PV do adversário: '}{registro.pvAdversario}
+                              </li>
+                            ))}
+                          </ol>
+                        </details>
+                      )}
+
+                      {podeAvancar && (
+                        <button
+                          type="button"
+                          onClick={avancarRodadaSimulacao}
+                          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                        >
+                          Próxima rodada
+                        </button>
+                      )}
+                    </div>
                   );
                 })()}
 
