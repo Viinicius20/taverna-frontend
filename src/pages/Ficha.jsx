@@ -4682,6 +4682,18 @@ useEffect(() => {
                         </details>
                       )}
 
+                      <AcoesDoTreino
+                        simulacaoCombate={simulacaoCombate}
+                        setSimulacaoCombate={setSimulacaoCombate}
+                        ataques={ataques}
+                        atacarNaSimulacao={atacarNaSimulacao}
+                        ativarRajadaSimulacao={ativarRajadaSimulacao}
+                        usarGolpeAtordoanteSimulacao={usarGolpeAtordoanteSimulacao}
+                        conjurarHexSimulacao={conjurarHexSimulacao}
+                        conjurarPassoNebulosoSimulacao={conjurarPassoNebulosoSimulacao}
+                        resumirGolpeSimulacao={resumirGolpeSimulacao}
+                      />
+
                       {podeAvancar && (
                         <button
                           type="button"
@@ -4694,18 +4706,6 @@ useEffect(() => {
                     </div>
                   );
                 })()}
-
-                <AcoesDoTreino
-                  simulacaoCombate={simulacaoCombate}
-                  setSimulacaoCombate={setSimulacaoCombate}
-                  ataques={ataques}
-                  atacarNaSimulacao={atacarNaSimulacao}
-                  ativarRajadaSimulacao={ativarRajadaSimulacao}
-                  usarGolpeAtordoanteSimulacao={usarGolpeAtordoanteSimulacao}
-                  conjurarHexSimulacao={conjurarHexSimulacao}
-                  conjurarPassoNebulosoSimulacao={conjurarPassoNebulosoSimulacao}
-                  resumirGolpeSimulacao={resumirGolpeSimulacao}
-                />
 
                 {simulacaoCombate.encontro.pvJogador === 0 && (
                   <p role="status">Você chegou a 0 PV no treino.</p>
