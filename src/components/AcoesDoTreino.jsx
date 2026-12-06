@@ -34,11 +34,7 @@ export default function AcoesDoTreino({
                                   {!encontro.rajadaUsada && (encontro.edicao2024 || encontro.ataqueAbertura) && (
                                     <button
                                       type="button"
-                                      disabled={
-                                        encontro.recursoRajada.saldo === 0 ||
-                                        encontro.passoNebulosoNestaRodada ||
-                                        encontro.hexNestaRodada
-                                    }
+                                      disabled={!acaoBonusDisponivel(encontro) || encontro.recursoRajada.saldo === 0}
                                       onClick={ativarRajadaSimulacao}
                                       className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-[#e1c77c] disabled:opacity-50"
                                     >
@@ -102,12 +98,7 @@ export default function AcoesDoTreino({
       
                       {simulacaoCombate?.encontro?.perfilTreino?.magias?.includes('Hex') && (() => {
                         const encontro = simulacaoCombate.encontro;
-                        const indisponivel = encontro.passoNebulosoNestaRodada ||
-                          encontro.rajadaUsada || encontro.defesaPacienteAtiva ||
-                          encontro.turnoMonstro || encontro.furtividadePendente ||
-                          encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
-                          encontro.hexNestaRodada ||
-                          encontro.distancia > 27;
+                        const indisponivel = !acaoBonusDisponivel(encontro) || encontro.distancia > 27;
       
                         return (
                           <div className="space-y-2 text-sm">
@@ -144,11 +135,10 @@ export default function AcoesDoTreino({
                         const encontro = simulacaoCombate.encontro;
                         const distanciaPedida = simulacaoCombate.distanciaTeleporte ?? '9';
                         const metros = Number(distanciaPedida.replace(',', '.'));
-                        const indisponivel = encontro.passoNebulosoGasto || encontro.rajadaUsada ||
-                          encontro.defesaPacienteAtiva || encontro.turnoMonstro ||
-                          encontro.furtividadePendente ||
-                          encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
-                          !Number.isFinite(metros) || metros <= 0 || metros > 9;
+                        const indisponivel =
+                        !acaoBonusDisponivel(encontro) ||
+                        encontro.passoNebulosoGasto ||
+                        !Number.isFinite(metros) || metros <= 0 || metros > 9;
       
                         return (
                           <div className="space-y-2 text-sm">
