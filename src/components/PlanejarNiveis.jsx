@@ -394,7 +394,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
     for (const [chave] of ATRIBUTOS) {
       if (atributos[chave] == null) continue;
 
-      const aumento = melhorias > 0 ? Number(aumentos[chave] ?? 0) : 0;
+      const aumento = Number(aumentos[chave] ?? 0);
       atributosFinais[chave] = Number(atributos[chave]) + aumento;
     }
 
