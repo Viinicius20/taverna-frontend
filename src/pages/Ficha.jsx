@@ -4447,14 +4447,19 @@ useEffect(() => {
                   Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
                 </p>
 
-                {simulacaoCombate.encontro.pvAdversario === 0 ? (
+                {simulacaoCombate.encontro.pvAdversario <= 0 &&
+                simulacaoCombate.encontro.pvJogador > 0 && (
                   <p role="status">Adversário derrotado.</p>
-                ) : simulacaoCombate.encontro.ataqueAbertura &&
-                    !simulacaoCombate.encontro.turnoMonstro && (
+                )}
+
+              {simulacaoCombate.encontro.pvJogador > 0 &&
+                simulacaoCombate.encontro.pvAdversario > 0 &&
+                simulacaoCombate.encontro.ataqueAbertura &&
+                !simulacaoCombate.encontro.turnoMonstro && (
                   <button
                     type="button"
                     onClick={resolverTurnoMonstro}
-                    className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                    className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
                   >
                     Encerrar turno
                   </button>
