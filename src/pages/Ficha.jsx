@@ -1798,21 +1798,67 @@ function aplicarDanoComHex(encontro, dano, origem) {
   };
 }
 
+function encerrarTurnoJogadorTreino() {
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+    if (encontro?.faseIniciativa !== 'jogador' || encontro.pvJogador <= 0) return atual;
+
+    return {
+      ...atual,
+      encontro: { ...encontro, faseIniciativa: 'depois' },
+    };
+  });
+}
+
+function comecarTurnoJogadorTreino() {
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+
+    if (encontro?.faseIniciativa !== 'antes' || encontro.pvJogador <= 0 ||
+        proximoAdversarioDaRodada(encontro) ||
+        encontro.turnoMonstro?.venenoPendente ||
+        (encontro.hexAtivo && encontro.testesHexPendentes?.length)) return atual;
+
+    return {
+      ...atual,
+      encontro: {
+        ...encontro,
+        faseIniciativa: 'jogador',
+        turnosMonstros: [
+          ...(encontro.turnosMonstros ?? []),
+          ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
+        ],
+        turnoMonstro: null,
+      },
+    };
+  });
+}
+
 function proximoAdversarioDaRodada(encontro) {
-  if (!encontro) return null;
+  if (!encontro?.iniciativa ||
+    !['antes', 'depois'].includes(encontro.faseIniciativa)) return null;
 
   const turnos = [
     ...(encontro.turnosMonstros ?? []),
     ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
   ];
 
-  const alvo = encontro.alvos?.find(item => {
-    const pv = item.id === encontro.alvoSelecionadoId
-      ? encontro.pvAdversario
-      : item.pvAdversario;
+  const posicaoJogador = encontro.iniciativa.findIndex(item => item.id === 'jogador');
+  const ordemDaFase = encontro.faseIniciativa === 'antes'
+    ? encontro.iniciativa.slice(0, posicaoJogador)
+    : encontro.iniciativa.slice(posicaoJogador + 1);
 
-    return pv > 0 && !turnos.some(turno => turno.alvoId === item.id);
-  });
+  const alvo = ordemDaFase
+    .map(item => encontro.alvos.find(a => a.id === item.id))
+    .find(item => {
+      if (!item) return false;
+
+      const pv = item.id === encontro.alvoSelecionadoId
+        ? encontro.pvAdversario
+        : item.pvAdversario;
+
+      return pv > 0 && !turnos.some(turno => turno.alvoId === item.id);
+    });
 
   if (!alvo) return null;
 
@@ -1823,6 +1869,44 @@ function proximoAdversarioDaRodada(encontro) {
         atordoadoAteRodada: encontro.atordoadoAteRodada ?? 0,
       }
     : alvo;
+}
+
+function rolarIniciativaTreino(bonusJogador) {
+  const encontro = simulacaoCombate?.encontro;
+  if (!encontro || encontro.iniciativa || encontro.furtividadePendente) return;
+
+  const rolarD20 = () => 1 + Math.floor(Math.random() * 20);
+  const d20Jogador = rolarD20();
+
+  const iniciativa = [
+    {
+      id: 'jogador',
+      nome: 'Você',
+      total: d20Jogador + (Number(bonusJogador) || 0),
+    },
+    ...encontro.alvos.map(alvo => {
+      const atributos = alvo.adversario.attributes ?? {};
+      const destreza = Number(
+        atributos.dex ?? atributos.dexterity ?? atributos.des ?? atributos.destreza ?? 10
+      );
+      const bonus = Number.isFinite(destreza) ? Math.floor((destreza - 10) / 2) : 0;
+
+      return { id: alvo.id, nome: alvo.nome, total: rolarD20() + bonus };
+    }),
+  ].sort((a, b) => b.total - a.total);
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      encontro: {
+        ...encontro,
+        iniciativa,
+        faseIniciativa: iniciativa[0].id === 'jogador' ? 'jogador' : 'antes',
+      },
+    };
+  });
 }
 
 function resolverTurnoMonstro() {
@@ -2114,15 +2198,17 @@ function avancarRodadaSimulacao() {
   setSimulacaoCombate(atual => {
     const encontro = atual?.encontro;
     if (
-      !encontro?.turnoMonstro ||
-      encontro.turnoMonstro.venenoPendente ||
+      encontro?.faseIniciativa !== 'depois' ||
+      encontro.turnoMonstro?.venenoPendente ||
       (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0) ||
-      encontro.pvJogador <= 0 ||
       proximoAdversarioDaRodada(encontro) ||
-      encontro.pvAdversario <= 0
-    ) {
-      return atual;
-    }
+      encontro.pvJogador <= 0 ||
+      !encontro.alvos.some(alvo =>
+        (alvo.id === encontro.alvoSelecionadoId
+          ? encontro.pvAdversario
+          : alvo.pvAdversario) > 0
+      )
+    ) return atual;
 
     const rodada = encontro.rodada ?? 1;
 
@@ -2132,6 +2218,7 @@ function avancarRodadaSimulacao() {
       encontro: {
         ...encontro,
         rodada: rodada + 1,
+        faseIniciativa: encontro.iniciativa[0].id === 'jogador' ? 'jogador' : 'antes',
         historicoRodadas: [
           ...(encontro.historicoRodadas ?? []),
           {
@@ -2142,7 +2229,10 @@ function avancarRodadaSimulacao() {
             pvJogador: encontro.pvJogador,
             pvAdversario: encontro.pvAdversario,
             ataquesAcaoExtras: encontro.ataquesAcaoExtras ?? [],
-            turnosMonstros: [...(encontro.turnosMonstros ?? []), encontro.turnoMonstro],
+            turnosMonstros: [
+              ...(encontro.turnosMonstros ?? []),
+              ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
+            ],
           },
         ],
         ataqueAbertura: null,
@@ -4882,6 +4972,26 @@ useEffect(() => {
               );
             })()}
 
+            {simulacaoCombate?.encontro && (
+              simulacaoCombate.encontro.iniciativa ? (
+                <p className="text-sm text-[#b5a78e]">
+                  Iniciativa · {simulacaoCombate.encontro.iniciativa
+                    .map(item => `${item.nome} ${item.total}`)
+                    .join(' → ')}
+                </p>
+              ) : !simulacaoCombate.encontro.furtividadePendente && (
+                <button
+                  type="button"
+                  onClick={() => rolarIniciativaTreino(
+                    Number(bonusIniciativa) + (bonusAlertaIniciativa ?? 0)
+                  )}
+                  className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                >
+                  Rolar iniciativa
+                </button>
+              )
+            )}
+
             {simulacaoCombate?.encontro && (() => {
               const encontro = simulacaoCombate.encontro;
               const valor = simulacaoCombate.distanciaMovimento ?? '1,5';
@@ -5000,13 +5110,17 @@ useEffect(() => {
                   <p role="status">Todos os adversários foram derrotados.</p>
                 )}
 
-              {simulacaoCombate.encontro.pvJogador > 0 &&
-                simulacaoCombate.encontro.pvAdversario > 0 &&
-                !simulacaoCombate.encontro.furtividadePendente &&
-                !simulacaoCombate.encontro.turnoMonstro && (
+                {simulacaoCombate.encontro.faseIniciativa === 'jogador' &&
+                simulacaoCombate.encontro.pvJogador > 0 &&
+                simulacaoCombate.encontro.alvos.some(alvo =>
+                  (alvo.id === simulacaoCombate.encontro.alvoSelecionadoId
+                    ? simulacaoCombate.encontro.pvAdversario
+                    : alvo.pvAdversario) > 0
+                ) &&
+                !simulacaoCombate.encontro.furtividadePendente && (
                   <button
                     type="button"
-                    onClick={resolverTurnoMonstro}
+                    onClick={encerrarTurnoJogadorTreino}
                     className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
                   >
                     Encerrar turno
@@ -5061,7 +5175,7 @@ useEffect(() => {
 
                   const proximoAlvo = proximoAdversarioDaRodada(encontro);
 
-                  const podeAvancar = turno && !temSalvaguardaPendente &&
+                  const podeAvancar = encontro.faseIniciativa === 'depois' && !temSalvaguardaPendente &&
                     !proximoAlvo && encontro.pvJogador > 0 &&
                     encontro.alvos.some(alvo =>
                       (alvo.id === encontro.alvoSelecionadoId
@@ -5162,13 +5276,20 @@ useEffect(() => {
                         );
                       })()}
 
-                      {turno && proximoAlvo && !temSalvaguardaPendente && encontro.pvJogador > 0 && (
+                      {proximoAlvo && !temSalvaguardaPendente && encontro.pvJogador > 0 && (
                         <button
                           type="button"
                           onClick={resolverTurnoMonstro}
                           className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
                         >
                           Próximo adversário · {proximoAlvo.nome}
+                        </button>
+                      )}
+
+                      {encontro.faseIniciativa === 'antes' && !proximoAlvo &&
+                      !temSalvaguardaPendente && encontro.pvJogador > 0 && (
+                        <button type="button" onClick={comecarTurnoJogadorTreino}>
+                          Começar meu turno
                         </button>
                       )}
 
