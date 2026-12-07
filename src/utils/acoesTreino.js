@@ -8,3 +8,13 @@ export function acaoBonusDisponivel(encontro) {
     encontro.pvAdversario > 0
   );
 }
+
+export function ataqueAlcancaNoTreino(ataque, distancia) {
+  const nome = String(ataque?.nome ?? '').trim().toLowerCase();
+
+  if (nome === 'garras de gato' || nome === 'ataque desarmado') {
+    return distancia <= 1.5;
+  }
+
+  return true;
+}

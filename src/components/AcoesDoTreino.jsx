@@ -1,4 +1,4 @@
-import { acaoBonusDisponivel } from '../utils/acoesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
 
 
 export default function AcoesDoTreino({
@@ -19,7 +19,7 @@ export default function AcoesDoTreino({
     const magias = encontro.perfilTreino?.magias ?? [];
     const recurso = encontro.recursoRajada;
 
-    const temGarras = ataques.some(ataque =>
+    const garras = ataques.find(ataque =>
     String(ataque.nome ?? '').trim().toLowerCase() === 'garras de gato'
     );
 
@@ -32,9 +32,11 @@ export default function AcoesDoTreino({
     {
         id: 'rajada',
         rotulo: `Rajada de Golpes · gastar 1 ${recurso?.nome ?? 'Ki'}`,
-        visivel: Boolean(recurso && temGarras && !encontro.rajadaUsada &&
+        visivel: Boolean(recurso && garras && !encontro.rajadaUsada &&
         (encontro.edicao2024 || encontro.ataqueAbertura)),
-        disponivel: podeUsarAcaoBonus && recurso?.saldo > 0,
+        disponivel: podeUsarAcaoBonus &&
+        recurso?.saldo > 0 &&
+        ataqueAlcancaNoTreino(garras, encontro.distancia),
         executar: ativarRajadaSimulacao,
     },
     {
@@ -81,6 +83,7 @@ export default function AcoesDoTreino({
                                     <button
                                       type="button"
                                       onClick={() => atacarNaSimulacao(garras, true)}
+                                      disabled={!ataqueAlcancaNoTreino(garras, encontro.distancia)}
                                       className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-[#e1c77c]"
                                     >
                                       Rolar golpe da Rajada · {encontro.golpesRajadaRestantes} restantes

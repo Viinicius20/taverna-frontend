@@ -22,7 +22,7 @@ import { PedidosRolagemFicha } from '../components/PedidosRolagem';
 import { useUser } from '../context/UserContext';
 import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
-import { acaoBonusDisponivel } from '../utils/acoesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -1166,6 +1166,17 @@ async function iniciarSimulacaoCombate() {
   const distanciaTexto = String(distancia ?? '').trim();
   const metros = Number(distanciaTexto.replace(',', '.'));
 
+  const textoDeslocamento = String(simulacaoCombate.deslocamentoJogador ?? '9').trim();
+  const deslocamentoJogador = Number(textoDeslocamento.replace(',', '.'));
+
+  if (!textoDeslocamento || !Number.isFinite(deslocamentoJogador) || deslocamentoJogador < 0) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Informe um deslocamento válido em metros.',
+    }));
+    return;
+  }
+
   if (!monstroId || !distanciaTexto || !Number.isFinite(metros) || metros < 0) {
     setSimulacaoCombate(atual => ({
       ...atual,
@@ -1290,6 +1301,8 @@ async function iniciarSimulacaoCombate() {
           classe.subclasse === 'assassin'
         ),
         distancia: metros,
+        deslocamentoJogador,
+        movimentoRestante: deslocamentoJogador,
         furtividadePendente: temOndeSeEsconder && tentarFurtividade,
       },
     }));
@@ -1488,6 +1501,8 @@ function atacarNaSimulacao(ataque, rajada = false) {
     return;
   }
 
+  if (!ataqueAlcancaNoTreino(ataque, encontro.distancia)) return;
+
   const rolarDado = lados => 1 + Math.floor(Math.random() * lados);
 
   const adversarioAtordoado =
@@ -1559,6 +1574,35 @@ function atacarNaSimulacao(ataque, rajada = false) {
         golpesRajadaRestantes: rajada
           ? encontro.golpesRajadaRestantes - 1
           : encontro.golpesRajadaRestantes,
+      },
+    };
+  });
+}
+
+function moverJogadorNoTreino(direcao, valor) {
+  const texto = String(valor ?? '').trim();
+  const metros = Number(texto.replace(',', '.'));
+
+  if (!texto || !Number.isFinite(metros) || metros <= 0 ||
+      !['aproximar', 'afastar'].includes(direcao)) return;
+
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+    if (!encontro || encontro.turnoMonstro || encontro.furtividadePendente ||
+        encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
+        metros > encontro.movimentoRestante) return atual;
+
+    const avancar = direcao === 'aproximar';
+    const espacoAteAlvo = Math.max(0, encontro.distancia - 1.5);
+    if (avancar && metros > espacoAteAlvo) return atual;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        distancia: Number((encontro.distancia + (avancar ? -metros : metros)).toFixed(3)),
+        movimentoRestante: Number((encontro.movimentoRestante - metros).toFixed(3)),
       },
     };
   });
@@ -1933,6 +1977,7 @@ function avancarRodadaSimulacao() {
           },
         ],
         ataqueAbertura: null,
+        movimentoRestante: encontro.deslocamentoJogador,
         ataquesAcaoExtras: [],
         turnoMonstro: null,
         rajadaUsada: false,
@@ -4499,6 +4544,21 @@ useEffect(() => {
                 </label>
 
                 <label className="flex items-center gap-2">
+                  Deslocamento por turno (m)
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={simulacaoCombate.deslocamentoJogador ?? '9'}
+                    onChange={e => {
+                      const deslocamentoJogador = e.target.value;
+                      setSimulacaoCombate(atual => ({ ...atual, deslocamentoJogador }));
+                    }}
+                    className="w-20 rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                  />
+                </label>
+
+                <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={simulacaoCombate.temOndeSeEsconder}
@@ -4579,6 +4639,54 @@ useEffect(() => {
               );
             })()}
 
+            {simulacaoCombate?.encontro && (() => {
+              const encontro = simulacaoCombate.encontro;
+              const valor = simulacaoCombate.distanciaMovimento ?? '1,5';
+              const metros = Number(valor.trim().replace(',', '.'));
+              const podeMover = !encontro.turnoMonstro && !encontro.furtividadePendente &&
+                encontro.pvJogador > 0 && encontro.pvAdversario > 0 &&
+                Number.isFinite(metros) && metros > 0 && metros <= encontro.movimentoRestante;
+
+              return (
+                <div className="space-y-2 text-sm">
+                  <p>Distância atual: {encontro.distancia} m · Movimento restante: {encontro.movimentoRestante} m</p>
+
+                  <label className="flex items-center gap-2">
+                    Caminhar (m)
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={valor}
+                      onChange={e => {
+                        const distanciaMovimento = e.target.value;
+                        setSimulacaoCombate(atual => ({ ...atual, distanciaMovimento }));
+                      }}
+                      className="w-20 rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={!podeMover || metros > encontro.distancia - 1.5}
+                      onClick={() => moverJogadorNoTreino('aproximar', valor)}
+                      className="rounded-sm border border-[#c8a84b40] px-3 py-2 disabled:opacity-50"
+                    >
+                      Aproximar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!podeMover}
+                      onClick={() => moverJogadorNoTreino('afastar', valor)}
+                      className="rounded-sm border border-[#c8a84b40] px-3 py-2 disabled:opacity-50"
+                    >
+                      Afastar
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
             {simulacaoCombate?.encontro && (
               <>
                 {!simulacaoCombate.encontro.furtividadePendente &&
@@ -4604,7 +4712,8 @@ useEffect(() => {
                               key={indice}
                               type="button"
                               onClick={() => atacarNaSimulacao(ataque)}
-                              className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                              disabled={!ataqueAlcancaNoTreino(ataque, simulacaoCombate.encontro.distancia)}
+                              className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] disabled:opacity-50"
                             >
                               {ataque.nome}
                             </button>
