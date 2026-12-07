@@ -1260,9 +1260,6 @@ async function iniciarSimulacaoCombate() {
   }));
 
   try {
-    const { data } = await api.get(
-      `/simulacao-combate/adversarios/${encodeURIComponent(monstroId)}`
-    );
 
     const escolhidos = simulacaoCombate.adversariosEscolhidos ?? [];
     const ids = escolhidos.length ? escolhidos : [monstroId];
