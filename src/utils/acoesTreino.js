@@ -1,6 +1,6 @@
 export function acaoBonusDisponivel(encontro) {
   return Boolean(
-    encontro &&
+    encontro?.faseIniciativa === 'jogador' &&
     !encontro.acaoBonusUsada &&
     !encontro.furtividadePendente &&
     !encontro.turnoMonstro &&

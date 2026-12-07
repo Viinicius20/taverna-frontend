@@ -1503,6 +1503,8 @@ function atacarNaSimulacao(ataque, rajada = false) {
   if (!encontro || encontro.furtividadePendente || encontro.turnoMonstro ||
       encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
 
+  if (encontro?.faseIniciativa !== 'jogador') return;
+
   const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
   const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) + ataquesAcaoExtras.length;
   const limite = encontro.limiteAtaquesAcao ?? 1;
@@ -1666,6 +1668,8 @@ function moverJogadorNoTreino(direcao, valor) {
         encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
         metros > encontro.movimentoRestante) return atual;
 
+    if (encontro?.faseIniciativa !== 'jogador') return;
+
     const avancar = direcao === 'aproximar';
     const espacoAteAlvo = Math.max(0, encontro.distancia - 1.5);
     if (avancar && metros > espacoAteAlvo) return atual;
@@ -1711,6 +1715,8 @@ function usarGolpeAtordoanteSimulacao() {
   const encontro = simulacaoCombate?.encontro;
   if (!encontro || encontro.edicao2024 || encontro.turnoMonstro ||
       !encontro.recursoRajada?.saldo || encontro.pvAdversario <= 0) return;
+
+  if (encontro?.faseIniciativa !== 'jogador') return;
 
   const veioDaRajada = Boolean(encontro.golpesRajada?.length);
   const veioDoAtaqueExtra = !veioDaRajada && Boolean(encontro.ataquesAcaoExtras?.length);
@@ -4996,7 +5002,7 @@ useEffect(() => {
               const encontro = simulacaoCombate.encontro;
               const valor = simulacaoCombate.distanciaMovimento ?? '1,5';
               const metros = Number(valor.trim().replace(',', '.'));
-              const podeMover = !encontro.turnoMonstro && !encontro.furtividadePendente &&
+              const podeMover = !encontro.turnoMonstro && !encontro.furtividadePendente && encontro.faseIniciativa === 'jogador' &&
                 encontro.pvJogador > 0 && encontro.pvAdversario > 0 &&
                 Number.isFinite(metros) && metros > 0 && metros <= encontro.movimentoRestante;
 

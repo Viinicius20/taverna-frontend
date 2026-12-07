@@ -118,6 +118,10 @@ export default function AcoesDoTreino({
                                 <button
                                   type="button"
                                   onClick={usarGolpeAtordoanteSimulacao}
+                                  disabled={
+                                    simulacaoCombate.encontro.faseIniciativa !== 'jogador' ||
+                                    !ataqueAlcancaNoTreino(ataque, simulacaoCombate.encontro.distancia)
+                                  }
                                   className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
                                 >
                                   Golpe Atordoante · gastar 1 {encontro.recursoRajada.nome}
