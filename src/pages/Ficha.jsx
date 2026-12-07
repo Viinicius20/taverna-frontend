@@ -1932,9 +1932,10 @@ function resolverTurnoMonstro() {
         ...atual,
         encontro: {
           ...encontro,
-          turnoMonstro: {
+          turnosMonstros,
+          turnoMonstro: registrarTurno({
             mensagem: 'Nenhum ataque cadastrado pôde ser resolvido à distância atual.',
-          },
+          }),
         },
       };
     });
