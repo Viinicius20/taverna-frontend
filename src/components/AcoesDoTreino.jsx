@@ -111,22 +111,19 @@ export default function AcoesDoTreino({
       
                         return (
                           <>
-                            {!encontro.edicao2024 && !encontro.turnoMonstro &&
-                              encontro.pvAdversario > 0 && encontro.recursoRajada?.saldo > 0 &&
-                              golpe?.acertou && !golpe.golpeAtordoante &&
-                              nomeGolpe === 'garras de gato' && (
+                            {encontro.faseIniciativa === 'jogador' &&
+                            !encontro.edicao2024 && !encontro.turnoMonstro &&
+                            encontro.pvAdversario > 0 && encontro.recursoRajada?.saldo > 0 &&
+                            golpe?.acertou && !golpe.golpeAtordoante &&
+                            nomeGolpe === 'garras de gato' && (
                                 <button
-                                  type="button"
-                                  onClick={usarGolpeAtordoanteSimulacao}
-                                  disabled={
-                                    simulacaoCombate.encontro.faseIniciativa !== 'jogador' ||
-                                    !ataqueAlcancaNoTreino(ataque, simulacaoCombate.encontro.distancia)
-                                  }
-                                  className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                                type="button"
+                                onClick={usarGolpeAtordoanteSimulacao}
+                                className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
                                 >
-                                  Golpe Atordoante · gastar 1 {encontro.recursoRajada.nome}
+                                Golpe Atordoante · gastar 1 {encontro.recursoRajada.nome}
                                 </button>
-                              )}
+                            )}
       
                             {teste && (
                               <p role="status">
