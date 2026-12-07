@@ -1828,9 +1828,13 @@ function proximoAdversarioDaRodada(encontro) {
 function resolverTurnoMonstro() {
   const encontro = simulacaoCombate?.encontro;
 
-  if (!encontro?.ataqueAbertura || encontro.pvJogador <= 0 ||
-      encontro.turnoMonstro?.venenoPendente ||
-      (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0)) return;
+  if (
+    !encontro ||
+    encontro.furtividadePendente ||
+    encontro.pvJogador <= 0 ||
+    encontro.turnoMonstro?.venenoPendente ||
+    (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0)
+  ) return;
 
   const alvoDaVez = proximoAdversarioDaRodada(encontro);
   if (!alvoDaVez) return;
@@ -4998,7 +5002,7 @@ useEffect(() => {
 
               {simulacaoCombate.encontro.pvJogador > 0 &&
                 simulacaoCombate.encontro.pvAdversario > 0 &&
-                simulacaoCombate.encontro.ataqueAbertura &&
+                !simulacaoCombate.encontro.furtividadePendente &&
                 !simulacaoCombate.encontro.turnoMonstro && (
                   <button
                     type="button"
@@ -5078,10 +5082,14 @@ useEffect(() => {
                             {encontro.historicoRodadas.map(registro => (
                               <li key={registro.rodada}>
                                 <strong>Rodada {registro.rodada}</strong>
-                                {' · '}{registro.ataque.nome}
-                                {registro.ataque.acertou
-                                  ? ` causou ${registro.ataque.dano} de dano`
-                                  : ' errou'}
+                                {' · '}
+                                {registro.ataque
+                                  ? `${registro.ataque.nome} ${registro.ataque.acertou
+                                    ? `causou ${registro.ataque.dano} de dano`
+                                    : 'errou'}`
+                                  : registro.golpesRajada?.length
+                                    ? 'Usou Rajada de Golpes'
+                                    : 'Passou a vez'}
                                 {(registro.turnosMonstros ?? [registro.turnoMonstro]).map((turno, indice) => (
                                   <div key={turno.alvoId ?? indice}>
                                     {turno.nomeAdversario ?? 'Adversário'} ·{' '}
