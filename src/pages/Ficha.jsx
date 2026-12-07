@@ -1908,8 +1908,6 @@ function resolverTurnoMonstro() {
       return [];
     }
 
-    if (alvoDaVez.distancia > metros + 0.001) return [];
-
     return [{
       nome: acao.name ?? acao.nome ?? 'Ataque do monstro',
       bonus: Number(acerto[1].replace(/\s/g, '')),
@@ -1923,7 +1921,40 @@ function resolverTurnoMonstro() {
     }];
   });
 
-  const ataque = ataquesValidos[0];
+  const velocidade = String(alvoDaVez.adversario.speed ?? '').match(
+    /^\s*(?:(?:caminhada|walk(?:ing)?)\s*:?\s*)?(\d+(?:[.,]\d+)?)\s*(metros?|m\b|p[eé]s|ft\b)/i
+  );
+
+  const deslocamento = velocidade
+    ? Number(velocidade[1].replace(',', '.')) *
+      (/^(?:p[eé]s|ft)$/i.test(velocidade[2]) ? 0.3 : 1)
+    : 0;
+
+  const distanciaInicial = alvoDaVez.distancia;
+
+  const ataque =
+    ataquesValidos.find(item => distanciaInicial <= item.alcance + 0.001) ??
+    ataquesValidos.find(item => distanciaInicial <= item.alcance + deslocamento + 0.001);
+
+  const ataqueDeReferencia = ataque ?? ataquesValidos[0];
+  const movimento = ataqueDeReferencia
+    ? Number(Math.min(
+        deslocamento,
+        Math.max(0, distanciaInicial - ataqueDeReferencia.alcance)
+      ).toFixed(3))
+    : 0;
+
+  const distanciaFinal = Number((distanciaInicial - movimento).toFixed(3));
+
+  const posicaoDepoisDoTurno = {
+    distancia: alvoDaVez.id === encontro.alvoSelecionadoId
+      ? distanciaFinal
+      : encontro.distancia,
+    alvos: encontro.alvos.map(alvo =>
+      alvo.id === alvoDaVez.id ? { ...alvo, distancia: distanciaFinal } : alvo
+    ),
+  };
+
   if (!ataque) {
     setSimulacaoCombate(atual => {
       if (atual?.encontro !== encontro) return atual;
@@ -1932,9 +1963,13 @@ function resolverTurnoMonstro() {
         ...atual,
         encontro: {
           ...encontro,
+          ...posicaoDepoisDoTurno,
           turnosMonstros,
           turnoMonstro: registrarTurno({
-            mensagem: 'Nenhum ataque cadastrado pôde ser resolvido à distância atual.',
+            movimento,
+            mensagem: movimento > 0
+              ? 'Ainda ficou fora do alcance.'
+              : 'Nenhum ataque simples disponível ao alcance.',
           }),
         },
       };
@@ -1970,6 +2005,7 @@ function resolverTurnoMonstro() {
         acertou,
         critico,
         dano,
+        movimento,
         venenoPendente: acertou ? ataque.veneno : null,
       }),
     },
@@ -4975,6 +5011,8 @@ useEffect(() => {
                 {simulacaoCombate.encontro.turnoMonstro && (() => {
                   const turno = simulacaoCombate.encontro.turnoMonstro;
 
+                  {turno.movimento > 0 && `Avançou ${turno.movimento} m · `}
+
                   return (
                     <p role="status" className="text-sm text-[#b5a78e]">
                       {turno.mensagem ?? (
@@ -5047,10 +5085,10 @@ useEffect(() => {
                                 {(registro.turnosMonstros ?? [registro.turnoMonstro]).map((turno, indice) => (
                                   <div key={turno.alvoId ?? indice}>
                                     {turno.nomeAdversario ?? 'Adversário'} ·{' '}
+                                    {turno.movimento > 0 && `Avançou ${turno.movimento} m · `}
                                     {turno.mensagem ?? (
                                       turno.acertou ? `${turno.nome}: ${turno.dano} de dano` : `${turno.nome} errou`
                                     )}
-                                    {turno.resultadoVeneno && ` · Veneno: ${turno.resultadoVeneno.dano} de dano`}
                                   </div>
                                 ))}
                                 {' · Seus PV: '}{registro.pvJogador}
