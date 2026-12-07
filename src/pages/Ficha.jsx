@@ -1798,10 +1798,53 @@ function aplicarDanoComHex(encontro, dano, origem) {
   };
 }
 
+function proximoAdversarioDaRodada(encontro) {
+  if (!encontro) return null;
+
+  const turnos = [
+    ...(encontro.turnosMonstros ?? []),
+    ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
+  ];
+
+  const alvo = encontro.alvos?.find(item => {
+    const pv = item.id === encontro.alvoSelecionadoId
+      ? encontro.pvAdversario
+      : item.pvAdversario;
+
+    return pv > 0 && !turnos.some(turno => turno.alvoId === item.id);
+  });
+
+  if (!alvo) return null;
+
+  return alvo.id === encontro.alvoSelecionadoId
+    ? {
+        ...alvo,
+        distancia: encontro.distancia,
+        atordoadoAteRodada: encontro.atordoadoAteRodada ?? 0,
+      }
+    : alvo;
+}
+
 function resolverTurnoMonstro() {
   const encontro = simulacaoCombate?.encontro;
-  if (!encontro?.ataqueAbertura || encontro.turnoMonstro ||
-      encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
+
+  if (!encontro?.ataqueAbertura || encontro.pvJogador <= 0 ||
+      encontro.turnoMonstro?.venenoPendente ||
+      (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0)) return;
+
+  const alvoDaVez = proximoAdversarioDaRodada(encontro);
+  if (!alvoDaVez) return;
+
+  const turnosMonstros = [
+    ...(encontro.turnosMonstros ?? []),
+    ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
+  ];
+
+  const registrarTurno = resultado => ({
+    alvoId: alvoDaVez.id,
+    nomeAdversario: alvoDaVez.nome,
+    ...resultado,
+  });
 
   if ((encontro.rodada ?? 1) === 1 && encontro.adversarioSurpreso) {
     setSimulacaoCombate(atual => {
@@ -1811,7 +1854,6 @@ function resolverTurnoMonstro() {
         ...atual,
         encontro: {
           ...encontro,
-          adversarioSurpreso: false,
           turnoMonstro: { mensagem: 'O adversário perdeu o primeiro turno por surpresa.' },
         },
       };
@@ -1834,8 +1876,8 @@ function resolverTurnoMonstro() {
     return;
   }
 
-  const acoes = Array.isArray(encontro.adversario.actions)
-    ? encontro.adversario.actions
+  const acoes = Array.isArray(alvoDaVez.adversario.actions)
+    ? alvoDaVez.adversario.actions
     : [];
 
   const ataquesValidos = acoes.flatMap(acao => {
@@ -1859,6 +1901,8 @@ function resolverTurnoMonstro() {
     if (quantidade < 1 || quantidade > 100 || faces < 2 || faces > 1000) {
       return [];
     }
+
+    if (alvoDaVez.distancia > metros + 0.001) return [];
 
     return [{
       nome: acao.name ?? acao.nome ?? 'Ataque do monstro',
@@ -1909,18 +1953,19 @@ function resolverTurnoMonstro() {
     return {
       ...atual,
       encontro: {
-        ...encontro,
-        ...aplicarDanoComHex(encontro, dano, ataque.nome),
-        turnoMonstro: {
-          nome: ataque.nome,
-          d20,
-          total,
-          acertou,
-          critico,
-          dano,
-          venenoPendente: acertou ? ataque.veneno : null,
-        },
-      },
+      ...encontro,
+      ...aplicarDanoComHex(encontro, dano, ataque.nome),
+      turnosMonstros,
+      turnoMonstro: registrarTurno({
+        nome: ataque.nome,
+        d20,
+        total,
+        acertou,
+        critico,
+        dano,
+        venenoPendente: acertou ? ataque.veneno : null,
+      }),
+    },
     };
   });
 }
@@ -2025,6 +2070,7 @@ function avancarRodadaSimulacao() {
       encontro.turnoMonstro.venenoPendente ||
       (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0) ||
       encontro.pvJogador <= 0 ||
+      proximoAdversarioDaRodada(encontro) ||
       encontro.pvAdversario <= 0
     ) {
       return atual;
@@ -2048,12 +2094,14 @@ function avancarRodadaSimulacao() {
             pvJogador: encontro.pvJogador,
             pvAdversario: encontro.pvAdversario,
             ataquesAcaoExtras: encontro.ataquesAcaoExtras ?? [],
+            turnosMonstros: [...(encontro.turnosMonstros ?? []), encontro.turnoMonstro],
           },
         ],
         ataqueAbertura: null,
         movimentoRestante: encontro.deslocamentoJogador,
         ataquesAcaoExtras: [],
         turnoMonstro: null,
+        turnosMonstros: [],
         rajadaUsada: false,
         acaoBonusUsada: null,
         passoNebulosoNestaRodada: false,
@@ -4959,11 +5007,18 @@ useEffect(() => {
                 {simulacaoCombate?.encontro && (() => {
                   const encontro = simulacaoCombate.encontro;
                   const turno = encontro.turnoMonstro;
-                  const podeAvancar = turno &&
-                  !turno.venenoPendente &&
-                  !(encontro.hexAtivo && encontro.testesHexPendentes?.length > 0) &&
-                  encontro.pvJogador > 0 &&
-                  encontro.pvAdversario > 0;
+                  const temSalvaguardaPendente = turno?.venenoPendente ||
+                    (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0);
+
+                  const proximoAlvo = proximoAdversarioDaRodada(encontro);
+
+                  const podeAvancar = turno && !temSalvaguardaPendente &&
+                    !proximoAlvo && encontro.pvJogador > 0 &&
+                    encontro.alvos.some(alvo =>
+                      (alvo.id === encontro.alvoSelecionadoId
+                        ? encontro.pvAdversario
+                        : alvo.pvAdversario) > 0
+                    );
 
                   return (
                     <div className="space-y-2 border-t border-[#c8a84b20] pt-3 text-sm">
@@ -4982,11 +5037,15 @@ useEffect(() => {
                                 {registro.ataque.acertou
                                   ? ` causou ${registro.ataque.dano} de dano`
                                   : ' errou'}
-                                {' · '}{registro.turnoMonstro.mensagem ?? (
-                                  `${registro.turnoMonstro.nome}: ${registro.turnoMonstro.dano} de dano`
-                                )}
-                                {registro.turnoMonstro.resultadoVeneno &&
-                                  ` · Veneno: ${registro.turnoMonstro.resultadoVeneno.dano} de dano`}
+                                {(registro.turnosMonstros ?? [registro.turnoMonstro]).map((turno, indice) => (
+                                  <div key={turno.alvoId ?? indice}>
+                                    {turno.nomeAdversario ?? 'Adversário'} ·{' '}
+                                    {turno.mensagem ?? (
+                                      turno.acertou ? `${turno.nome}: ${turno.dano} de dano` : `${turno.nome} errou`
+                                    )}
+                                    {turno.resultadoVeneno && ` · Veneno: ${turno.resultadoVeneno.dano} de dano`}
+                                  </div>
+                                ))}
                                 {' · Seus PV: '}{registro.pvJogador}
                                 {' · PV do adversário: '}{registro.pvAdversario}
                                 {registro.ataque && (
@@ -5042,13 +5101,23 @@ useEffect(() => {
 
                             {(encontro.turnoMonstro?.testesConcentracaoHex ?? []).map((resultado, indice) => (
                               <p key={indice} role="status" className="text-sm text-[#b5a78e]">
-                                Hex · CON {resultado.total} contra CD {resultado.cd}
+                                Hex · {resultado.origem} · CON {resultado.total} contra CD {resultado.cd}
                                 {' · '}{resultado.passou ? 'Concentração mantida' : 'Concentração perdida'}
                               </p>
                             ))}
                           </>
                         );
                       })()}
+
+                      {turno && proximoAlvo && !temSalvaguardaPendente && encontro.pvJogador > 0 && (
+                        <button
+                          type="button"
+                          onClick={resolverTurnoMonstro}
+                          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                        >
+                          Próximo adversário · {proximoAlvo.nome}
+                        </button>
+                      )}
 
                       {podeAvancar && (
                         <button
