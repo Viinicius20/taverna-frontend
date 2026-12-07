@@ -5011,10 +5011,9 @@ useEffect(() => {
                 {simulacaoCombate.encontro.turnoMonstro && (() => {
                   const turno = simulacaoCombate.encontro.turnoMonstro;
 
-                  {turno.movimento > 0 && `Avançou ${turno.movimento} m · `}
-
                   return (
                     <p role="status" className="text-sm text-[#b5a78e]">
+                      {turno.movimento > 0 && `Avançou ${turno.movimento} m · `}
                       {turno.mensagem ?? (
                         <>
                           {turno.nome} · d20 {turno.d20} · Total {turno.total}
