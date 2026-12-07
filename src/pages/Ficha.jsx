@@ -1854,14 +1854,17 @@ function resolverTurnoMonstro() {
         ...atual,
         encontro: {
           ...encontro,
-          turnoMonstro: { mensagem: 'O adversário perdeu o primeiro turno por surpresa.' },
+          turnosMonstros,
+          turnoMonstro: registrarTurno({
+            mensagem: 'O adversário perdeu o primeiro turno por surpresa.',
+          }),
         },
       };
     });
     return;
   }
 
-  if ((encontro.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)) {
+  if ((alvoDaVez.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)) {
     setSimulacaoCombate(atual => {
       if (atual?.encontro !== encontro) return atual;
 
@@ -1869,7 +1872,10 @@ function resolverTurnoMonstro() {
         ...atual,
         encontro: {
           ...encontro,
-          turnoMonstro: { mensagem: 'O adversário perdeu o turno por estar atordoado.' },
+          turnosMonstros,
+          turnoMonstro: registrarTurno({
+            mensagem: 'O adversário perdeu o turno por estar atordoado.',
+          }),
         },
       };
     });
