@@ -1996,6 +1996,7 @@ function resolverTurnoMonstro() {
       ...atual,
       encontro: {
       ...encontro,
+      ...posicaoDepoisDoTurno,
       ...aplicarDanoComHex(encontro, dano, ataque.nome),
       turnosMonstros,
       turnoMonstro: registrarTurno({
