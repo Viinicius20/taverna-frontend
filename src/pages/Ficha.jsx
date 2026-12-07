@@ -1264,9 +1264,45 @@ async function iniciarSimulacaoCombate() {
       `/simulacao-combate/adversarios/${encodeURIComponent(monstroId)}`
     );
 
-    const adversario = data.data;
-    const pvAdversario = Number(adversario?.hp);
-    const caAdversario = Number(adversario?.ac);
+    const escolhidos = simulacaoCombate.adversariosEscolhidos ?? [];
+    const ids = escolhidos.length ? escolhidos : [monstroId];
+
+    const fichasPorId = new Map(await Promise.all(
+      [...new Set(ids)].map(async idMonstro => {
+        const { data } = await api.get(
+          `/simulacao-combate/adversarios/${encodeURIComponent(idMonstro)}`
+        );
+        return [idMonstro, data.data];
+      })
+    ));
+
+    const alvos = ids.map((idMonstro, indice) => {
+      const adversario = fichasPorId.get(idMonstro);
+
+      return {
+        id: indice,
+        nome: `${adversario.name} #${indice + 1}`,
+        adversario,
+        pvAdversario: Number(adversario.hp),
+        caAdversario: Number(adversario.ac),
+        distancia: metros,
+        atordoadoAteRodada: 0,
+      };
+    });
+
+    if (alvos.some(alvo =>
+      !Number.isFinite(alvo.pvAdversario) || alvo.pvAdversario <= 0 ||
+      !Number.isFinite(alvo.caAdversario) || alvo.caAdversario <= 0
+    )) {
+      setSimulacaoCombate(atual => ({
+        ...atual,
+        iniciando: false,
+        erroInicio: 'Todos os adversários precisam ter CA e PV cadastrados.',
+      }));
+      return;
+    }
+
+    const { adversario, pvAdversario, caAdversario } = alvos[0];
 
     if (!Number.isFinite(pvAdversario) || pvAdversario <= 0 ||
         !Number.isFinite(caAdversario) || caAdversario <= 0) {
@@ -1283,6 +1319,8 @@ async function iniciarSimulacaoCombate() {
       iniciando: false,
       encontro: {
         adversario,
+        alvos,
+        alvoSelecionadoId: alvos[0].id,
         pvAdversario,
         caAdversario,
         pvJogador,
@@ -1367,6 +1405,7 @@ function conjurarHexSimulacao() {
         ...encontro,
         hexGasto: true,
         hexAtivo: true,
+        alvoHexId: encontro.alvoSelecionadoId,
         hexNestaRodada: true,
         acaoBonusUsada: 'hex',
         escondido: false,
@@ -1533,7 +1572,8 @@ function atacarNaSimulacao(ataque, rajada = false) {
   ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
   : 0;
 
-  const dadosHex = acertou && encontro.hexAtivo
+  const dadosHex = acertou && encontro.hexAtivo &&
+    encontro.alvoHexId === encontro.alvoSelecionadoId
     ? Array.from({ length: critico ? 2 : 1 }, () => rolarDado(6))
     : [];
 
@@ -1574,6 +1614,43 @@ function atacarNaSimulacao(ataque, rajada = false) {
         golpesRajadaRestantes: rajada
           ? encontro.golpesRajadaRestantes - 1
           : encontro.golpesRajadaRestantes,
+      },
+    };
+  });
+}
+
+function selecionarAlvoTreino(alvoId) {
+  setSimulacaoCombate(atual => {
+    const encontro = atual?.encontro;
+    if (!encontro || encontro.turnoMonstro || encontro.furtividadePendente ||
+        encontro.pvJogador <= 0 || encontro.alvoSelecionadoId === alvoId) return atual;
+
+    const alvo = encontro.alvos.find(item => item.id === alvoId);
+    if (!alvo || alvo.pvAdversario <= 0) return atual;
+
+    const alvos = encontro.alvos.map(item =>
+      item.id === encontro.alvoSelecionadoId
+        ? {
+            ...item,
+            pvAdversario: encontro.pvAdversario,
+            distancia: encontro.distancia,
+            atordoadoAteRodada: encontro.atordoadoAteRodada ?? 0,
+          }
+        : item
+    );
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        alvos,
+        alvoSelecionadoId: alvo.id,
+        adversario: alvo.adversario,
+        pvAdversario: alvo.pvAdversario,
+        caAdversario: alvo.caAdversario,
+        distancia: alvo.distancia,
+        atordoadoAteRodada: alvo.atordoadoAteRodada,
       },
     };
   });
@@ -4524,6 +4601,79 @@ useEffect(() => {
               </label>
             )}
 
+            {simulacaoCombate?.monstroId && !simulacaoCombate.encontro && (
+              <div className="space-y-2 text-sm">
+                <button
+                  type="button"
+                  disabled={simulacaoCombate.iniciando}
+                  onClick={() => setSimulacaoCombate(atual => {
+                    const ids = atual.adversariosEscolhidos ?? [];
+                    return {
+                      ...atual,
+                      adversariosEscolhidos: [...ids, atual.monstroId],
+                    };
+                  })}
+                  className="rounded-sm border border-[#c8a84b40] px-3 py-1"
+                >
+                  Adicionar adversário
+                </button>
+
+                {(simulacaoCombate.adversariosEscolhidos ?? []).map((monstroId, indice) => {
+                  const monstro = simulacaoCombate.monstros.find(
+                    item => String(item.id) === String(monstroId)
+                  );
+
+                  return (
+                    <div key={indice} className="flex items-center gap-2">
+                      <span>{monstro?.nome ?? 'Adversário'} #{indice + 1}</span>
+                      <button
+                        type="button"
+                        disabled={simulacaoCombate.iniciando}
+                        onClick={() => setSimulacaoCombate(atual => ({
+                          ...atual,
+                          adversariosEscolhidos: atual.adversariosEscolhidos.filter(
+                            (_, posicao) => posicao !== indice
+                          ),
+                        }))}
+                        className="text-xs text-[#e1c77c] hover:underline"
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {(simulacaoCombate?.encontro?.alvos?.length ?? 0) > 1 && (() => {
+              const encontro = simulacaoCombate.encontro;
+
+              return (
+                <div className="flex flex-wrap gap-2" aria-label="Alvo do ataque">
+                  {encontro.alvos.map(alvo => {
+                    const selecionado = alvo.id === encontro.alvoSelecionadoId;
+                    const pv = selecionado ? encontro.pvAdversario : alvo.pvAdversario;
+                    const distancia = selecionado ? encontro.distancia : alvo.distancia;
+
+                    return (
+                      <button
+                        key={alvo.id}
+                        type="button"
+                        aria-pressed={selecionado}
+                        disabled={pv <= 0 || Boolean(encontro.turnoMonstro) ||
+                          encontro.furtividadePendente || encontro.pvJogador <= 0}
+                        onClick={() => selecionarAlvoTreino(alvo.id)}
+                        className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs
+                                  aria-pressed:bg-[#c8a84b20] disabled:opacity-50"
+                      >
+                        {alvo.nome} · {pv} PV · {distancia} m
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+
             {simulacaoCombate.monstroId && (
               <fieldset className="space-y-3 border-t border-[#c8a84b20] pt-3 text-sm">
                 <legend className="pr-2 text-xs text-[#e1c77c]">Situação inicial</legend>
@@ -4748,9 +4898,13 @@ useEffect(() => {
                   Seus PV no treino: {simulacaoCombate.encontro.pvJogador}
                 </p>
 
-                {simulacaoCombate.encontro.pvAdversario <= 0 &&
-                simulacaoCombate.encontro.pvJogador > 0 && (
-                  <p role="status">Adversário derrotado.</p>
+                {simulacaoCombate.encontro.pvJogador > 0 &&
+                simulacaoCombate.encontro.pvAdversario <= 0 &&
+                (simulacaoCombate.encontro.alvos ?? []).every(alvo =>
+                  alvo.id === simulacaoCombate.encontro.alvoSelecionadoId ||
+                  alvo.pvAdversario <= 0
+                ) && (
+                  <p role="status">Todos os adversários foram derrotados.</p>
                 )}
 
               {simulacaoCombate.encontro.pvJogador > 0 &&
