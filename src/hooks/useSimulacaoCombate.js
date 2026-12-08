@@ -174,6 +174,17 @@ export default function useSimulacaoCombate({
 
     try {
 
+      const mecanicaMaoAberta = temTecnicaMaoAberta(perfilTreino.classes)
+      ? await api.get('/compendio', {
+          params: {
+            edicao: edicao2024 ? '2024' : '2014',
+            slug: 'open-hand-technique',
+          },
+        })
+          .then(({ data }) => data.data?.[0]?.mecanica ?? null)
+          .catch(() => null)
+      : null;
+
       const escolhidos = simulacaoCombate.adversariosEscolhidos ?? [];
       const ids = escolhidos.length ? escolhidos : [monstroId];
 
@@ -236,6 +247,7 @@ export default function useSimulacaoCombate({
           pvJogador,
           caJogador,
           perfilTreino,
+          mecanicaMaoAberta,
           limiteAtaquesAcao: perfilTreino.classes.some(classe =>
             classe.classeCompendio === 'monk' && classe.nivel >= 5
           ) ? 2 : 1,
@@ -823,15 +835,22 @@ export default function useSimulacaoCombate({
         !temTecnicaMaoAberta(encontro.perfilTreino?.classes) ||
         !['reacoes', 'empurrar', 'derrubar'].includes(efeito)) return;
 
-    const metros = Number(empurrao);
-    if (efeito === 'empurrar' && !(metros > 0 && metros <= 4.5)) return;
+    const mecanica = encontro.mecanicaMaoAberta;
+    const maxEmpurrao = (mecanica?.empurrao_max_pes ?? 15) * 0.3;
+    const condicaoDerrubar = mecanica?.derrubar?.condicao ?? 'Caído';
 
-    let descricao = encontro.edicao2024
-      ? 'Sem ataques de oportunidade'
-      : 'Sem reações';
+    const metros = Number(empurrao);
+    if (efeito === 'empurrar' && !(metros > 0 && metros <= maxEmpurrao)) return;
+
+    const bloqueiaReacoes = mecanica?.bloqueia_reacoes ?? !encontro.edicao2024;
+    let descricao = bloqueiaReacoes
+      ? 'Sem reações'
+      : 'Sem ataques de oportunidade';
     let falhou = true;
     if (efeito !== 'reacoes') {
-      const atributo = efeito === 'empurrar' ? 'str' : 'dex';
+      const atributo = efeito === 'empurrar'
+      ? 'str'
+      : (mecanica?.derrubar?.salvaguarda ?? 'dex');
       const nome = atributo === 'str' ? 'strength' : 'dexterity';
       const { saving_throws: saves, attributes } = encontro.adversario;
       const bonus = Number(saves?.[atributo] ?? saves?.[nome] ??
@@ -866,7 +885,7 @@ export default function useSimulacaoCombate({
           alvos: encontro.alvos.map(alvo => {
             if (alvo.id !== golpe.alvoId) return alvo;
             if (efeito === 'derrubar' && falhou) {
-              return { ...alvo, condicoes: [...new Set([...(alvo.condicoes ?? []), 'Caído'])] };
+              return { ...alvo, condicoes: [...new Set([(alvo.condicoes ?? []), condicaoDerrubar])] };
             }
             return efeito === 'empurrar' && falhou ? { ...alvo, distancia } : alvo;
           }),
