@@ -5,11 +5,12 @@ import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from 
 import { efeitosCondicoesTreino } from '../utils/condicoes';
 import {
   nivelNaClasse, furtivoDisponivel, rolarAtaqueFurtivo,
-  temTipoFisico, escolherReacaoDefensiva, podeUsarGolpeAtordoante, temTecnicaMaoAberta,
+  escolherReacaoDefensiva, podeUsarGolpeAtordoante, temTecnicaMaoAberta,
   opcoesGolpeArdiloso, condicaoDoGolpeArdiloso, bonusSalvaguardaAdversario,
   adversarioImuneA, resolverSalvaguarda, limiteRetirada, duracaoVenenoRodadas,
 } from '../utils/habilidadesTreino';
 import { calcularCaTreino } from '../utils/caTreino';
+import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
 
 export default function useSimulacaoCombate({
   ficha, id, rascunhoParaTreino, calcularPericias, campanhaId, 
@@ -1346,60 +1347,9 @@ export default function useSimulacaoCombate({
       ? alvoDaVez.adversario.actions
       : [];
 
-    const ataquesValidos = acoes.flatMap((acao, indiceAcao) => {
-      const texto = String(acao?.description ?? acao?.desc ?? acao?.descricao ?? '');
-      const nome = acao?.name ?? acao?.nome ?? '';
-      const teia = texto.match(
-        /alcance\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*m(?:etros?)?\s*,?\s*cd\s*(\d+)\s*des/i
-      );
-      const escape = texto.match(/(?:for\s+ou\s+des)\s+cd\s*(\d+)/i);
-
-      if (nome.trim().toLowerCase() === 'teia' && teia && escape) {
-        if (encontro.teiaAtiva) return [];
-
-        return [{
-          indiceAcao,
-          nome,
-          tipo: 'teia',
-          alcance: Number(teia[1].replace(',', '.')),
-          cd: Number(teia[2]),
-          cdEscapar: Number(escape[1]),
-        }];
-      }
-      const acerto = texto.match(/([+-]\s*\d+)\s*(?:para acertar|to hit)/i);
-      const dano = texto.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/i);
-      const alcance = texto.match(
-        /(?:alcance|reach|range)\s*:?\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*(metros?|m\b|p[eé]s|ft\b)/i
-      );
-      const veneno = texto.match(
-        /(\d+)d(\d+)\s+de\s+veneno\s*\(\s*Sal\s+CON\s+CD\s+(\d+)\s+para\s+metade\s*\)/i
-      );
-
-      if (!acerto || !dano || !alcance) return [];
-
-      const emPes = /^(?:p[eé]s|ft)$/i.test(alcance[2]);
-      const metros = Number(alcance[1].replace(',', '.')) * (emPes ? 0.3 : 1);
-      const quantidade = Number(dano[1]);
-      const faces = Number(dano[2]);
-
-      if (quantidade < 1 || quantidade > 100 || faces < 2 || faces > 1000) {
-        return [];
-      }
-
-      return [{
-        indiceAcao,
-        nome: acao.name ?? acao.nome ?? 'Ataque do monstro',
-        bonus: Number(acerto[1].replace(/\s/g, '')),
-        quantidade,
-        faces,
-        alcance: metros,
-        fisico: temTipoFisico(texto),
-        modificador: Number(dano[4] ?? 0) * (dano[3] === '-' ? -1 : 1),
-        veneno: veneno
-          ? { quantidade: Number(veneno[1]), faces: Number(veneno[2]), cd: Number(veneno[3]) }
-          : null,
-      }];
-    });
+    const ataquesValidos = interpretarAcoesMonstro(acoes).filter(
+      ataque => ataque.tipo !== 'teia' || !encontro.teiaAtiva
+    );
 
     const velocidade = String(alvoDaVez.adversario.speed ?? '').match(
       /^\s*(?:(?:caminhada|walk(?:ing)?)\s*:?\s*)?(\d+(?:[.,]\d+)?)\s*(metros?|m\b|p[eé]s|ft\b)/i
