@@ -194,6 +194,15 @@ export default function useSimulacaoCombate({
               .catch(() => null)
           : null;
 
+      const mecanicaGolpeArdiloso =
+        edicao2024 && nivelNaClasse(perfilTreino.classes, 'rogue') >= 5
+          ? await api.get('/compendio', {
+              params: { edicao: '2024', slug: 'cunning-strike' },
+            })
+              .then(({ data }) => data.data?.[0]?.mecanica ?? null)
+              .catch(() => null)
+          : null;
+
       const escolhidos = simulacaoCombate.adversariosEscolhidos ?? [];
       const ids = escolhidos.length ? escolhidos : [monstroId];
 
@@ -258,6 +267,7 @@ export default function useSimulacaoCombate({
           perfilTreino,
           mecanicaDefletirAtaques,
           mecanicaMaoAberta,
+          mecanicaGolpeArdiloso,
           limiteAtaquesAcao: perfilTreino.classes.some(classe =>
             classe.classeCompendio === 'monk' && classe.nivel >= 5
           ) ? 2 : 1,
