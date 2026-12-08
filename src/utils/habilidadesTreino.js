@@ -54,6 +54,7 @@ export function temTipoFisico(texto) {
 
 export function escolherReacaoDefensiva({
   dano, nivelLadino, nivelMonge, modDes, edicao2024, fisico, rolarDado,
+  mecanicaDefletirAtaques,
 }) {
   if (!(dano > 0)) return null;
 
@@ -62,14 +63,23 @@ export function escolherReacaoDefensiva({
   if (!podeEsquivar && !podeDefletir) return null;
 
   const reducaoEsquiva = dano - Math.floor(dano / 2);
-  const reducaoEsperadaDeflexao = 5.5 + (Number(modDes) || 0) + nivelMonge;
+  const formula = mecanicaDefletirAtaques?.reducao_dano;
+  const faces = Number(/^1d(\d+)$/i.exec(formula?.dado ?? '')?.[1] ?? 10);
+  const facesDeflexao = faces >= 2 && faces <= 100 ? faces : 10;
+
+  const somaNivel = formula?.soma_nivel_monge !== false;
+  const bonusDes = (formula?.atributo ?? 'dex') === 'dex'
+    ? Number(modDes) || 0
+    : 0;
+  const bonusDeflexao = bonusDes + (somaNivel ? nivelMonge : 0);
+  const reducaoEsperadaDeflexao = (facesDeflexao + 1) / 2 + bonusDeflexao;
 
   const usarDeflexao = podeDefletir &&
     (!podeEsquivar || reducaoEsperadaDeflexao > reducaoEsquiva);
 
   if (usarDeflexao) {
-    const dado = rolarDado(10);
-    const reducao = Math.max(0, dado + (Number(modDes) || 0) + nivelMonge);
+    const dado = rolarDado(facesDeflexao);
+    const reducao = Math.max(0, dado + bonusDeflexao);
     return {
       tipo: 'defletir-ataques',
       nome: 'Defletir Ataques',
