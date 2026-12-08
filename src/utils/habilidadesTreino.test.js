@@ -1,6 +1,8 @@
 import {
   ehGolpeDesarmado, nivelNaClasse, quantidadeDadosFurtivo, furtivoDisponivel,
   rolarAtaqueFurtivo, temTipoFisico, escolherReacaoDefensiva,
+  bonusSalvaguardaAdversario, adversarioImuneA, resolverSalvaguarda,
+  opcoesGolpeArdiloso, condicaoDoGolpeArdiloso, limiteRetirada, duracaoVenenoRodadas,
 } from './habilidadesTreino';
 
 const classes = [
@@ -62,4 +64,72 @@ test('com as duas reações, escolhe a de maior redução esperada', () => {
   expect(escolherReacaoDefensiva({ ...base, dano: 12 }).tipo).toBe('defletir-ataques');
   expect(escolherReacaoDefensiva({ ...base, dano: 40 }).tipo).toBe('esquiva-sobrenatural');
   expect(escolherReacaoDefensiva({ ...base, dano: 12, fisico: false }).tipo).toBe('esquiva-sobrenatural');
+});
+const mecanicaArdilosa = {
+  opcoes: ['poison', 'trip', 'withdraw'],
+  derrubar: { condicao: 'Caído', salvaguarda: 'dex', tamanho_maximo: 'Grande', custo_d6_furtivo: 1 },
+  custo_dados_furtivo: 1,
+};
+
+test('Golpe Ardiloso oferece Derrubar, Envenenar e Retirar-se com custo de 1d6', () => {
+  const opcoes = opcoesGolpeArdiloso({
+    mecanica: mecanicaArdilosa, nivelLadino: 5, podeDerrubar: true, podeEnvenenar: true,
+  });
+  expect(opcoes).toEqual([
+    { id: 'derrubar', rotulo: 'Derrubar', custo: 1 },
+    { id: 'envenenar', rotulo: 'Envenenar', custo: 1 },
+    { id: 'retirar', rotulo: 'Retirar-se', custo: 1 },
+  ]);
+});
+
+test('Golpe Ardiloso esconde o que o alvo não permite ou o compêndio não habilita', () => {
+  const ids = argumentos => opcoesGolpeArdiloso({ mecanica: mecanicaArdilosa, nivelLadino: 5, podeDerrubar: true, podeEnvenenar: true, ...argumentos })
+    .map(opcao => opcao.id);
+
+  expect(ids({ podeDerrubar: false })).toEqual(['envenenar', 'retirar']);
+  expect(ids({ podeEnvenenar: false })).toEqual(['derrubar', 'retirar']);
+  expect(ids({ mecanica: { ...mecanicaArdilosa, opcoes: ['trip'] } })).toEqual(['derrubar']);
+  expect(ids({ mecanica: undefined })).toEqual([]);
+  expect(ids({ nivelLadino: 0 })).toEqual([]);
+  expect(ids({ mecanica: { ...mecanicaArdilosa, custo_dados_furtivo: 4, derrubar: { custo_d6_furtivo: 4 } } })).toEqual([]);
+});
+
+test('bônus de salvaguarda usa a ficha do adversário ou o modificador do atributo', () => {
+  expect(bonusSalvaguardaAdversario({ saving_throws: { con: '+5' }, attributes: { con: 10 } }, 'con')).toBe(5);
+  expect(bonusSalvaguardaAdversario({ attributes: { dex: 16 } }, 'dex')).toBe(3);
+  expect(bonusSalvaguardaAdversario({ attributes: { constitution: 12 } }, 'con')).toBe(1);
+  expect(bonusSalvaguardaAdversario({}, 'dex')).toBeNull();
+  expect(bonusSalvaguardaAdversario({ attributes: { dex: 10 } }, 'wis')).toBeNull();
+});
+
+test('imunidade a condição lê o texto em português ou inglês', () => {
+  expect(adversarioImuneA({ condition_immunities: 'Envenenado, Enfeitiçado' }, /envenenad|poison/i)).toBe(true);
+  expect(adversarioImuneA({ condition_immunities: 'poisoned' }, /envenenad|poison/i)).toBe(true);
+  expect(adversarioImuneA({ condition_immunities: '' }, /envenenad|poison/i)).toBe(false);
+  expect(adversarioImuneA({}, /envenenad|poison/i)).toBe(false);
+});
+
+test('salvaguarda falha quando o total fica abaixo da CD', () => {
+  expect(resolverSalvaguarda({ cd: 15, bonus: 2, rolarDado: () => 12 }).falhou).toBe(true);
+  expect(resolverSalvaguarda({ cd: 15, bonus: 2, rolarDado: () => 13 }).falhou).toBe(false);
+});
+
+test('condição aplicada pelo Golpe Ardiloso depende do efeito e do resultado', () => {
+  expect(condicaoDoGolpeArdiloso({ efeito: 'derrubar', afetou: true }, mecanicaArdilosa)).toBe('Caído');
+  expect(condicaoDoGolpeArdiloso({ efeito: 'envenenar', afetou: true }, mecanicaArdilosa)).toBe('Envenenado');
+  expect(condicaoDoGolpeArdiloso({ efeito: 'envenenar', afetou: false }, mecanicaArdilosa)).toBeNull();
+  expect(condicaoDoGolpeArdiloso({ efeito: 'retirar', afetou: true }, mecanicaArdilosa)).toBeNull();
+});
+
+test('Retirar-se anda até metade do deslocamento, ou nada se estiver impedido', () => {
+  expect(limiteRetirada({ deslocamentoJogador: 9 })).toBe(4.5);
+  expect(limiteRetirada({ deslocamentoJogador: 12, fracao: 0.5 })).toBe(6);
+  expect(limiteRetirada({ deslocamentoJogador: 9, impedido: true })).toBe(0);
+  expect(limiteRetirada({ deslocamentoJogador: 0 })).toBe(0);
+});
+
+test('duração do veneno vem do compêndio ou assume 10 rodadas (1 minuto)', () => {
+  expect(duracaoVenenoRodadas(undefined)).toBe(10);
+  expect(duracaoVenenoRodadas({ envenenar: { duracao_rodadas: 3 } })).toBe(3);
+  expect(duracaoVenenoRodadas({ envenenar: { duracao_rodadas: 'x' } })).toBe(10);
 });

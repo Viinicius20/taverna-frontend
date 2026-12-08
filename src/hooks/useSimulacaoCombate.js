@@ -6,6 +6,8 @@ import { efeitosCondicoesTreino } from '../utils/condicoes';
 import {
   nivelNaClasse, furtivoDisponivel, rolarAtaqueFurtivo,
   temTipoFisico, escolherReacaoDefensiva, podeUsarGolpeAtordoante, temTecnicaMaoAberta,
+  opcoesGolpeArdiloso, condicaoDoGolpeArdiloso, bonusSalvaguardaAdversario,
+  adversarioImuneA, resolverSalvaguarda, limiteRetirada, duracaoVenenoRodadas,
 } from '../utils/habilidadesTreino';
 import { calcularCaTreino } from '../utils/caTreino';
 
@@ -566,8 +568,7 @@ export default function useSimulacaoCombate({
 
     const danoHex = dadosHex.reduce((soma, dado) => soma + dado, 0);
 
-    const derrubar = encontro.mecanicaGolpeArdiloso?.derrubar;
-    const custoDerrubar = Number(derrubar?.custo_d6_furtivo);
+    const mecanicaArdilosa = encontro.mecanicaGolpeArdiloso;
     const tamanhoAlvo = String(
       encontro.adversario.size ?? encontro.adversario.tamanho ?? ''
     ).trim().toLowerCase();
@@ -576,24 +577,18 @@ export default function useSimulacaoCombate({
       'tiny', 'small', 'medium', 'large',
       'miúdo', 'minúsculo', 'pequeno', 'médio', 'grande',
     ].includes(tamanhoAlvo);
+    const alvoImuneAVeneno = adversarioImuneA(encontro.adversario, /envenenad|poison/i);
 
-    console.log('[Golpe Ardiloso]', {
-      edicao2024: encontro.edicao2024,
-      nivelLadino,
-      acertou,
-      usaFurtivo,
-      derrubar,
-      custoDerrubar,
-      tamanhoAlvo,
-      alvoPodeCair,
-      pendente: Boolean(pendente),
-    });
+    const opcoesArdilosas = !pendente && encontro.edicao2024 && nivelLadino >= 5 && usaFurtivo
+      ? opcoesGolpeArdiloso({
+          mecanica: mecanicaArdilosa,
+          nivelLadino,
+          podeDerrubar: alvoPodeCair,
+          podeEnvenenar: !alvoImuneAVeneno,
+        })
+      : [];
 
-    if (
-      !pendente && encontro.edicao2024 && nivelLadino >= 5 && usaFurtivo &&
-      alvoPodeCair && Number.isInteger(custoDerrubar) &&
-      custoDerrubar > 0 && custoDerrubar <= Math.ceil(nivelLadino / 2)
-    ) {
+    if (opcoesArdilosas.length > 0) {
       setSimulacaoCombate(atual => {
         if (atual?.encontro !== encontro) return atual;
 
@@ -602,7 +597,7 @@ export default function useSimulacaoCombate({
           encontro: {
             ...encontro,
             golpeArdilosoPendente: {
-              ataque, rajada, dadosAtaque, total, custoDerrubar,
+              ataque, rajada, dadosAtaque, total, opcoes: opcoesArdilosas,
             },
           },
         };
@@ -610,33 +605,49 @@ export default function useSimulacaoCombate({
       return;
     }
 
-    const tentouDerrubar = Boolean(pendente && escolhaArdilosa === 'derrubar');
-    const custoFurtivo = tentouDerrubar ? pendente.custoDerrubar : 0;
+    const opcaoEscolhida = pendente?.opcoes?.find(opcao => opcao.id === escolhaArdilosa) ?? null;
+    const custoFurtivo = opcaoEscolhida?.custo ?? 0;
     let resultadoArdiloso = null;
+    let retiradaArdilosa = null;
 
-    if (tentouDerrubar) {
+    if (opcaoEscolhida && opcaoEscolhida.id !== 'retirar') {
       const atributos = encontro.perfilTreino.atributos;
       const des = Number(atributos.dex ?? atributos.dexterity ?? atributos.des);
       const cd = 8 + Number(encontro.perfilTreino.proficiencia) +
         Math.floor((des - 10) / 2);
-
-      const alvo = encontro.adversario;
-      const desAlvo = Number(alvo.attributes?.dex ?? alvo.attributes?.dexterity);
-      const bonus = Number(
-        alvo.saving_throws?.dex ?? alvo.saving_throws?.dexterity ??
-        Math.floor((desAlvo - 10) / 2)
+      const bonus = bonusSalvaguardaAdversario(
+        encontro.adversario, opcaoEscolhida.id === 'envenenar' ? 'con' : 'dex'
       );
 
-      if (!Number.isFinite(cd) || !Number.isFinite(bonus)) {
+      if (!Number.isFinite(cd) || bonus === null) {
         setSimulacaoCombate(atual => atual?.encontro === encontro
-          ? { ...atual, erroInicio: 'Confira a Destreza do ladino e do alvo ou escolha o dano completo.' }
+          ? { ...atual, erroInicio: 'Confira a Destreza do ladino e a salvaguarda do alvo ou escolha o dano completo.' }
           : atual);
         return;
       }
 
-      const totalSalvaguarda = rolarDado(20) + bonus;
-      resultadoArdiloso = { cd, total: totalSalvaguarda, caiu: totalSalvaguarda < cd };
+      const salvaguarda = resolverSalvaguarda({ cd, bonus, rolarDado });
+      resultadoArdiloso = {
+        efeito: opcaoEscolhida.id,
+        cd,
+        total: salvaguarda.total,
+        afetou: salvaguarda.falhou,
+        caiu: opcaoEscolhida.id === 'derrubar' && salvaguarda.falhou,
+      };
     }
+
+    if (opcaoEscolhida?.id === 'retirar') {
+      const metros = limiteRetirada({
+        deslocamentoJogador: encontro.deslocamentoJogador,
+        impedido: encontro.teiaAtiva || efeitosJogador.impedeMovimento,
+        fracao: mecanicaArdilosa?.retirar?.deslocamento_fracao,
+      });
+
+      retiradaArdilosa = metros > 0 ? { metros } : null;
+      resultadoArdiloso = { efeito: 'retirar', afetou: metros > 0, metros };
+    }
+
+    const condicaoArdilosa = condicaoDoGolpeArdiloso(resultadoArdiloso, mecanicaArdilosa);
 
     const furtivo = usaFurtivo
       ? rolarAtaqueFurtivo(nivelLadino, critico, rolarDado, custoFurtivo)
@@ -670,17 +681,21 @@ export default function useSimulacaoCombate({
         encontro: {
           ...encontro,
           golpeArdilosoPendente: null,
-          alvos: resultadoArdiloso?.caiu
-          ? encontro.alvos.map(alvo => alvo.id === encontro.alvoSelecionadoId
-          ? {
-          ...alvo,
-          condicoes: [...new Set([
-          ...(alvo.condicoes ?? []),
-          derrubar?.condicao ?? 'Caído',
-          ])],
-          }
-          : alvo)
-          : encontro.alvos,
+          alvos: condicaoArdilosa
+            ? encontro.alvos.map(alvo => alvo.id === encontro.alvoSelecionadoId
+                ? { ...alvo, condicoes: [...new Set([...(alvo.condicoes ?? []), condicaoArdilosa])] }
+                : alvo)
+            : encontro.alvos,
+          venenosArdilosos: resultadoArdiloso?.efeito === 'envenenar' && resultadoArdiloso.afetou
+            ? {
+                ...encontro.venenosArdilosos,
+                [encontro.alvoSelecionadoId]: {
+                  cd: resultadoArdiloso.cd,
+                  ateRodada: rodada + duracaoVenenoRodadas(mecanicaArdilosa),
+                },
+              }
+            : encontro.venenosArdilosos,
+          retiradaArdilosaPendente: retiradaArdilosa,
           escondido: false,
           cdParaEncontrar: null,
           miraFirmePendente: false,
@@ -804,6 +819,31 @@ export default function useSimulacaoCombate({
           distancia: Number((encontro.distancia + (avancar ? -metros : metros)).toFixed(3)),
           movimentoRestante: Number((encontro.movimentoRestante - metros).toFixed(3)),
           moveuNesteTurno: true,
+        },
+      };
+    });
+  }
+
+  // Retirar-se (Golpe Ardiloso): anda sem gastar o movimento do turno.
+  // `valor` null = ficar onde está.
+  function retirarArdilosoSimulacao(valor) {
+    setSimulacaoCombate(atual => {
+      const encontro = atual?.encontro;
+      const pendente = encontro?.retiradaArdilosaPendente;
+      if (!pendente) return atual;
+
+      const metros = valor === null ? 0 : Number(String(valor).replace(',', '.'));
+      if (valor !== null &&
+          (!Number.isFinite(metros) || metros <= 0 || metros > pendente.metros + 0.001)) return atual;
+
+      return {
+        ...atual,
+        distanciaRetirada: undefined,
+        erroInicio: null,
+        encontro: {
+          ...encontro,
+          retiradaArdilosaPendente: null,
+          distancia: Number((encontro.distancia + metros).toFixed(3)),
         },
       };
     });
@@ -1032,7 +1072,7 @@ export default function useSimulacaoCombate({
 
       return {
         ...atual,
-        encontro: { ...encontro, faseIniciativa: 'depois' },
+        encontro: { ...encontro, faseIniciativa: 'depois', retiradaArdilosaPendente: null },
       };
     });
   }
@@ -1162,9 +1202,12 @@ export default function useSimulacaoCombate({
       ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
     ];
 
+    let registroFimVeneno = null;
+
     const registrarTurno = resultado => ({
       alvoId: alvoDaVez.id,
       nomeAdversario: alvoDaVez.nome,
+      ...(registroFimVeneno ? { venenoArdiloso: registroFimVeneno } : {}),
       ...resultado,
     });
 
@@ -1331,7 +1374,35 @@ export default function useSimulacaoCombate({
 
     const distanciaFinal = Number((distanciaInicial - movimento).toFixed(3));
 
+    // Veneno do Golpe Ardiloso: no fim do turno dele, nova salvaguarda de CON
+    // (acaba no sucesso ou depois de 1 minuto). Só roda nos turnos em que ele age.
+    const venenoArdiloso = encontro.venenosArdilosos?.[alvoDaVez.id];
+
+    if (venenoArdiloso && alvoDaVez.condicoes?.includes('Envenenado')) {
+      const bonusCon = bonusSalvaguardaAdversario(alvoDaVez.adversario, 'con');
+      const expirou = (encontro.rodada ?? 1) >= venenoArdiloso.ateRodada;
+      const teste = !expirou && bonusCon !== null
+        ? resolverSalvaguarda({
+            cd: venenoArdiloso.cd,
+            bonus: bonusCon,
+            rolarDado: faces => 1 + Math.floor(Math.random() * faces),
+          })
+        : null;
+
+      registroFimVeneno = {
+        cd: venenoArdiloso.cd,
+        total: teste?.total ?? null,
+        expirou,
+        terminou: expirou || Boolean(teste && !teste.falhou),
+      };
+    }
+
     const posicaoDepoisDoTurno = {
+      venenosArdilosos: registroFimVeneno?.terminou
+        ? Object.fromEntries(
+            Object.entries(encontro.venenosArdilosos ?? {}).filter(([id]) => id !== alvoDaVez.id)
+          )
+        : encontro.venenosArdilosos,
       distancia: alvoDaVez.id === encontro.alvoSelecionadoId
         ? distanciaFinal
         : encontro.distancia,
@@ -1339,7 +1410,10 @@ export default function useSimulacaoCombate({
         alvo.id === alvoDaVez.id ? {
           ...alvo,
           distancia: distanciaFinal,
-          condicoes: levantou ? alvo.condicoes.filter(condicao => condicao !== 'Caído') : alvo.condicoes,
+          condicoes: (levantou
+            ? alvo.condicoes.filter(condicao => condicao !== 'Caído')
+            : (alvo.condicoes ?? []))
+            .filter(condicao => !(registroFimVeneno?.terminou && condicao === 'Envenenado')),
         } : alvo
       ),
     };
@@ -1392,6 +1466,7 @@ export default function useSimulacaoCombate({
     const rolarDado = faces => 1 + Math.floor(Math.random() * faces);
     const vantagemMonstro = Boolean(encontro.teiaAtiva || efeitosJogador.vantagemContra);
     const desvantagemMonstro = efeitosMonstro.desvantagemAoAtacar ||
+      alvoDaVez.condicoes?.includes('Envenenado') ||
       (!levantou && alvoDaVez.condicoes?.includes('Caído'));
     const dadosMonstro = [rolarDado(20)];
 
@@ -1725,6 +1800,7 @@ export default function useSimulacaoCombate({
     alternarCondicaoTreino,
     selecionarAlvoTreino,
     moverJogadorNoTreino,
+    retirarArdilosoSimulacao,
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
     usarTecnicaMaoAberta,

@@ -2782,6 +2782,7 @@ useEffect(() => {
     alternarCondicaoTreino,
     selecionarAlvoTreino,
     moverJogadorNoTreino,
+    retirarArdilosoSimulacao,
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
     usarTecnicaMaoAberta,
@@ -3072,8 +3073,17 @@ useEffect(() => {
     if (golpe.maoAberta) partes.push(`Mão Aberta: ${golpe.maoAberta}`);
 
     if (golpe.golpeArdiloso) {
-      const { total, cd, caiu } = golpe.golpeArdiloso;
-      partes.push(`Golpe Ardiloso: DES ${total} contra CD ${cd} · ${caiu ? 'Caiu' : 'Resistiu'}`);
+      const ardiloso = golpe.golpeArdiloso;
+
+      if (ardiloso.efeito === 'retirar') {
+        partes.push(ardiloso.metros > 0
+          ? `Golpe Ardiloso: Retirar-se até ${ardiloso.metros} m`
+          : 'Golpe Ardiloso: Retirar-se (sem deslocamento)');
+      } else if (ardiloso.efeito === 'envenenar') {
+        partes.push(`Golpe Ardiloso: CON ${ardiloso.total} contra CD ${ardiloso.cd} · ${ardiloso.afetou ? 'Envenenado' : 'Resistiu'}`);
+      } else {
+        partes.push(`Golpe Ardiloso: DES ${ardiloso.total} contra CD ${ardiloso.cd} · ${ardiloso.caiu ? 'Caiu' : 'Resistiu'}`);
+      }
     }
 
     return partes.join(' · ');
@@ -4077,7 +4087,7 @@ useEffect(() => {
                 })()}
 
                 {simulacaoCombate.encontro.golpeArdilosoPendente && (() => {
-                  const { ataque, rajada, total, custoDerrubar } =
+                  const { ataque, rajada, total, opcoes = [] } =
                     simulacaoCombate.encontro.golpeArdilosoPendente;
 
                   return (
@@ -4085,11 +4095,52 @@ useEffect(() => {
                       <legend>Golpe Ardiloso</legend>
                       <p>{ataque.nome} · Total {total} · Acertou</p>
                       <div className="flex flex-wrap gap-3">
-                        <button type="button" onClick={() => atacarNaSimulacao(ataque, rajada, 'derrubar')}>
-                          Derrubar · gastar {custoDerrubar}d6 do Furtivo
-                        </button>
+                        {opcoes.map(opcao => (
+                          <button
+                            key={opcao.id}
+                            type="button"
+                            onClick={() => atacarNaSimulacao(ataque, rajada, opcao.id)}
+                          >
+                            {opcao.rotulo} · gastar {opcao.custo}d6 do Furtivo
+                          </button>
+                        ))}
                         <button type="button" onClick={() => atacarNaSimulacao(ataque, rajada, 'dano')}>
                           Rolar dano completo
+                        </button>
+                      </div>
+                    </fieldset>
+                  );
+                })()}
+
+                {simulacaoCombate.encontro.retiradaArdilosaPendente && (() => {
+                  const { metros } = simulacaoCombate.encontro.retiradaArdilosaPendente;
+                  const valor = simulacaoCombate.distanciaRetirada ?? String(metros);
+
+                  return (
+                    <fieldset className="space-y-2 border border-[#c8a84b40] p-3">
+                      <legend>Retirar-se (Golpe Ardiloso)</legend>
+                      <p>Mova-se até {metros} m sem provocar ataques de oportunidade.</p>
+                      <label className="flex items-center gap-2">
+                        Afastar (m)
+                        <input
+                          type="number"
+                          min="0.1"
+                          max={metros}
+                          step="any"
+                          value={valor}
+                          onChange={e => {
+                            const distanciaRetirada = e.target.value;
+                            setSimulacaoCombate(atual => ({ ...atual, distanciaRetirada }));
+                          }}
+                          className="w-20 rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                        />
+                      </label>
+                      <div className="flex flex-wrap gap-3">
+                        <button type="button" onClick={() => retirarArdilosoSimulacao(valor)}>
+                          Afastar
+                        </button>
+                        <button type="button" onClick={() => retirarArdilosoSimulacao(null)}>
+                          Ficar onde está
                         </button>
                       </div>
                     </fieldset>
@@ -4150,6 +4201,11 @@ useEffect(() => {
                           {turno.acertou && ` · ${turno.dano} de dano`}
                           {turno.reacao &&
                             ` · ${turno.reacao.nome}: ${turno.reacao.danoOriginal} → ${turno.reacao.danoFinal} (${turno.reacao.detalhe})`}
+                            {turno.venenoArdiloso &&
+                              ` · Veneno: ${turno.venenoArdiloso.expirou
+                                ? 'acabou o prazo'
+                                : `CON ${turno.venenoArdiloso.total} contra CD ${turno.venenoArdiloso.cd}`}
+                                · ${turno.venenoArdiloso.terminou ? 'deixou de estar Envenenado' : 'continua Envenenado'}`}
                         </>
                       )}
                     </p>

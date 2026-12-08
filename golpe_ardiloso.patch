@@ -1,0 +1,810 @@
+diff --git a/src/hooks/golpeArdiloso.test.js b/src/hooks/golpeArdiloso.test.js
+new file mode 100644
+index 0000000..a585206
+--- /dev/null
++++ b/src/hooks/golpeArdiloso.test.js
+@@ -0,0 +1,147 @@
++import { act, renderHook } from '@testing-library/react';
++import useSimulacaoCombate from './useSimulacaoCombate';
++
++jest.mock('../services/api', () => ({ __esModule: true, default: { get: jest.fn() } }));
++
++const mecanica = {
++  opcoes: ['poison', 'trip', 'withdraw'],
++  derrubar: { condicao: 'Caído', salvaguarda: 'dex', tamanho_maximo: 'Grande', custo_d6_furtivo: 1 },
++  custo_dados_furtivo: 1,
++};
++
++function montarEncontro(extra = {}) {
++  const adversario = {
++    name: 'Aranha Gigante', size: 'Large',
++    attributes: { dex: 16, con: 12 }, saving_throws: {}, condition_immunities: '',
++    ...(extra.adversario ?? {}),
++  };
++  return {
++    edicao2024: true,
++    faseIniciativa: 'jogador',
++    rodada: 1,
++    adversario,
++    alvos: [{ id: 'a1', nome: 'Aranha', adversario, condicoes: [], pvAdversario: 100, distancia: 1.5 }],
++    alvoSelecionadoId: 'a1',
++    pvAdversario: 100, caAdversario: 14, pvJogador: 50, caJogador: 15,
++    distancia: 1.5, deslocamentoJogador: 9, movimentoRestante: 9,
++    escondido: true, limiteAtaquesAcao: 2,
++    furtivoUsadoNaRodada: false,
++    condicoesJogador: [],
++    perfilTreino: {
++      classes: [{ classeCompendio: 'monk', nivel: 5 }, { classeCompendio: 'rogue', nivel: 5 }],
++      atributos: { dex: 18, wis: 16, con: 14 }, proficiencia: 3,
++    },
++    mecanicaGolpeArdiloso: mecanica,
++    ...extra.encontro,
++  };
++}
++
++const adaga = { nome: 'Adaga', bonus: 20, dano: '1d4+4' };
++
++function preparar(extra) {
++  const hook = renderHook(() => useSimulacaoCombate({
++    ficha: { level: 10, combat: {} }, rascunhoParaTreino: null, id: 'x',
++  }));
++  act(() => hook.result.current.setSimulacaoCombate({ encontro: montarEncontro(extra) }));
++  return hook;
++}
++
++const encontroAtual = hook => hook.result.current.simulacaoCombate.encontro;
++
++afterEach(() => jest.restoreAllMocks());
++
++test('acertar com furtivo abre a escolha do Golpe Ardiloso sem rolar o dano ainda', () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar();
++
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++
++  const enc = encontroAtual(hook);
++  expect(enc.golpeArdilosoPendente.opcoes.map(o => o.id)).toEqual(['derrubar', 'envenenar', 'retirar']);
++  expect(enc.pvAdversario).toBe(100);
++});
++
++test('Envenenar falhando na CON deixa o alvo Envenenado e custa 1d6 do furtivo', () => {
++  const sorteio = jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar();
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++
++  sorteio.mockReturnValue(0.1);
++  act(() => hook.result.current.atacarNaSimulacao(adaga, false, 'envenenar'));
++
++  const enc = encontroAtual(hook);
++  expect(enc.alvos[0].condicoes).toContain('Envenenado');
++  expect(enc.venenosArdilosos.a1).toEqual({ cd: 15, ateRodada: 11 });
++  expect(enc.ataqueAbertura.dadosFurtivo).toHaveLength(2);
++  expect(enc.ataqueAbertura.golpeArdiloso).toMatchObject({ efeito: 'envenenar', afetou: true, cd: 15 });
++  expect(enc.golpeArdilosoPendente).toBeNull();
++});
++
++test('Envenenar com sucesso do alvo não aplica a condição, mas o dado já foi gasto', () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar();
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++  act(() => hook.result.current.atacarNaSimulacao(adaga, false, 'envenenar'));
++
++  const enc = encontroAtual(hook);
++  expect(enc.alvos[0].condicoes).not.toContain('Envenenado');
++  expect(enc.venenosArdilosos).toBeUndefined();
++  expect(enc.ataqueAbertura.dadosFurtivo).toHaveLength(2);
++});
++
++test('alvo imune a Envenenado não recebe a opção Envenenar', () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar({ adversario: { condition_immunities: 'Envenenado, Enfeitiçado' } });
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++
++  expect(encontroAtual(hook).golpeArdilosoPendente.opcoes.map(o => o.id)).toEqual(['derrubar', 'retirar']);
++});
++
++test('alvo Enorme não pode ser derrubado', () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar({ adversario: { size: 'Huge' } });
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++
++  expect(encontroAtual(hook).golpeArdilosoPendente.opcoes.map(o => o.id)).toEqual(['envenenar', 'retirar']);
++});
++
++test('Retirar-se anda até metade do deslocamento sem gastar o movimento do turno', () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar();
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++  act(() => hook.result.current.atacarNaSimulacao(adaga, false, 'retirar'));
++
++  expect(encontroAtual(hook).retiradaArdilosaPendente).toEqual({ metros: 4.5 });
++  expect(encontroAtual(hook).ataqueAbertura.dadosFurtivo).toHaveLength(2);
++
++  act(() => hook.result.current.retirarArdilosoSimulacao('9'));
++  expect(encontroAtual(hook).distancia).toBe(1.5);
++  expect(encontroAtual(hook).retiradaArdilosaPendente).toEqual({ metros: 4.5 });
++
++  act(() => hook.result.current.retirarArdilosoSimulacao('4,5'));
++  expect(encontroAtual(hook).distancia).toBe(6);
++  expect(encontroAtual(hook).movimentoRestante).toBe(9);
++  expect(encontroAtual(hook).retiradaArdilosaPendente).toBeNull();
++});
++
++test('Retirar-se pode ser dispensado e encerrar o turno limpa a pendência', () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar();
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++  act(() => hook.result.current.atacarNaSimulacao(adaga, false, 'retirar'));
++  act(() => hook.result.current.retirarArdilosoSimulacao(null));
++
++  expect(encontroAtual(hook).distancia).toBe(1.5);
++  expect(encontroAtual(hook).retiradaArdilosaPendente).toBeNull();
++});
++
++test('rolar o dano completo preserva os 3d6 do furtivo', () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.7);
++  const hook = preparar();
++  act(() => hook.result.current.atacarNaSimulacao(adaga));
++  act(() => hook.result.current.atacarNaSimulacao(adaga, false, 'dano'));
++
++  const golpe = encontroAtual(hook).ataqueAbertura;
++  expect(golpe.dadosFurtivo).toHaveLength(3);
++  expect(golpe.golpeArdiloso).toBeNull();
++});
+diff --git a/src/hooks/golpeArdilosoVeneno.test.js b/src/hooks/golpeArdilosoVeneno.test.js
+new file mode 100644
+index 0000000..e0e1ee0
+--- /dev/null
++++ b/src/hooks/golpeArdilosoVeneno.test.js
+@@ -0,0 +1,82 @@
++import { act, renderHook } from '@testing-library/react';
++import useSimulacaoCombate from './useSimulacaoCombate';
++
++jest.mock('../services/api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
++
++function montarEncontro({ rodada = 1, condicoes = ['Envenenado'], venenos = { a1: { cd: 15, ateRodada: 11 } } } = {}) {
++  const adversario = {
++    id: 'aranha', name: 'Aranha Gigante', size: 'Large', speed: '9 m',
++    attributes: { dex: 16, con: 12 }, saving_throws: {},
++    actions: [{ name: 'Mordida', description: '+5 para acertar, alcance 1,5 m, 1d8+3 de dano perfurante' }],
++  };
++
++  return {
++    edicao2024: true,
++    faseIniciativa: 'depois',
++    rodada,
++    iniciativa: [{ id: 'jogador', nome: 'Você' }, { id: 'a1', nome: 'Aranha' }],
++    adversario,
++    alvos: [{ id: 'a1', nome: 'Aranha', adversario, condicoes, pvAdversario: 100, distancia: 1.5 }],
++    alvoSelecionadoId: 'a1',
++    pvAdversario: 100, caAdversario: 14, pvJogador: 80, caJogador: 15,
++    distancia: 1.5, deslocamentoJogador: 9, movimentoRestante: 9,
++    condicoesJogador: [], turnosMonstros: [], turnoMonstro: null,
++    perfilTreino: { classes: [{ classeCompendio: 'monk', nivel: 5 }], atributos: { dex: 18 }, proficiencia: 3 },
++    venenosArdilosos: venenos,
++  };
++}
++
++async function jogarTurnoDoMonstro(opcoes) {
++  const hook = renderHook(() => useSimulacaoCombate({
++    ficha: { level: 10, combat: {} }, rascunhoParaTreino: null, id: 'x',
++  }));
++  act(() => hook.result.current.setSimulacaoCombate({ encontro: montarEncontro(opcoes) }));
++  await act(async () => { await hook.result.current.resolverTurnoMonstro(); });
++  return hook.result.current.simulacaoCombate.encontro;
++}
++
++afterEach(() => jest.restoreAllMocks());
++
++test('monstro envenenado ataca com desvantagem e, passando na CON no fim do turno, se cura', async () => {
++  // 1ª rolagem: salvaguarda (19 + 1 = 20 contra CD 15). Depois, 2 d20 do ataque: 19 e 1.
++  jest.spyOn(Math, 'random')
++    .mockReturnValueOnce(0.9).mockReturnValueOnce(0.9).mockReturnValueOnce(0.0)
++    .mockReturnValue(0.5);
++
++  const enc = await jogarTurnoDoMonstro();
++
++  expect(enc.turnoMonstro.d20).toBe(1);
++  expect(enc.turnoMonstro.acertou).toBe(false);
++  expect(enc.turnoMonstro.venenoArdiloso).toMatchObject({ cd: 15, total: 20, terminou: true, expirou: false });
++  expect(enc.alvos[0].condicoes).not.toContain('Envenenado');
++  expect(enc.venenosArdilosos).toEqual({});
++});
++
++test('falhando na CON no fim do turno, o monstro continua Envenenado', async () => {
++  // salvaguarda: 1 + 1 = 2 contra CD 15.
++  jest.spyOn(Math, 'random').mockReturnValueOnce(0.0).mockReturnValue(0.5);
++
++  const enc = await jogarTurnoDoMonstro();
++
++  expect(enc.turnoMonstro.venenoArdiloso).toMatchObject({ total: 2, terminou: false });
++  expect(enc.alvos[0].condicoes).toContain('Envenenado');
++  expect(enc.venenosArdilosos.a1).toEqual({ cd: 15, ateRodada: 11 });
++});
++
++test('o veneno acaba sozinho depois de 1 minuto, sem rolar salvaguarda', async () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.0);
++
++  const enc = await jogarTurnoDoMonstro({ rodada: 11 });
++
++  expect(enc.turnoMonstro.venenoArdiloso).toMatchObject({ expirou: true, terminou: true, total: null });
++  expect(enc.alvos[0].condicoes).not.toContain('Envenenado');
++});
++
++test('Envenenado aplicado à mão (sem Golpe Ardiloso) não rola salvaguarda de fim de turno', async () => {
++  jest.spyOn(Math, 'random').mockReturnValue(0.5);
++
++  const enc = await jogarTurnoDoMonstro({ venenos: {} });
++
++  expect(enc.turnoMonstro.venenoArdiloso).toBeUndefined();
++  expect(enc.alvos[0].condicoes).toContain('Envenenado');
++});
+diff --git a/src/hooks/useSimulacaoCombate.js b/src/hooks/useSimulacaoCombate.js
+index 3389a8c..054c988 100644
+--- a/src/hooks/useSimulacaoCombate.js
++++ b/src/hooks/useSimulacaoCombate.js
+@@ -6,6 +6,8 @@ import { efeitosCondicoesTreino } from '../utils/condicoes';
+ import {
+   nivelNaClasse, furtivoDisponivel, rolarAtaqueFurtivo,
+   temTipoFisico, escolherReacaoDefensiva, podeUsarGolpeAtordoante, temTecnicaMaoAberta,
++  opcoesGolpeArdiloso, condicaoDoGolpeArdiloso, bonusSalvaguardaAdversario,
++  adversarioImuneA, resolverSalvaguarda, limiteRetirada, duracaoVenenoRodadas,
+ } from '../utils/habilidadesTreino';
+ import { calcularCaTreino } from '../utils/caTreino';
+ 
+@@ -566,8 +568,7 @@ export default function useSimulacaoCombate({
+ 
+     const danoHex = dadosHex.reduce((soma, dado) => soma + dado, 0);
+ 
+-    const derrubar = encontro.mecanicaGolpeArdiloso?.derrubar;
+-    const custoDerrubar = Number(derrubar?.custo_d6_furtivo);
++    const mecanicaArdilosa = encontro.mecanicaGolpeArdiloso;
+     const tamanhoAlvo = String(
+       encontro.adversario.size ?? encontro.adversario.tamanho ?? ''
+     ).trim().toLowerCase();
+@@ -576,24 +577,18 @@ export default function useSimulacaoCombate({
+       'tiny', 'small', 'medium', 'large',
+       'miúdo', 'minúsculo', 'pequeno', 'médio', 'grande',
+     ].includes(tamanhoAlvo);
++    const alvoImuneAVeneno = adversarioImuneA(encontro.adversario, /envenenad|poison/i);
++
++    const opcoesArdilosas = !pendente && encontro.edicao2024 && nivelLadino >= 5 && usaFurtivo
++      ? opcoesGolpeArdiloso({
++          mecanica: mecanicaArdilosa,
++          nivelLadino,
++          podeDerrubar: alvoPodeCair,
++          podeEnvenenar: !alvoImuneAVeneno,
++        })
++      : [];
+ 
+-    console.log('[Golpe Ardiloso]', {
+-      edicao2024: encontro.edicao2024,
+-      nivelLadino,
+-      acertou,
+-      usaFurtivo,
+-      derrubar,
+-      custoDerrubar,
+-      tamanhoAlvo,
+-      alvoPodeCair,
+-      pendente: Boolean(pendente),
+-    });
+-
+-    if (
+-      !pendente && encontro.edicao2024 && nivelLadino >= 5 && usaFurtivo &&
+-      alvoPodeCair && Number.isInteger(custoDerrubar) &&
+-      custoDerrubar > 0 && custoDerrubar <= Math.ceil(nivelLadino / 2)
+-    ) {
++    if (opcoesArdilosas.length > 0) {
+       setSimulacaoCombate(atual => {
+         if (atual?.encontro !== encontro) return atual;
+ 
+@@ -602,7 +597,7 @@ export default function useSimulacaoCombate({
+           encontro: {
+             ...encontro,
+             golpeArdilosoPendente: {
+-              ataque, rajada, dadosAtaque, total, custoDerrubar,
++              ataque, rajada, dadosAtaque, total, opcoes: opcoesArdilosas,
+             },
+           },
+         };
+@@ -610,34 +605,50 @@ export default function useSimulacaoCombate({
+       return;
+     }
+ 
+-    const tentouDerrubar = Boolean(pendente && escolhaArdilosa === 'derrubar');
+-    const custoFurtivo = tentouDerrubar ? pendente.custoDerrubar : 0;
++    const opcaoEscolhida = pendente?.opcoes?.find(opcao => opcao.id === escolhaArdilosa) ?? null;
++    const custoFurtivo = opcaoEscolhida?.custo ?? 0;
+     let resultadoArdiloso = null;
++    let retiradaArdilosa = null;
+ 
+-    if (tentouDerrubar) {
++    if (opcaoEscolhida && opcaoEscolhida.id !== 'retirar') {
+       const atributos = encontro.perfilTreino.atributos;
+       const des = Number(atributos.dex ?? atributos.dexterity ?? atributos.des);
+       const cd = 8 + Number(encontro.perfilTreino.proficiencia) +
+         Math.floor((des - 10) / 2);
+-
+-      const alvo = encontro.adversario;
+-      const desAlvo = Number(alvo.attributes?.dex ?? alvo.attributes?.dexterity);
+-      const bonus = Number(
+-        alvo.saving_throws?.dex ?? alvo.saving_throws?.dexterity ??
+-        Math.floor((desAlvo - 10) / 2)
++      const bonus = bonusSalvaguardaAdversario(
++        encontro.adversario, opcaoEscolhida.id === 'envenenar' ? 'con' : 'dex'
+       );
+ 
+-      if (!Number.isFinite(cd) || !Number.isFinite(bonus)) {
++      if (!Number.isFinite(cd) || bonus === null) {
+         setSimulacaoCombate(atual => atual?.encontro === encontro
+-          ? { ...atual, erroInicio: 'Confira a Destreza do ladino e do alvo ou escolha o dano completo.' }
++          ? { ...atual, erroInicio: 'Confira a Destreza do ladino e a salvaguarda do alvo ou escolha o dano completo.' }
+           : atual);
+         return;
+       }
+ 
+-      const totalSalvaguarda = rolarDado(20) + bonus;
+-      resultadoArdiloso = { cd, total: totalSalvaguarda, caiu: totalSalvaguarda < cd };
++      const salvaguarda = resolverSalvaguarda({ cd, bonus, rolarDado });
++      resultadoArdiloso = {
++        efeito: opcaoEscolhida.id,
++        cd,
++        total: salvaguarda.total,
++        afetou: salvaguarda.falhou,
++        caiu: opcaoEscolhida.id === 'derrubar' && salvaguarda.falhou,
++      };
+     }
+ 
++    if (opcaoEscolhida?.id === 'retirar') {
++      const metros = limiteRetirada({
++        deslocamentoJogador: encontro.deslocamentoJogador,
++        impedido: encontro.teiaAtiva || efeitosJogador.impedeMovimento,
++        fracao: mecanicaArdilosa?.retirar?.deslocamento_fracao,
++      });
++
++      retiradaArdilosa = metros > 0 ? { metros } : null;
++      resultadoArdiloso = { efeito: 'retirar', afetou: metros > 0, metros };
++    }
++
++    const condicaoArdilosa = condicaoDoGolpeArdiloso(resultadoArdiloso, mecanicaArdilosa);
++
+     const furtivo = usaFurtivo
+       ? rolarAtaqueFurtivo(nivelLadino, critico, rolarDado, custoFurtivo)
+       : null;
+@@ -670,17 +681,21 @@ export default function useSimulacaoCombate({
+         encontro: {
+           ...encontro,
+           golpeArdilosoPendente: null,
+-          alvos: resultadoArdiloso?.caiu
+-          ? encontro.alvos.map(alvo => alvo.id === encontro.alvoSelecionadoId
+-          ? {
+-          ...alvo,
+-          condicoes: [...new Set([
+-          ...(alvo.condicoes ?? []),
+-          derrubar?.condicao ?? 'Caído',
+-          ])],
+-          }
+-          : alvo)
+-          : encontro.alvos,
++          alvos: condicaoArdilosa
++            ? encontro.alvos.map(alvo => alvo.id === encontro.alvoSelecionadoId
++                ? { ...alvo, condicoes: [...new Set([...(alvo.condicoes ?? []), condicaoArdilosa])] }
++                : alvo)
++            : encontro.alvos,
++          venenosArdilosos: resultadoArdiloso?.efeito === 'envenenar' && resultadoArdiloso.afetou
++            ? {
++                ...encontro.venenosArdilosos,
++                [encontro.alvoSelecionadoId]: {
++                  cd: resultadoArdiloso.cd,
++                  ateRodada: rodada + duracaoVenenoRodadas(mecanicaArdilosa),
++                },
++              }
++            : encontro.venenosArdilosos,
++          retiradaArdilosaPendente: retiradaArdilosa,
+           escondido: false,
+           cdParaEncontrar: null,
+           miraFirmePendente: false,
+@@ -809,6 +824,31 @@ export default function useSimulacaoCombate({
+     });
+   }
+ 
++  // Retirar-se (Golpe Ardiloso): anda sem gastar o movimento do turno.
++  // `valor` null = ficar onde está.
++  function retirarArdilosoSimulacao(valor) {
++    setSimulacaoCombate(atual => {
++      const encontro = atual?.encontro;
++      const pendente = encontro?.retiradaArdilosaPendente;
++      if (!pendente) return atual;
++
++      const metros = valor === null ? 0 : Number(String(valor).replace(',', '.'));
++      if (valor !== null &&
++          (!Number.isFinite(metros) || metros <= 0 || metros > pendente.metros + 0.001)) return atual;
++
++      return {
++        ...atual,
++        distanciaRetirada: undefined,
++        erroInicio: null,
++        encontro: {
++          ...encontro,
++          retiradaArdilosaPendente: null,
++          distancia: Number((encontro.distancia + metros).toFixed(3)),
++        },
++      };
++    });
++  }
++
+   function ativarRajadaSimulacao() {
+     setSimulacaoCombate(atual => {
+       const encontro = atual?.encontro;
+@@ -1032,7 +1072,7 @@ export default function useSimulacaoCombate({
+ 
+       return {
+         ...atual,
+-        encontro: { ...encontro, faseIniciativa: 'depois' },
++        encontro: { ...encontro, faseIniciativa: 'depois', retiradaArdilosaPendente: null },
+       };
+     });
+   }
+@@ -1162,9 +1202,12 @@ export default function useSimulacaoCombate({
+       ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
+     ];
+ 
++    let registroFimVeneno = null;
++
+     const registrarTurno = resultado => ({
+       alvoId: alvoDaVez.id,
+       nomeAdversario: alvoDaVez.nome,
++      ...(registroFimVeneno ? { venenoArdiloso: registroFimVeneno } : {}),
+       ...resultado,
+     });
+ 
+@@ -1331,7 +1374,35 @@ export default function useSimulacaoCombate({
+ 
+     const distanciaFinal = Number((distanciaInicial - movimento).toFixed(3));
+ 
++    // Veneno do Golpe Ardiloso: no fim do turno dele, nova salvaguarda de CON
++    // (acaba no sucesso ou depois de 1 minuto). Só roda nos turnos em que ele age.
++    const venenoArdiloso = encontro.venenosArdilosos?.[alvoDaVez.id];
++
++    if (venenoArdiloso && alvoDaVez.condicoes?.includes('Envenenado')) {
++      const bonusCon = bonusSalvaguardaAdversario(alvoDaVez.adversario, 'con');
++      const expirou = (encontro.rodada ?? 1) >= venenoArdiloso.ateRodada;
++      const teste = !expirou && bonusCon !== null
++        ? resolverSalvaguarda({
++            cd: venenoArdiloso.cd,
++            bonus: bonusCon,
++            rolarDado: faces => 1 + Math.floor(Math.random() * faces),
++          })
++        : null;
++
++      registroFimVeneno = {
++        cd: venenoArdiloso.cd,
++        total: teste?.total ?? null,
++        expirou,
++        terminou: expirou || Boolean(teste && !teste.falhou),
++      };
++    }
++
+     const posicaoDepoisDoTurno = {
++      venenosArdilosos: registroFimVeneno?.terminou
++        ? Object.fromEntries(
++            Object.entries(encontro.venenosArdilosos ?? {}).filter(([id]) => id !== alvoDaVez.id)
++          )
++        : encontro.venenosArdilosos,
+       distancia: alvoDaVez.id === encontro.alvoSelecionadoId
+         ? distanciaFinal
+         : encontro.distancia,
+@@ -1339,7 +1410,10 @@ export default function useSimulacaoCombate({
+         alvo.id === alvoDaVez.id ? {
+           ...alvo,
+           distancia: distanciaFinal,
+-          condicoes: levantou ? alvo.condicoes.filter(condicao => condicao !== 'Caído') : alvo.condicoes,
++          condicoes: (levantou
++            ? alvo.condicoes.filter(condicao => condicao !== 'Caído')
++            : (alvo.condicoes ?? []))
++            .filter(condicao => !(registroFimVeneno?.terminou && condicao === 'Envenenado')),
+         } : alvo
+       ),
+     };
+@@ -1392,6 +1466,7 @@ export default function useSimulacaoCombate({
+     const rolarDado = faces => 1 + Math.floor(Math.random() * faces);
+     const vantagemMonstro = Boolean(encontro.teiaAtiva || efeitosJogador.vantagemContra);
+     const desvantagemMonstro = efeitosMonstro.desvantagemAoAtacar ||
++      alvoDaVez.condicoes?.includes('Envenenado') ||
+       (!levantou && alvoDaVez.condicoes?.includes('Caído'));
+     const dadosMonstro = [rolarDado(20)];
+ 
+@@ -1725,6 +1800,7 @@ export default function useSimulacaoCombate({
+     alternarCondicaoTreino,
+     selecionarAlvoTreino,
+     moverJogadorNoTreino,
++    retirarArdilosoSimulacao,
+     ativarRajadaSimulacao,
+     usarGolpeAtordoanteSimulacao,
+     usarTecnicaMaoAberta,
+diff --git a/src/pages/Ficha.jsx b/src/pages/Ficha.jsx
+index 594da93..a1705d6 100644
+--- a/src/pages/Ficha.jsx
++++ b/src/pages/Ficha.jsx
+@@ -2782,6 +2782,7 @@ useEffect(() => {
+     alternarCondicaoTreino,
+     selecionarAlvoTreino,
+     moverJogadorNoTreino,
++    retirarArdilosoSimulacao,
+     ativarRajadaSimulacao,
+     usarGolpeAtordoanteSimulacao,
+     usarTecnicaMaoAberta,
+@@ -3072,8 +3073,17 @@ useEffect(() => {
+     if (golpe.maoAberta) partes.push(`Mão Aberta: ${golpe.maoAberta}`);
+ 
+     if (golpe.golpeArdiloso) {
+-      const { total, cd, caiu } = golpe.golpeArdiloso;
+-      partes.push(`Golpe Ardiloso: DES ${total} contra CD ${cd} · ${caiu ? 'Caiu' : 'Resistiu'}`);
++      const ardiloso = golpe.golpeArdiloso;
++
++      if (ardiloso.efeito === 'retirar') {
++        partes.push(ardiloso.metros > 0
++          ? `Golpe Ardiloso: Retirar-se até ${ardiloso.metros} m`
++          : 'Golpe Ardiloso: Retirar-se (sem deslocamento)');
++      } else if (ardiloso.efeito === 'envenenar') {
++        partes.push(`Golpe Ardiloso: CON ${ardiloso.total} contra CD ${ardiloso.cd} · ${ardiloso.afetou ? 'Envenenado' : 'Resistiu'}`);
++      } else {
++        partes.push(`Golpe Ardiloso: DES ${ardiloso.total} contra CD ${ardiloso.cd} · ${ardiloso.caiu ? 'Caiu' : 'Resistiu'}`);
++      }
+     }
+ 
+     return partes.join(' · ');
+@@ -4077,7 +4087,7 @@ useEffect(() => {
+                 })()}
+ 
+                 {simulacaoCombate.encontro.golpeArdilosoPendente && (() => {
+-                  const { ataque, rajada, total, custoDerrubar } =
++                  const { ataque, rajada, total, opcoes = [] } =
+                     simulacaoCombate.encontro.golpeArdilosoPendente;
+ 
+                   return (
+@@ -4085,9 +4095,15 @@ useEffect(() => {
+                       <legend>Golpe Ardiloso</legend>
+                       <p>{ataque.nome} · Total {total} · Acertou</p>
+                       <div className="flex flex-wrap gap-3">
+-                        <button type="button" onClick={() => atacarNaSimulacao(ataque, rajada, 'derrubar')}>
+-                          Derrubar · gastar {custoDerrubar}d6 do Furtivo
+-                        </button>
++                        {opcoes.map(opcao => (
++                          <button
++                            key={opcao.id}
++                            type="button"
++                            onClick={() => atacarNaSimulacao(ataque, rajada, opcao.id)}
++                          >
++                            {opcao.rotulo} · gastar {opcao.custo}d6 do Furtivo
++                          </button>
++                        ))}
+                         <button type="button" onClick={() => atacarNaSimulacao(ataque, rajada, 'dano')}>
+                           Rolar dano completo
+                         </button>
+@@ -4096,6 +4112,41 @@ useEffect(() => {
+                   );
+                 })()}
+ 
++                {simulacaoCombate.encontro.retiradaArdilosaPendente && (() => {
++                  const { metros } = simulacaoCombate.encontro.retiradaArdilosaPendente;
++                  const valor = simulacaoCombate.distanciaRetirada ?? String(metros);
++
++                  return (
++                    <fieldset className="space-y-2 border border-[#c8a84b40] p-3">
++                      <legend>Retirar-se (Golpe Ardiloso)</legend>
++                      <p>Mova-se até {metros} m sem provocar ataques de oportunidade.</p>
++                      <label className="flex items-center gap-2">
++                        Afastar (m)
++                        <input
++                          type="number"
++                          min="0.1"
++                          max={metros}
++                          step="any"
++                          value={valor}
++                          onChange={e => {
++                            const distanciaRetirada = e.target.value;
++                            setSimulacaoCombate(atual => ({ ...atual, distanciaRetirada }));
++                          }}
++                          className="w-20 rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
++                        />
++                      </label>
++                      <div className="flex flex-wrap gap-3">
++                        <button type="button" onClick={() => retirarArdilosoSimulacao(valor)}>
++                          Afastar
++                        </button>
++                        <button type="button" onClick={() => retirarArdilosoSimulacao(null)}>
++                          Ficar onde está
++                        </button>
++                      </div>
++                    </fieldset>
++                  );
++                })()}
++
+                 {(simulacaoCombate.encontro.ataquesAcaoExtras ?? []).map((golpe, indice) => (
+                   <p key={indice} className="text-sm text-[#b5a78e]">
+                     Ataque {indice + 2} · {golpe.nome} · {resumirGolpeSimulacao(golpe)}
+@@ -4150,6 +4201,11 @@ useEffect(() => {
+                           {turno.acertou && ` · ${turno.dano} de dano`}
+                           {turno.reacao &&
+                             ` · ${turno.reacao.nome}: ${turno.reacao.danoOriginal} → ${turno.reacao.danoFinal} (${turno.reacao.detalhe})`}
++                            {turno.venenoArdiloso &&
++                              ` · Veneno: ${turno.venenoArdiloso.expirou
++                                ? 'acabou o prazo'
++                                : `CON ${turno.venenoArdiloso.total} contra CD ${turno.venenoArdiloso.cd}`}
++                                · ${turno.venenoArdiloso.terminou ? 'deixou de estar Envenenado' : 'continua Envenenado'}`}
+                         </>
+                       )}
+                     </p>
+diff --git a/src/utils/habilidadesTreino.js b/src/utils/habilidadesTreino.js
+index 72d83dc..de37b6d 100644
+--- a/src/utils/habilidadesTreino.js
++++ b/src/utils/habilidadesTreino.js
+@@ -123,3 +123,79 @@ export function temTecnicaMaoAberta(classes) {
+       /open[ -]hand|mao aberta/.test(subclasse);
+   });
+ }
++
++// ---- Golpe Ardiloso (Ladino 5, 2024): Derrubar, Envenenar e Retirar-se ----
++
++const ATRIBUTOS_SALVAGUARDA = {
++  dex: ['dex', 'dexterity'],
++  con: ['con', 'constitution'],
++};
++
++// Bônus de salvaguarda do adversário: o valor da ficha dele ou, se não houver,
++// o modificador do atributo. Devolve null quando não dá pra saber.
++export function bonusSalvaguardaAdversario(adversario, atributo) {
++  const chaves = ATRIBUTOS_SALVAGUARDA[atributo];
++  if (!chaves) return null;
++
++  const salvaguardas = adversario?.saving_throws ?? {};
++  const atributos = adversario?.attributes ?? {};
++  const informado = chaves.map(chave => salvaguardas[chave])
++    .find(valor => valor != null && String(valor).trim() !== '');
++
++  const valor = informado != null
++    ? Number(informado)
++    : Math.floor((Number(chaves.map(chave => atributos[chave]).find(v => v != null)) - 10) / 2);
++
++  return Number.isFinite(valor) ? valor : null;
++}
++
++export function adversarioImuneA(adversario, expressao) {
++  return expressao.test(String(adversario?.condition_immunities ?? ''));
++}
++
++export function resolverSalvaguarda({ cd, bonus, rolarDado }) {
++  const d20 = rolarDado(20);
++  const total = d20 + bonus;
++  return { d20, total, cd, falhou: total < cd };
++}
++
++// Só um efeito por Ataque Furtivo no Ladino 5. Cada efeito custa dados de
++// Furtivo (1d6 cada) e só aparece se o compêndio o habilita.
++export function opcoesGolpeArdiloso({ mecanica, nivelLadino, podeDerrubar, podeEnvenenar }) {
++  if (!mecanica) return [];
++
++  const disponiveis = quantidadeDadosFurtivo(nivelLadino);
++  const habilitadas = Array.isArray(mecanica.opcoes) ? mecanica.opcoes : [];
++  const custoPadrao = Number(mecanica.custo_dados_furtivo ?? 1);
++
++  return [
++    { id: 'derrubar', chave: 'trip', rotulo: 'Derrubar', permitido: podeDerrubar,
++      custo: Number(mecanica.derrubar?.custo_d6_furtivo ?? custoPadrao) },
++    { id: 'envenenar', chave: 'poison', rotulo: 'Envenenar', permitido: podeEnvenenar,
++      custo: Number(mecanica.envenenar?.custo_d6_furtivo ?? custoPadrao) },
++    { id: 'retirar', chave: 'withdraw', rotulo: 'Retirar-se', permitido: true,
++      custo: Number(mecanica.retirar?.custo_d6_furtivo ?? custoPadrao) },
++  ]
++    .filter(opcao => opcao.permitido && habilitadas.includes(opcao.chave) &&
++      Number.isInteger(opcao.custo) && opcao.custo > 0 && opcao.custo <= disponiveis)
++    .map(({ id, rotulo, custo }) => ({ id, rotulo, custo }));
++}
++
++export function condicaoDoGolpeArdiloso(resultado, mecanica) {
++  if (!resultado?.afetou) return null;
++  if (resultado.efeito === 'derrubar') return mecanica?.derrubar?.condicao ?? 'Caído';
++  if (resultado.efeito === 'envenenar') return mecanica?.envenenar?.condicao ?? 'Envenenado';
++  return null;
++}
++
++// Retirar-se: até metade do deslocamento, sem ataques de oportunidade.
++export function limiteRetirada({ deslocamentoJogador, impedido, fracao = 0.5 }) {
++  if (impedido) return 0;
++  const metros = Number(deslocamentoJogador) * Number(fracao);
++  return Number.isFinite(metros) && metros > 0 ? Number(metros.toFixed(3)) : 0;
++}
++
++export function duracaoVenenoRodadas(mecanica) {
++  const rodadas = Number(mecanica?.envenenar?.duracao_rodadas);
++  return Number.isInteger(rodadas) && rodadas > 0 ? rodadas : 10;
++}
+diff --git a/src/utils/habilidadesTreino.test.js b/src/utils/habilidadesTreino.test.js
+index 47574c7..5d42dcd 100644
+--- a/src/utils/habilidadesTreino.test.js
++++ b/src/utils/habilidadesTreino.test.js
+@@ -1,6 +1,8 @@
+ import {
+   ehGolpeDesarmado, nivelNaClasse, quantidadeDadosFurtivo, furtivoDisponivel,
+   rolarAtaqueFurtivo, temTipoFisico, escolherReacaoDefensiva,
++  bonusSalvaguardaAdversario, adversarioImuneA, resolverSalvaguarda,
++  opcoesGolpeArdiloso, condicaoDoGolpeArdiloso, limiteRetirada, duracaoVenenoRodadas,
+ } from './habilidadesTreino';
+ 
+ const classes = [
+@@ -62,4 +64,72 @@ test('com as duas reações, escolhe a de maior redução esperada', () => {
+   expect(escolherReacaoDefensiva({ ...base, dano: 12 }).tipo).toBe('defletir-ataques');
+   expect(escolherReacaoDefensiva({ ...base, dano: 40 }).tipo).toBe('esquiva-sobrenatural');
+   expect(escolherReacaoDefensiva({ ...base, dano: 12, fisico: false }).tipo).toBe('esquiva-sobrenatural');
+-});
+\ No newline at end of file
++});
++const mecanicaArdilosa = {
++  opcoes: ['poison', 'trip', 'withdraw'],
++  derrubar: { condicao: 'Caído', salvaguarda: 'dex', tamanho_maximo: 'Grande', custo_d6_furtivo: 1 },
++  custo_dados_furtivo: 1,
++};
++
++test('Golpe Ardiloso oferece Derrubar, Envenenar e Retirar-se com custo de 1d6', () => {
++  const opcoes = opcoesGolpeArdiloso({
++    mecanica: mecanicaArdilosa, nivelLadino: 5, podeDerrubar: true, podeEnvenenar: true,
++  });
++  expect(opcoes).toEqual([
++    { id: 'derrubar', rotulo: 'Derrubar', custo: 1 },
++    { id: 'envenenar', rotulo: 'Envenenar', custo: 1 },
++    { id: 'retirar', rotulo: 'Retirar-se', custo: 1 },
++  ]);
++});
++
++test('Golpe Ardiloso esconde o que o alvo não permite ou o compêndio não habilita', () => {
++  const ids = argumentos => opcoesGolpeArdiloso({ mecanica: mecanicaArdilosa, nivelLadino: 5, podeDerrubar: true, podeEnvenenar: true, ...argumentos })
++    .map(opcao => opcao.id);
++
++  expect(ids({ podeDerrubar: false })).toEqual(['envenenar', 'retirar']);
++  expect(ids({ podeEnvenenar: false })).toEqual(['derrubar', 'retirar']);
++  expect(ids({ mecanica: { ...mecanicaArdilosa, opcoes: ['trip'] } })).toEqual(['derrubar']);
++  expect(ids({ mecanica: undefined })).toEqual([]);
++  expect(ids({ nivelLadino: 0 })).toEqual([]);
++  expect(ids({ mecanica: { ...mecanicaArdilosa, custo_dados_furtivo: 4, derrubar: { custo_d6_furtivo: 4 } } })).toEqual([]);
++});
++
++test('bônus de salvaguarda usa a ficha do adversário ou o modificador do atributo', () => {
++  expect(bonusSalvaguardaAdversario({ saving_throws: { con: '+5' }, attributes: { con: 10 } }, 'con')).toBe(5);
++  expect(bonusSalvaguardaAdversario({ attributes: { dex: 16 } }, 'dex')).toBe(3);
++  expect(bonusSalvaguardaAdversario({ attributes: { constitution: 12 } }, 'con')).toBe(1);
++  expect(bonusSalvaguardaAdversario({}, 'dex')).toBeNull();
++  expect(bonusSalvaguardaAdversario({ attributes: { dex: 10 } }, 'wis')).toBeNull();
++});
++
++test('imunidade a condição lê o texto em português ou inglês', () => {
++  expect(adversarioImuneA({ condition_immunities: 'Envenenado, Enfeitiçado' }, /envenenad|poison/i)).toBe(true);
++  expect(adversarioImuneA({ condition_immunities: 'poisoned' }, /envenenad|poison/i)).toBe(true);
++  expect(adversarioImuneA({ condition_immunities: '' }, /envenenad|poison/i)).toBe(false);
++  expect(adversarioImuneA({}, /envenenad|poison/i)).toBe(false);
++});
++
++test('salvaguarda falha quando o total fica abaixo da CD', () => {
++  expect(resolverSalvaguarda({ cd: 15, bonus: 2, rolarDado: () => 12 }).falhou).toBe(true);
++  expect(resolverSalvaguarda({ cd: 15, bonus: 2, rolarDado: () => 13 }).falhou).toBe(false);
++});
++
++test('condição aplicada pelo Golpe Ardiloso depende do efeito e do resultado', () => {
++  expect(condicaoDoGolpeArdiloso({ efeito: 'derrubar', afetou: true }, mecanicaArdilosa)).toBe('Caído');
++  expect(condicaoDoGolpeArdiloso({ efeito: 'envenenar', afetou: true }, mecanicaArdilosa)).toBe('Envenenado');
++  expect(condicaoDoGolpeArdiloso({ efeito: 'envenenar', afetou: false }, mecanicaArdilosa)).toBeNull();
++  expect(condicaoDoGolpeArdiloso({ efeito: 'retirar', afetou: true }, mecanicaArdilosa)).toBeNull();
++});
++
++test('Retirar-se anda até metade do deslocamento, ou nada se estiver impedido', () => {
++  expect(limiteRetirada({ deslocamentoJogador: 9 })).toBe(4.5);
++  expect(limiteRetirada({ deslocamentoJogador: 12, fracao: 0.5 })).toBe(6);
++  expect(limiteRetirada({ deslocamentoJogador: 9, impedido: true })).toBe(0);
++  expect(limiteRetirada({ deslocamentoJogador: 0 })).toBe(0);
++});
++
++test('duração do veneno vem do compêndio ou assume 10 rodadas (1 minuto)', () => {
++  expect(duracaoVenenoRodadas(undefined)).toBe(10);
++  expect(duracaoVenenoRodadas({ envenenar: { duracao_rodadas: 3 } })).toBe(3);
++  expect(duracaoVenenoRodadas({ envenenar: { duracao_rodadas: 'x' } })).toBe(10);
++});

@@ -123,3 +123,79 @@ export function temTecnicaMaoAberta(classes) {
       /open[ -]hand|mao aberta/.test(subclasse);
   });
 }
+
+// ---- Golpe Ardiloso (Ladino 5, 2024): Derrubar, Envenenar e Retirar-se ----
+
+const ATRIBUTOS_SALVAGUARDA = {
+  dex: ['dex', 'dexterity'],
+  con: ['con', 'constitution'],
+};
+
+// Bônus de salvaguarda do adversário: o valor da ficha dele ou, se não houver,
+// o modificador do atributo. Devolve null quando não dá pra saber.
+export function bonusSalvaguardaAdversario(adversario, atributo) {
+  const chaves = ATRIBUTOS_SALVAGUARDA[atributo];
+  if (!chaves) return null;
+
+  const salvaguardas = adversario?.saving_throws ?? {};
+  const atributos = adversario?.attributes ?? {};
+  const informado = chaves.map(chave => salvaguardas[chave])
+    .find(valor => valor != null && String(valor).trim() !== '');
+
+  const valor = informado != null
+    ? Number(informado)
+    : Math.floor((Number(chaves.map(chave => atributos[chave]).find(v => v != null)) - 10) / 2);
+
+  return Number.isFinite(valor) ? valor : null;
+}
+
+export function adversarioImuneA(adversario, expressao) {
+  return expressao.test(String(adversario?.condition_immunities ?? ''));
+}
+
+export function resolverSalvaguarda({ cd, bonus, rolarDado }) {
+  const d20 = rolarDado(20);
+  const total = d20 + bonus;
+  return { d20, total, cd, falhou: total < cd };
+}
+
+// Só um efeito por Ataque Furtivo no Ladino 5. Cada efeito custa dados de
+// Furtivo (1d6 cada) e só aparece se o compêndio o habilita.
+export function opcoesGolpeArdiloso({ mecanica, nivelLadino, podeDerrubar, podeEnvenenar }) {
+  if (!mecanica) return [];
+
+  const disponiveis = quantidadeDadosFurtivo(nivelLadino);
+  const habilitadas = Array.isArray(mecanica.opcoes) ? mecanica.opcoes : [];
+  const custoPadrao = Number(mecanica.custo_dados_furtivo ?? 1);
+
+  return [
+    { id: 'derrubar', chave: 'trip', rotulo: 'Derrubar', permitido: podeDerrubar,
+      custo: Number(mecanica.derrubar?.custo_d6_furtivo ?? custoPadrao) },
+    { id: 'envenenar', chave: 'poison', rotulo: 'Envenenar', permitido: podeEnvenenar,
+      custo: Number(mecanica.envenenar?.custo_d6_furtivo ?? custoPadrao) },
+    { id: 'retirar', chave: 'withdraw', rotulo: 'Retirar-se', permitido: true,
+      custo: Number(mecanica.retirar?.custo_d6_furtivo ?? custoPadrao) },
+  ]
+    .filter(opcao => opcao.permitido && habilitadas.includes(opcao.chave) &&
+      Number.isInteger(opcao.custo) && opcao.custo > 0 && opcao.custo <= disponiveis)
+    .map(({ id, rotulo, custo }) => ({ id, rotulo, custo }));
+}
+
+export function condicaoDoGolpeArdiloso(resultado, mecanica) {
+  if (!resultado?.afetou) return null;
+  if (resultado.efeito === 'derrubar') return mecanica?.derrubar?.condicao ?? 'Caído';
+  if (resultado.efeito === 'envenenar') return mecanica?.envenenar?.condicao ?? 'Envenenado';
+  return null;
+}
+
+// Retirar-se: até metade do deslocamento, sem ataques de oportunidade.
+export function limiteRetirada({ deslocamentoJogador, impedido, fracao = 0.5 }) {
+  if (impedido) return 0;
+  const metros = Number(deslocamentoJogador) * Number(fracao);
+  return Number.isFinite(metros) && metros > 0 ? Number(metros.toFixed(3)) : 0;
+}
+
+export function duracaoVenenoRodadas(mecanica) {
+  const rodadas = Number(mecanica?.envenenar?.duracao_rodadas);
+  return Number.isInteger(rodadas) && rodadas > 0 ? rodadas : 10;
+}
