@@ -25,6 +25,7 @@ import AcoesDoTreino from '../components/AcoesDoTreino';
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
 import { CONDICOES } from '../utils/condicoes'
 import CondicoesDoTreino from '../components/CondicoesDoTreino';
+import SalvaguardasDoTreino from '../components/SalvaguardasDoTreino';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -5438,6 +5439,13 @@ useEffect(() => {
                     </p>
                   );
                 })()}
+
+                <SalvaguardasDoTreino
+                  encontro={simulacaoCombate?.encontro}
+                  onRolarTeia={rolarSalvaguardaTeiaTreino}
+                  onRolarVeneno={rolarVenenoSimulacao}
+                  onRolarConcentracao={rolarConcentracaoHexSimulacao}
+                />
 
                 {simulacaoCombate?.encontro && (() => {
                   const encontro = simulacaoCombate.encontro;
