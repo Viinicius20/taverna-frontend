@@ -3071,6 +3071,11 @@ useEffect(() => {
 
     if (golpe.maoAberta) partes.push(`Mão Aberta: ${golpe.maoAberta}`);
 
+    if (golpe.golpeArdiloso) {
+      const { total, cd, caiu } = golpe.golpeArdiloso;
+      partes.push(`Golpe Ardiloso: DES ${total} contra CD ${cd} · ${caiu ? 'Caiu' : 'Resistiu'}`);
+    }
+
     return partes.join(' · ');
   }
 
@@ -4071,6 +4076,26 @@ useEffect(() => {
                   );
                 })()}
 
+                {simulacaoCombate.encontro.golpeArdilosoPendente && (() => {
+                  const { ataque, rajada, total, custoDerrubar } =
+                    simulacaoCombate.encontro.golpeArdilosoPendente;
+
+                  return (
+                    <fieldset className="space-y-2 border border-[#c8a84b40] p-3">
+                      <legend>Golpe Ardiloso</legend>
+                      <p>{ataque.nome} · Total {total} · Acertou</p>
+                      <div className="flex flex-wrap gap-3">
+                        <button type="button" onClick={() => atacarNaSimulacao(ataque, rajada, 'derrubar')}>
+                          Derrubar · gastar {custoDerrubar}d6 do Furtivo
+                        </button>
+                        <button type="button" onClick={() => atacarNaSimulacao(ataque, rajada, 'dano')}>
+                          Rolar dano completo
+                        </button>
+                      </div>
+                    </fieldset>
+                  );
+                })()}
+
                 {(simulacaoCombate.encontro.ataquesAcaoExtras ?? []).map((golpe, indice) => (
                   <p key={indice} className="text-sm text-[#b5a78e]">
                     Ataque {indice + 2} · {golpe.nome} · {resumirGolpeSimulacao(golpe)}
@@ -4098,7 +4123,8 @@ useEffect(() => {
                     ? simulacaoCombate.encontro.pvAdversario
                     : alvo.pvAdversario) > 0
                 ) &&
-                !simulacaoCombate.encontro.furtividadePendente && (
+                !simulacaoCombate.encontro.furtividadePendente &&
+                !simulacaoCombate.encontro.golpeArdilosoPendente && (
                   <button
                     type="button"
                     onClick={encerrarTurnoJogadorTreino}

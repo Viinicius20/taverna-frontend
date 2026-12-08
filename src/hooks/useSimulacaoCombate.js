@@ -443,8 +443,13 @@ export default function useSimulacaoCombate({
     });
   }
 
-  function atacarNaSimulacao(ataque, rajada = false) {
+  function atacarNaSimulacao(ataque, rajada = false, escolhaArdilosa = null) {
     const encontro = simulacaoCombate?.encontro;
+    const pendente = encontro?.golpeArdilosoPendente;
+
+    if (pendente && escolhaArdilosa === null) return;
+    if (!pendente && escolhaArdilosa !== null) return;
+
     if (!encontro || encontro.furtividadePendente || encontro.turnoMonstro ||
         encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
 
@@ -521,9 +526,9 @@ export default function useSimulacaoCombate({
       (alvoCaido && encontro.distancia > 1.5)
     );
 
-    const dadosAtaque = [rolarDado(20)];
+    const dadosAtaque = pendente?.dadosAtaque ?? [rolarDado(20)];
 
-    if (temVantagem !== temDesvantagem) {
+    if (!pendente && temVantagem !== temDesvantagem) {
       dadosAtaque.push(rolarDado(20));
     }
 
@@ -561,7 +566,7 @@ export default function useSimulacaoCombate({
       jaUsou: encontro.furtivoUsadoNaRodada,
     });
     const furtivo = usaFurtivo
-      ? rolarAtaqueFurtivo(nivelLadino, critico, rolarDado)
+      ? rolarAtaqueFurtivo(nivelLadino, critico, rolarDado, custoFurtivo)
       : null;
     const danoFurtivo = furtivo?.total ?? 0;
 
@@ -580,6 +585,7 @@ export default function useSimulacaoCombate({
       danoHex,
       danoFurtivo,
       dadosFurtivo: furtivo?.dados ?? [],
+      golpeArdiloso: resultadoArdiloso,
     };
 
     setSimulacaoCombate(atual => {
@@ -590,6 +596,18 @@ export default function useSimulacaoCombate({
         erroInicio: null,
         encontro: {
           ...encontro,
+          golpeArdilosoPendente: null,
+          alvos: resultadoArdiloso?.caiu
+          ? encontro.alvos.map(alvo => alvo.id === encontro.alvoSelecionadoId
+          ? {
+          ...alvo,
+          condicoes: [...new Set([
+          ...(alvo.condicoes ?? []),
+          derrubar?.condicao ?? 'Caído',
+          ])],
+          }
+          : alvo)
+          : encontro.alvos,
           escondido: false,
           cdParaEncontrar: null,
           miraFirmePendente: false,
@@ -932,7 +950,12 @@ export default function useSimulacaoCombate({
   function encerrarTurnoJogadorTreino() {
     setSimulacaoCombate(atual => {
       const encontro = atual?.encontro;
-      if (encontro?.faseIniciativa !== 'jogador' || encontro.pvJogador <= 0) return atual;
+      if (
+        encontro?.faseIniciativa !== 'jogador' ||
+        encontro.pvJogador <= 0 ||
+        encontro.furtividadePendente ||
+        encontro.golpeArdilosoPendente
+      ) return atual;
 
       return {
         ...atual,
