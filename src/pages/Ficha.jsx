@@ -23,7 +23,7 @@ import { useUser } from '../context/UserContext';
 import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
-import { CONDICOES } from '../utils/condicoes';
+import { CONDICOES } from '../utils/condicoes'
 import { CondicoesDoTreino } from '../components/CondicoesDoTreino'
 
 const CAMPANHA_ID = getCampanhaId();
@@ -5118,6 +5118,11 @@ useEffect(() => {
               );
             })()}
 
+            <CondicoesDoTreino
+              encontro={simulacaoCombate?.encontro}
+              onAlternar={alternarCondicaoTreino}
+            />
+
             {simulacaoCombate.monstroId && (
               <fieldset className="space-y-3 border-t border-[#c8a84b20] pt-3 text-sm">
                 <legend className="pr-2 text-xs text-[#e1c77c]">Situação inicial</legend>
@@ -5374,11 +5379,6 @@ useEffect(() => {
                 ) && (
                   <p role="status">Todos os adversários foram derrotados.</p>
                 )}
-
-                <CondicoesDoTreino
-                  encontro={simulacaoCombate?.encontro}
-                  onAlternar={alternarCondicaoTreino}
-                />
 
                 {simulacaoCombate.encontro.faseIniciativa === 'jogador' &&
                 simulacaoCombate.encontro.pvJogador > 0 &&
@@ -5692,6 +5692,28 @@ useEffect(() => {
               style={{ borderRadius: '2px', ...cinzel }} />
           </div>
         ))}
+      </div>
+    </div>
+
+    {/* Condições */}
+    <div className="mt-6">
+      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-3">CONDIÇÕES</p>
+      <div className="flex flex-wrap gap-2">
+      {CONDICOES.map(({ label, cor }) => {
+        const ativo = (ficha.condicoes ?? []).includes(label);
+          return (
+            <button key={label}
+              onClick={() => {
+                const atual = ficha.condicoes || [];
+                const novo = ativo ? atual.filter(c => c !== label) : [...atual, label];
+                setFicha(prev => ({ ...prev, condicoes: novo }));
+              }}
+              className="px-3 py-1 text-xs border transition-all"
+              style={{ ...cinzel, borderRadius: '2px', borderColor: ativo ? cor : '#c8a84b15', backgroundColor: ativo ? `${cor}25` : 'transparent', color: ativo ? cor : '#4a4030' }}>
+              {label}
+            </button>
+          );
+        })}
       </div>
     </div>
   </div>
