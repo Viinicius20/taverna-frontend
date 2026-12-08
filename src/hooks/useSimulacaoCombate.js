@@ -1,10 +1,11 @@
+import { normalizarClasseParaEN } from '../utils/classTranslation';
 import { useEffect, useRef, useState } from 'react';
 import api from '../services/api';
-import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
 import { efeitosCondicoesTreino } from '../utils/condicoes';
 import {
   nivelNaClasse, furtivoDisponivel, rolarAtaqueFurtivo,
-  temTipoFisico, escolherReacaoDefensiva,
+  temTipoFisico, escolherReacaoDefensiva, podeUsarGolpeAtordoante,
 } from '../utils/habilidadesTreino';
 import { calcularCaTreino } from '../utils/caTreino';
 
@@ -96,7 +97,14 @@ export default function useSimulacaoCombate({
       proficiencia: rascunho
         ? 2 + Math.floor((nivelRascunho - 1) / 4)
         : Number(combat.proficiency_bonus),
-      classes: rascunho?.classes ?? [],
+      classes: rascunho?.classes ?? (
+        ficha.classes?.length
+          ? ficha.classes
+          : [{ name: ficha.class, level: ficha.level ?? ficha.total_level }]
+      ).map(classe => ({
+        classeCompendio: normalizarClasseParaEN(classe.name)?.toLowerCase(),
+        nivel: Number(classe.level),
+      })),
       habilidades: rascunho?.habilidades ?? [],
       talentos: rascunho?.talentos ?? ficha.feats ?? [],
       magias: rascunho?.magiasDoRascunho ?? [],
@@ -455,8 +463,12 @@ export default function useSimulacaoCombate({
 
     const rolarDado = lados => 1 + Math.floor(Math.random() * lados);
 
-    const adversarioAtordoado =
-      (encontro.atordoadoAteRodada ?? 0) >= (encontro.rodada ?? 1);
+    const rodada = encontro.rodada ?? 1;
+    const efeitoAtordoante = encontro.efeitosAtordoante?.[encontro.alvoSelecionadoId];
+    const efeitoAtivo = efeitoAtordoante?.rodada === rodada;
+    const adversarioAtordoado = encontro.edicao2024
+      ? efeitoAtivo && efeitoAtordoante.atordoou
+      : (encontro.atordoadoAteRodada ?? 0) >= rodada;
 
     const antesDoPrimeiroTurnoDoMonstro =
       (encontro.rodada ?? 1) === 1 && !encontro.turnoMonstro;
@@ -466,7 +478,8 @@ export default function useSimulacaoCombate({
 
     const temVantagem = Boolean(
       encontro.escondido || adversarioAtordoado ||
-      vantagemAssassinar || efeitosAlvo.vantagemContra
+      vantagemAssassinar || efeitosAlvo.vantagemContra || encontro.miraFirmePendente ||
+      (efeitoAtivo && efeitoAtordoante.vantagemPendente)
     );
     const temDesvantagem = Boolean(
       encontro.teiaAtiva || efeitosJogador.desvantagemAoAtacar
@@ -520,6 +533,8 @@ export default function useSimulacaoCombate({
 
     const resultado = {
       nome: ataque.nome,
+      alvoId: encontro.alvoSelecionadoId,
+      corpoACorpo: /^(?:corpo a corpo|melee)$/i.test(ataque.alcanceTipo ?? ataque.tipo ?? ''),
       dadosAtaque,
       dadosDano,
       total,
@@ -541,6 +556,13 @@ export default function useSimulacaoCombate({
           ...encontro,
           escondido: false,
           cdParaEncontrar: null,
+          miraFirmePendente: false,
+          efeitosAtordoante: efeitoAtivo && efeitoAtordoante.vantagemPendente
+            ? {
+                ...encontro.efeitosAtordoante,
+                [encontro.alvoSelecionadoId]: { ...efeitoAtordoante, vantagemPendente: false },
+              }
+            : encontro.efeitosAtordoante,
           pvAdversario: Math.max(0, encontro.pvAdversario - dano),
           furtivoUsadoNaRodada: Boolean(encontro.furtivoUsadoNaRodada || usaFurtivo),
           ataqueAbertura: rajada || encontro.ataqueAbertura
@@ -635,7 +657,7 @@ export default function useSimulacaoCombate({
       const encontro = atual?.encontro;
       if (!encontro || encontro.turnoMonstro || encontro.furtividadePendente ||
           encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
-          metros > encontro.movimentoRestante) return atual;
+          metros > encontro.movimentoRestante || encontro.acaoBonusUsada === 'mira-firme') return atual;
 
       if (
         encontro?.faseIniciativa !== 'jogador' ||
@@ -654,6 +676,7 @@ export default function useSimulacaoCombate({
           ...encontro,
           distancia: Number((encontro.distancia + (avancar ? -metros : metros)).toFixed(3)),
           movimentoRestante: Number((encontro.movimentoRestante - metros).toFixed(3)),
+          moveuNesteTurno: true,
         },
       };
     });
@@ -684,12 +707,26 @@ export default function useSimulacaoCombate({
     });
   }
 
+  function usarMiraFirmeSimulacao() {
+    setSimulacaoCombate(atual => {
+      const encontro = atual?.encontro;
+      if (!miraFirmeDisponivel(encontro)) return atual;
+
+      return {
+        ...atual,
+        encontro: {
+          ...encontro,
+          acaoBonusUsada: 'mira-firme',
+          miraFirmePendente: true,
+          movimentoRestante: 0,
+        },
+      };
+    });
+  }
+
   function usarGolpeAtordoanteSimulacao() {
     const encontro = simulacaoCombate?.encontro;
-    if (!encontro || encontro.edicao2024 || encontro.turnoMonstro ||
-        !encontro.recursoRajada?.saldo || encontro.pvAdversario <= 0) return;
-
-    if (encontro?.faseIniciativa !== 'jogador') return;
+    if (!encontro) return;
 
     if (efeitosCondicoesTreino(encontro.condicoesJogador).impedeAcoes) return;
 
@@ -700,7 +737,7 @@ export default function useSimulacaoCombate({
       encontro.ataquesAcaoExtras?.at(-1) ??
       encontro.ataqueAbertura;
 
-    if (!ultimoGolpe?.acertou || ultimoGolpe.golpeAtordoante) return;
+    if (!podeUsarGolpeAtordoante(encontro, ultimoGolpe)) return;
 
     const atributosTreino = encontro.perfilTreino.atributos;
     const sabedoria = Number(
@@ -755,9 +792,18 @@ export default function useSimulacaoCombate({
           golpesRajada: veioDaRajada
             ? [...encontro.golpesRajada.slice(0, -1), golpeMarcado]
             : encontro.golpesRajada,
-          atordoadoAteRodada: atordoou
+          atordoadoAteRodada: atordoou && !encontro.edicao2024
             ? rodada + 1
             : encontro.atordoadoAteRodada,
+          golpeAtordoanteUsado: true,
+          efeitosAtordoante: encontro.edicao2024
+            ? {
+                ...encontro.efeitosAtordoante,
+                [encontro.alvoSelecionadoId]: {
+                  rodada, atordoou, vantagemPendente: !atordoou,
+                },
+              }
+            : encontro.efeitosAtordoante,
           ultimoAtordoamento: resultado,
         },
       };
@@ -941,8 +987,13 @@ export default function useSimulacaoCombate({
     }
 
 
+    const efeitoAtordoante = encontro.efeitosAtordoante?.[alvoDaVez.id];
+    const rodadaDoEfeito = (encontro.rodada ?? 1) -
+      (encontro.faseIniciativa === 'antes' ? 1 : 0);
+    const efeitoAtivo = efeitoAtordoante?.rodada === rodadaDoEfeito;
+
     if (
-      efeitosMonstro.impedeAcoes ||
+      efeitosMonstro.impedeAcoes || (efeitoAtivo && efeitoAtordoante.atordoou) ||
       (alvoDaVez.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)
     ) {
       setSimulacaoCombate(atual => {
@@ -1027,7 +1078,7 @@ export default function useSimulacaoCombate({
 
     const deslocamento = velocidade && !efeitosMonstro.impedeMovimento
       ? Number(velocidade[1].replace(',', '.')) *
-        (/^(?:p[eé]s|ft)$/i.test(velocidade[2]) ? 0.3 : 1)
+        (/^(?:p[eé]s|ft)$/i.test(velocidade[2]) ? 0.3 : 1) * (efeitoAtivo ? 0.5 : 1)
       : 0;
 
     const distanciaInicial = alvoDaVez.distancia;
@@ -1331,7 +1382,9 @@ export default function useSimulacaoCombate({
           ...encontro,
           acaoGastaNaTeia: true,
           teiaAtiva: passou ? null : encontro.teiaAtiva,
-          movimentoRestante: passou ? encontro.deslocamentoJogador : 0,
+          movimentoRestante: passou && encontro.acaoBonusUsada !== 'mira-firme'
+            ? encontro.deslocamentoJogador
+            : 0,
           resultadoEscapeTeia: `${atributo.toUpperCase()} ${total} contra CD ${cd} · ${
             passou ? 'Livre da teia' : 'Continua Contido'
           }`,
@@ -1437,6 +1490,9 @@ export default function useSimulacaoCombate({
           rajadaUsada: false,
           acaoBonusUsada: null,
           furtivoUsadoNaRodada: false,
+          golpeAtordoanteUsado: false,
+          moveuNesteTurno: false,
+          miraFirmePendente: false,
           reacaoUsada: encontro.iniciativa[0].id === 'jogador' ? false : encontro.reacaoUsada,
           passoNebulosoNestaRodada: false,
           registroPassoNebuloso: null,
@@ -1464,6 +1520,7 @@ export default function useSimulacaoCombate({
     moverJogadorNoTreino,
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
+    usarMiraFirmeSimulacao,
     encerrarTurnoJogadorTreino,
     comecarTurnoJogadorTreino,
     proximoAdversarioDaRodada,
