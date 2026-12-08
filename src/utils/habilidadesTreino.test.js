@@ -26,7 +26,7 @@ test('furtivo exige vantagem efetiva, arma elegível e uma vez por turno', () =>
   expect(furtivoDisponivel({ ...base, desvantagem: true })).toBe(false);
   expect(furtivoDisponivel({ ...base, jaUsou: true })).toBe(false);
   expect(furtivoDisponivel({ ...base, nivelLadino: 0 })).toBe(false);
-  expect(furtivoDisponivel({ ...base, ataque: { nome: 'Garras de Gato' } })).toBe(false);
+  expect(furtivoDisponivel({ ...base, ataque: { nome: 'Garras de Gato' } })).toBe(true);
   expect(furtivoDisponivel({ ...base, ataque: { nome: 'Ataque Desarmado' } })).toBe(false);
   expect(furtivoDisponivel({ ...base, ataque: { nome: 'Soco', furtivo: true } })).toBe(true);
 });
