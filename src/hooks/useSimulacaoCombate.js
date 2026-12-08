@@ -216,7 +216,7 @@ export default function useSimulacaoCombate({
     const mecanicaLamentos = temFantasma2014
       ? await api.get('/compendio', {
           params: {
-            edicao: '2014',
+            edicao: '2014' || '2024',
             slug: 'phantom-wails-from-the-grave',
           },
         })
@@ -703,6 +703,16 @@ export default function useSimulacaoCombate({
         erroInicio: null,
         encontro: {
           ...encontro,
+          lamentosPendentes: danoFurtivo > 0 &&
+          encontro.usosLamentos > 0 &&
+          encontro.alvos.some(alvo =>
+            alvo.id !== encontro.alvoSelecionadoId && alvo.pvAdversario > 0
+          )
+          ? {
+              alvoOriginalId: encontro.alvoSelecionadoId,
+              dados: Math.ceil(nivelLadino / 2 / 2),
+            }
+          : null,
           golpeArdilosoPendente: null,
           alvos: condicaoArdilosa
             ? encontro.alvos.map(alvo => alvo.id === encontro.alvoSelecionadoId
@@ -1068,6 +1078,56 @@ export default function useSimulacaoCombate({
     });
   }
 
+  function usarLamentosDoTumulo(alvoId, distanciaEntreAlvos) {
+    const encontro = simulacaoCombate?.encontro;
+    const pendente = encontro?.lamentosPendentes;
+    const texto = String(distanciaEntreAlvos ?? '').trim();
+    const metros = Number(texto.replace(',', '.'));
+    const alcance = Number(encontro?.mecanicaLamentos?.alcance_pes ?? 30) * 0.3;
+
+    if (
+      encontro?.faseIniciativa !== 'jogador' || !pendente ||
+      encontro.golpeArdilosoPendente || encontro.pvJogador <= 0 ||
+      !(encontro.usosLamentos > 0) || !texto ||
+      !Number.isFinite(metros) || metros < 0 || metros > alcance ||
+      alvoId === pendente.alvoOriginalId
+    ) return;
+
+    const alvo = encontro.alvos.find(item => item.id === alvoId);
+    const pv = alvoId === encontro.alvoSelecionadoId
+      ? encontro.pvAdversario
+      : alvo?.pvAdversario;
+
+    if (!alvo || !(pv > 0)) return;
+
+    const dados = Array.from(
+      { length: pendente.dados },
+      () => 1 + Math.floor(Math.random() * 6)
+    );
+    const dano = dados.reduce((total, dado) => total + dado, 0);
+    const pvDepois = Math.max(0, pv - dano);
+
+    setSimulacaoCombate(atual => {
+      if (atual?.encontro !== encontro) return atual;
+
+      return {
+        ...atual,
+        encontro: {
+          ...encontro,
+          lamentosPendentes: null,
+          usosLamentos: encontro.usosLamentos - 1,
+          resultadoLamentos: `Lamentos do Túmulo · ${alvo.nome} · ${dados.join(' + ')} = ${dano} necrótico`,
+          pvAdversario: alvoId === encontro.alvoSelecionadoId
+            ? pvDepois
+            : encontro.pvAdversario,
+          alvos: encontro.alvos.map(item =>
+            item.id === alvoId ? { ...item, pvAdversario: pvDepois } : item
+          ),
+        },
+      };
+    });
+  }
+
   function aplicarDanoComHex(encontro, dano, origem) {
     const pvJogador = Math.max(0, encontro.pvJogador - dano);
 
@@ -1095,7 +1155,7 @@ export default function useSimulacaoCombate({
 
       return {
         ...atual,
-        encontro: { ...encontro, faseIniciativa: 'depois', retiradaArdilosaPendente: null },
+        encontro: { ...encontro, faseIniciativa: 'depois', retiradaArdilosaPendente: null, lamentosPendentes: null },
       };
     });
   }
@@ -1827,6 +1887,7 @@ export default function useSimulacaoCombate({
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
     usarTecnicaMaoAberta,
+    usarLamentosDoTumulo,
     usarMiraFirmeSimulacao,
     encerrarTurnoJogadorTreino,
     comecarTurnoJogadorTreino,
