@@ -1577,6 +1577,12 @@ function atacarNaSimulacao(ataque, rajada = false) {
     dadosAtaque.push(rolarDado(20));
   }
 
+  const dadosAtaque = [rolarDado(20)];
+
+  if (temVantagem !== temDesvantagem) {
+    dadosAtaque.push(rolarDado(20));
+  }
+
   const d20 = temDesvantagem
     ? Math.min(...dadosAtaque)
     : Math.max(...dadosAtaque);
@@ -1586,12 +1592,14 @@ function atacarNaSimulacao(ataque, rajada = false) {
   const critico = acertou && (
     d20 === 20 || (vantagemAssassinar && encontro.adversarioSurpreso)
   );
+
   const dadosDano = acertou
     ? Array.from({ length: critico ? quantidade * 2 : quantidade }, () => rolarDado(faces))
     : [];
+
   const danoBase = acertou
-  ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
-  : 0;
+    ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
+    : 0;
 
   const dadosHex = acertou && encontro.hexAtivo &&
     encontro.alvoHexId === encontro.alvoSelecionadoId
