@@ -577,6 +577,18 @@ export default function useSimulacaoCombate({
       'miúdo', 'minúsculo', 'pequeno', 'médio', 'grande',
     ].includes(tamanhoAlvo);
 
+    console.log('[Golpe Ardiloso]', {
+      edicao2024: encontro.edicao2024,
+      nivelLadino,
+      acertou,
+      usaFurtivo,
+      derrubar,
+      custoDerrubar,
+      tamanhoAlvo,
+      alvoPodeCair,
+      pendente: Boolean(pendente),
+    });
+
     if (
       !pendente && encontro.edicao2024 && nivelLadino >= 5 && usaFurtivo &&
       alvoPodeCair && Number.isInteger(custoDerrubar) &&
