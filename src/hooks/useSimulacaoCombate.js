@@ -1367,16 +1367,7 @@ export default function useSimulacaoCombate({
         }];
       }
       const acerto = texto.match(/([+-]\s*\d+)\s*(?:para acertar|to hit)/i);
-      const dadosDano = acertou
-        ? Array.from(
-            { length: ataque.quantidade * (critico ? 2 : 1) },
-            () => rolarDado(ataque.faces)
-          )
-        : [];
-
-      const dano = acertou
-        ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, ataque.modificador))
-        : 0;
+      const dano = texto.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/i);
       const alcance = texto.match(
         /(?:alcance|reach|range)\s*:?\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*(metros?|m\b|p[eé]s|ft\b)/i
       );
@@ -1469,8 +1460,6 @@ export default function useSimulacaoCombate({
 
     const distanciaFinal = Number((distanciaInicial - movimento).toFixed(3));
 
-    // Veneno do Golpe Ardiloso: no fim do turno dele, nova salvaguarda de CON
-    // (acaba no sucesso ou depois de 1 minuto). Só roda nos turnos em que ele age.
     const venenoArdiloso = encontro.venenosArdilosos?.[alvoDaVez.id];
 
     if (venenoArdiloso && alvoDaVez.condicoes?.includes('Envenenado')) {
@@ -1575,11 +1564,15 @@ export default function useSimulacaoCombate({
     const total = d20 + ataque.bonus;
     const critico = d20 === 20;
     const acertou = critico || (d20 !== 1 && total >= encontro.caJogador);
-    const dano = acertou
-      ? Math.max(0, Array.from(
+    const dadosDano = acertou
+      ? Array.from(
           { length: ataque.quantidade * (critico ? 2 : 1) },
           () => rolarDado(ataque.faces)
-        ).reduce((soma, dado) => soma + dado, ataque.modificador))
+        )
+      : [];
+
+    const dano = acertou
+      ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, ataque.modificador))
       : 0;
 
     const atributosJogador = encontro.perfilTreino?.atributos ?? {};
