@@ -5367,6 +5367,7 @@ useEffect(() => {
                   const turno = simulacaoCombate.encontro.turnoMonstro;
 
                   return (
+                    <>
                     <p role="status" className="text-sm text-[#b5a78e]">
                       {turno.movimento > 0 && `Avançou ${turno.movimento} m · `}
                       {turno.mensagem ?? (
@@ -5379,6 +5380,16 @@ useEffect(() => {
                         </>
                       )}
                     </p>
+                      {turno.teiaPendente && (
+                        <button
+                          type="button"
+                          onClick={rolarSalvaguardaTeiaTreino}
+                          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+                        >
+                          Rolar DES contra Teia · CD {turno.teiaPendente.cd}
+                        </button>
+                      )}
+                    </>
                   );
                 })()}
 
