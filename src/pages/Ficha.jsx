@@ -932,6 +932,7 @@ export default function Ficha() {
   const [wikiPaginas, setWikiPaginas] = useState([]);
   const [wikiAberta, setWikiAberta] = useState(null);
   const downtimeJaMostrados = useRef(new Set());
+  const escolhendoAtaqueMonstroRef = useRef(false);
   const [respostasCofre, setRespostasCofre] = useState({});
   const [abrindoCofre, setAbrindoCofre] = useState(null);
   const [secaoHabilidades, setSecaoHabilidades] = useState('classe');
@@ -1915,8 +1916,9 @@ function rolarIniciativaTreino(bonusJogador) {
   });
 }
 
-function resolverTurnoMonstro() {
+async function resolverTurnoMonstro() {
   const encontro = simulacaoCombate?.encontro;
+  if (escolhendoAtaqueMonstroRef.current) return;
 
   if (
     !encontro ||
@@ -2003,6 +2005,7 @@ function resolverTurnoMonstro() {
     }
 
     return [{
+      indiceAcao,
       nome: acao.name ?? acao.nome ?? 'Ataque do monstro',
       bonus: Number(acerto[1].replace(/\s/g, '')),
       quantidade,
@@ -2026,9 +2029,41 @@ function resolverTurnoMonstro() {
 
   const distanciaInicial = alvoDaVez.distancia;
 
-  const ataque =
-    ataquesValidos.find(item => distanciaInicial <= item.alcance + 0.001) ??
-    ataquesValidos.find(item => distanciaInicial <= item.alcance + deslocamento + 0.001);
+  const ataquesAoAlcance = ataquesValidos.filter(item =>
+    distanciaInicial <= item.alcance + 0.001
+  );
+  const ataquesAposMover = ataquesValidos.filter(item =>
+    distanciaInicial <= item.alcance + deslocamento + 0.001
+  );
+  const opcoes = (ataquesAoAlcance.length ? ataquesAoAlcance : ataquesAposMover).slice(0, 20);
+
+  let ataque = opcoes[0];
+  let origemEscolha = opcoes.length === 1 ? 'unica-opcao' : 'padrao';
+
+  if (opcoes.length > 1) {
+    escolhendoAtaqueMonstroRef.current = true;
+
+    try {
+      const { data } = await api.post(
+        '/simulacao-combate/escolher-ataque',
+        {
+          monstro_id: String(alvoDaVez.adversario.id),
+          indices: opcoes.map(item => item.indiceAcao),
+        },
+        { timeout: 6000 }
+      );
+
+      const escolhida = opcoes.find(item => item.indiceAcao === data.indice);
+      if (escolhida) {
+        ataque = escolhida;
+        origemEscolha = data.origem;
+      }
+    } catch {
+      // O primeiro ataque válido já está selecionado.
+    } finally {
+      escolhendoAtaqueMonstroRef.current = false;
+    }
+  }
 
   const ataqueDeReferencia = ataque ?? ataquesValidos[0];
   const movimento = ataqueDeReferencia
@@ -2095,6 +2130,7 @@ function resolverTurnoMonstro() {
       turnosMonstros,
       turnoMonstro: registrarTurno({
         nome: ataque.nome,
+        origemEscolha,
         d20,
         total,
         acertou,
@@ -5141,7 +5177,9 @@ useEffect(() => {
                       {turno.movimento > 0 && `Avançou ${turno.movimento} m · `}
                       {turno.mensagem ?? (
                         <>
-                          {turno.nome} · d20 {turno.d20} · Total {turno.total}
+                          {turno.nome}
+                          {turno.origemEscolha === 'ia' && ' · Escolhido pela IA'}
+                          {' · d20 '}{turno.d20}{' · Total '}{turno.total}
                           {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
                           {turno.acertou && ` · ${turno.dano} de dano`}
                         </>
