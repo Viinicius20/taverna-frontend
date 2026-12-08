@@ -205,7 +205,7 @@ export default function useSimulacaoCombate({
               .catch(() => null)
           : null;
 
-      const temFantasma2014 = !edicao2024 && perfilTreino.classes.some(classe => {
+      const temFantasma = perfilTreino.classes.some(classe => {
       const subclasse = String(classe.subclasse ?? '').trim().toLowerCase();
 
       return classe.classeCompendio === 'rogue' &&
@@ -213,10 +213,10 @@ export default function useSimulacaoCombate({
         ['phantom', 'rogue-phantom', 'fantasma'].includes(subclasse);
     });
 
-    const mecanicaLamentos = temFantasma2014
+    const mecanicaLamentos = temFantasma
       ? await api.get('/compendio', {
           params: {
-            edicao: '2014' || '2024',
+            edicao: '2014',
             slug: 'phantom-wails-from-the-grave',
           },
         })
