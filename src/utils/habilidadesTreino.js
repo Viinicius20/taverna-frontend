@@ -41,9 +41,11 @@ export function furtivoDisponivel({ nivelLadino, ataque, vantagem, desvantagem, 
   return !semFurtivoPorPadrao(ataque?.nome);
 }
 
-export function rolarAtaqueFurtivo(nivelLadino, critico, rolarDado) {
-  const quantidade = quantidadeDadosFurtivo(nivelLadino) * (critico ? 2 : 1);
+export function rolarAtaqueFurtivo(nivelLadino, critico, rolarDado, custoDados = 0) {
+  const quantidadeBase = quantidadeDadosFurtivo(nivelLadino);
+  const quantidade = Math.max(0, quantidadeBase - custoDados) * (critico ? 2 : 1);
   const dados = Array.from({ length: quantidade }, () => rolarDado(6));
+
   return { dados, total: dados.reduce((soma, dado) => soma + dado, 0) };
 }
 
