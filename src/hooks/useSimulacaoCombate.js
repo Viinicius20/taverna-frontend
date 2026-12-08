@@ -5,7 +5,7 @@ import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from 
 import { efeitosCondicoesTreino } from '../utils/condicoes';
 import {
   nivelNaClasse, furtivoDisponivel, rolarAtaqueFurtivo,
-  temTipoFisico, escolherReacaoDefensiva, podeUsarGolpeAtordoante,
+  temTipoFisico, escolherReacaoDefensiva, podeUsarGolpeAtordoante, temTecnicaMaoAberta,
 } from '../utils/habilidadesTreino';
 import { calcularCaTreino } from '../utils/caTreino';
 
@@ -104,6 +104,8 @@ export default function useSimulacaoCombate({
       ).map(classe => ({
         classeCompendio: normalizarClasseParaEN(classe.name)?.toLowerCase(),
         nivel: Number(classe.level),
+        subclasse: ficha.arquetipos?.[classe.name] ?? classe.subclass ??
+          classe.arquetipo ?? ficha.arquetipo ?? ficha.subclass,
       })),
       habilidades: rascunho?.habilidades ?? [],
       talentos: rascunho?.talentos ?? ficha.feats ?? [],
@@ -424,6 +426,7 @@ export default function useSimulacaoCombate({
       alvo => alvo.id === encontro.alvoSelecionadoId
     );
     const efeitosAlvo = efeitosCondicoesTreino(alvoSelecionado?.condicoes);
+    const alvoCaido = alvoSelecionado?.condicoes?.includes('Caído');
 
     const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
     const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) + ataquesAcaoExtras.length;
@@ -477,12 +480,13 @@ export default function useSimulacaoCombate({
       encontro.assassino2014 && antesDoPrimeiroTurnoDoMonstro;
 
     const temVantagem = Boolean(
-      encontro.escondido || adversarioAtordoado ||
+      encontro.escondido || adversarioAtordoado || (alvoCaido && encontro.distancia <= 1.5) ||
       vantagemAssassinar || efeitosAlvo.vantagemContra || encontro.miraFirmePendente ||
       (efeitoAtivo && efeitoAtordoante.vantagemPendente)
     );
     const temDesvantagem = Boolean(
-      encontro.teiaAtiva || efeitosJogador.desvantagemAoAtacar
+      encontro.teiaAtiva || efeitosJogador.desvantagemAoAtacar ||
+      (alvoCaido && encontro.distancia > 1.5)
     );
 
     const dadosAtaque = [rolarDado(20)];
@@ -810,6 +814,67 @@ export default function useSimulacaoCombate({
     });
   }
 
+  function usarTecnicaMaoAberta(efeito, empurrao = 4.5) {
+    const encontro = simulacaoCombate?.encontro;
+    const golpe = encontro?.golpesRajada?.at(-1);
+    if (encontro?.faseIniciativa !== 'jogador' || !golpe?.acertou ||
+        golpe.maoAberta || golpe.alvoId !== encontro.alvoSelecionadoId ||
+        encontro.pvAdversario <= 0 || encontro.pvJogador <= 0 ||
+        !temTecnicaMaoAberta(encontro.perfilTreino?.classes) ||
+        !['reacoes', 'empurrar', 'derrubar'].includes(efeito)) return;
+
+    const metros = Number(empurrao);
+    if (efeito === 'empurrar' && !(metros > 0 && metros <= 4.5)) return;
+
+    let descricao = encontro.edicao2024
+      ? 'Sem ataques de oportunidade'
+      : 'Sem reações';
+    let falhou = true;
+    if (efeito !== 'reacoes') {
+      const atributo = efeito === 'empurrar' ? 'str' : 'dex';
+      const nome = atributo === 'str' ? 'strength' : 'dexterity';
+      const { saving_throws: saves, attributes } = encontro.adversario;
+      const bonus = Number(saves?.[atributo] ?? saves?.[nome] ??
+        Math.floor((Number(attributes?.[atributo] ?? attributes?.[nome]) - 10) / 2));
+      const sabedoria = Number(encontro.perfilTreino.atributos.wis ??
+        encontro.perfilTreino.atributos.wisdom ?? encontro.perfilTreino.atributos.sab);
+      const cd = 8 + encontro.perfilTreino.proficiencia + Math.floor((sabedoria - 10) / 2);
+      if (!Number.isFinite(bonus) || !Number.isFinite(cd)) {
+        setSimulacaoCombate(atual => atual?.encontro === encontro
+          ? { ...atual, erroInicio: 'Confira a Sabedoria do monge e a salvaguarda do adversário.' }
+          : atual);
+        return;
+      }
+      const total = 1 + Math.floor(Math.random() * 20) + bonus;
+      falhou = total < cd;
+      const resultado = efeito === 'empurrar' ? `Empurrado ${metros} m` : 'Caiu';
+      descricao = `${atributo === 'str' ? 'FOR' : 'DES'} ${total} contra CD ${cd} · ${falhou ? resultado : 'Resistiu'}`;
+    }
+
+    const distancia = falhou && efeito === 'empurrar'
+      ? Number((encontro.distancia + metros).toFixed(3))
+      : encontro.distancia;
+    setSimulacaoCombate(atual => {
+      if (atual?.encontro !== encontro) return atual;
+      return {
+        ...atual,
+        erroInicio: null,
+        encontro: {
+          ...encontro,
+          distancia,
+          golpesRajada: [...encontro.golpesRajada.slice(0, -1), { ...golpe, maoAberta: descricao }],
+          alvos: encontro.alvos.map(alvo => {
+            if (alvo.id !== golpe.alvoId) return alvo;
+            if (efeito === 'derrubar' && falhou) {
+              return { ...alvo, condicoes: [...new Set([...(alvo.condicoes ?? []), 'Caído'])] };
+            }
+            return efeito === 'empurrar' && falhou ? { ...alvo, distancia } : alvo;
+          }),
+        },
+      };
+    });
+  }
+
   function aplicarDanoComHex(encontro, dano, origem) {
     const pvJogador = Math.max(0, encontro.pvJogador - dano);
 
@@ -1076,11 +1141,13 @@ export default function useSimulacaoCombate({
       /^\s*(?:(?:caminhada|walk(?:ing)?)\s*:?\s*)?(\d+(?:[.,]\d+)?)\s*(metros?|m\b|p[eé]s|ft\b)/i
     );
 
-    const deslocamento = velocidade && !efeitosMonstro.impedeMovimento
+    const velocidadeEmMetros = velocidade && !efeitosMonstro.impedeMovimento
       ? Number(velocidade[1].replace(',', '.')) *
         (/^(?:p[eé]s|ft)$/i.test(velocidade[2]) ? 0.3 : 1) * (efeitoAtivo ? 0.5 : 1)
       : 0;
 
+    const levantou = velocidadeEmMetros > 0 && alvoDaVez.condicoes?.includes('Caído');
+    const deslocamento = levantou ? velocidadeEmMetros / 2 : velocidadeEmMetros;
     const distanciaInicial = alvoDaVez.distancia;
 
     const ataquesAoAlcance = ataquesValidos.filter(item =>
@@ -1134,7 +1201,11 @@ export default function useSimulacaoCombate({
         ? distanciaFinal
         : encontro.distancia,
       alvos: encontro.alvos.map(alvo =>
-        alvo.id === alvoDaVez.id ? { ...alvo, distancia: distanciaFinal } : alvo
+        alvo.id === alvoDaVez.id ? {
+          ...alvo,
+          distancia: distanciaFinal,
+          condicoes: levantou ? alvo.condicoes.filter(condicao => condicao !== 'Caído') : alvo.condicoes,
+        } : alvo
       ),
     };
 
@@ -1185,7 +1256,8 @@ export default function useSimulacaoCombate({
 
     const rolarDado = faces => 1 + Math.floor(Math.random() * faces);
     const vantagemMonstro = Boolean(encontro.teiaAtiva || efeitosJogador.vantagemContra);
-    const desvantagemMonstro = efeitosMonstro.desvantagemAoAtacar;
+    const desvantagemMonstro = efeitosMonstro.desvantagemAoAtacar ||
+      (!levantou && alvoDaVez.condicoes?.includes('Caído'));
     const dadosMonstro = [rolarDado(20)];
 
     if (vantagemMonstro !== desvantagemMonstro) {
@@ -1520,6 +1592,7 @@ export default function useSimulacaoCombate({
     moverJogadorNoTreino,
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
+    usarTecnicaMaoAberta,
     usarMiraFirmeSimulacao,
     encerrarTurnoJogadorTreino,
     comecarTurnoJogadorTreino,
