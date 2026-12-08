@@ -1573,10 +1573,6 @@ function atacarNaSimulacao(ataque, rajada = false) {
     encontro.teiaAtiva || efeitosJogador.desvantagemAoAtacar
   );
 
-  if (Boolean(temVantagem) !== temDesvantagem) {
-    dadosAtaque.push(rolarDado(20));
-  }
-
   const dadosAtaque = [rolarDado(20)];
 
   if (temVantagem !== temDesvantagem) {
