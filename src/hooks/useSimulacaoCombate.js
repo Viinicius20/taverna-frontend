@@ -542,6 +542,15 @@ export default function useSimulacaoCombate({
       d20 === 20 || (vantagemAssassinar && encontro.adversarioSurpreso)
     );
 
+    const nivelLadino = nivelNaClasse(encontro.perfilTreino?.classes, 'rogue');
+    const usaFurtivo = acertou && furtivoDisponivel({
+      nivelLadino,
+      ataque,
+      vantagem: temVantagem,
+      desvantagem: temDesvantagem,
+      jaUsou: encontro.furtivoUsadoNaRodada,
+    });
+
     const dadosDano = acertou
       ? Array.from({ length: critico ? quantidade * 2 : quantidade }, () => rolarDado(faces))
       : [];
@@ -557,14 +566,66 @@ export default function useSimulacaoCombate({
 
     const danoHex = dadosHex.reduce((soma, dado) => soma + dado, 0);
 
-    const nivelLadino = nivelNaClasse(encontro.perfilTreino?.classes, 'rogue');
-    const usaFurtivo = acertou && furtivoDisponivel({
-      nivelLadino,
-      ataque,
-      vantagem: temVantagem,
-      desvantagem: temDesvantagem,
-      jaUsou: encontro.furtivoUsadoNaRodada,
-    });
+    const derrubar = encontro.mecanicaGolpeArdiloso?.derrubar;
+    const custoDerrubar = Number(derrubar?.custo_d6_furtivo);
+    const tamanhoAlvo = String(
+      encontro.adversario.size ?? encontro.adversario.tamanho ?? ''
+    ).trim().toLowerCase();
+
+    const alvoPodeCair = [
+      'tiny', 'small', 'medium', 'large',
+      'miúdo', 'minúsculo', 'pequeno', 'médio', 'grande',
+    ].includes(tamanhoAlvo);
+
+    if (
+      !pendente && encontro.edicao2024 && nivelLadino >= 5 && usaFurtivo &&
+      alvoPodeCair && Number.isInteger(custoDerrubar) &&
+      custoDerrubar > 0 && custoDerrubar <= Math.ceil(nivelLadino / 2)
+    ) {
+      setSimulacaoCombate(atual => {
+        if (atual?.encontro !== encontro) return atual;
+
+        return {
+          ...atual,
+          encontro: {
+            ...encontro,
+            golpeArdilosoPendente: {
+              ataque, rajada, dadosAtaque, total, custoDerrubar,
+            },
+          },
+        };
+      });
+      return;
+    }
+
+    const tentouDerrubar = Boolean(pendente && escolhaArdilosa === 'derrubar');
+    const custoFurtivo = tentouDerrubar ? pendente.custoDerrubar : 0;
+    let resultadoArdiloso = null;
+
+    if (tentouDerrubar) {
+      const atributos = encontro.perfilTreino.atributos;
+      const des = Number(atributos.dex ?? atributos.dexterity ?? atributos.des);
+      const cd = 8 + Number(encontro.perfilTreino.proficiencia) +
+        Math.floor((des - 10) / 2);
+
+      const alvo = encontro.adversario;
+      const desAlvo = Number(alvo.attributes?.dex ?? alvo.attributes?.dexterity);
+      const bonus = Number(
+        alvo.saving_throws?.dex ?? alvo.saving_throws?.dexterity ??
+        Math.floor((desAlvo - 10) / 2)
+      );
+
+      if (!Number.isFinite(cd) || !Number.isFinite(bonus)) {
+        setSimulacaoCombate(atual => atual?.encontro === encontro
+          ? { ...atual, erroInicio: 'Confira a Destreza do ladino e do alvo ou escolha o dano completo.' }
+          : atual);
+        return;
+      }
+
+      const totalSalvaguarda = rolarDado(20) + bonus;
+      resultadoArdiloso = { cd, total: totalSalvaguarda, caiu: totalSalvaguarda < cd };
+    }
+
     const furtivo = usaFurtivo
       ? rolarAtaqueFurtivo(nivelLadino, critico, rolarDado, custoFurtivo)
       : null;
