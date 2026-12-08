@@ -12,7 +12,7 @@ import {
 import { calcularCaTreino } from '../utils/caTreino';
 
 export default function useSimulacaoCombate({
-  ficha, id, rascunhoParaTreino, calcularPericias, campanhaId,
+  ficha, id, rascunhoParaTreino, calcularPericias, campanhaId, 
 }) {
   const combat = ficha?.combat ?? {};
   const [simulacaoCombate, setSimulacaoCombate] = useState(null);

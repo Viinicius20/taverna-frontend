@@ -2798,7 +2798,7 @@ useEffect(() => {
     rolarConcentracaoHexSimulacao,
     avancarRodadaSimulacao,
   } = useSimulacaoCombate({
-    ficha, id, rascunhoParaTreino, calcularPericias, campanhaId: CAMPANHA_ID,
+    ficha, id, rascunhoParaTreino, calcularPericias, campanhaId: CAMPANHA_ID, usarLamentosDoTumulo,
   });
 
   if (carregando) return (
@@ -4083,6 +4083,70 @@ useEffect(() => {
                       {ataque.danoFurtivo > 0 &&
                         ` · Ataque Furtivo: ${ataque.dadosFurtivo.join(' + ')} (${ataque.danoFurtivo} incluídos)`}
                     </p>
+                  );
+                })()}
+
+                {simulacaoCombate?.encontro && (() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const pendente = encontro.lamentosPendentes;
+                  const distancia = simulacaoCombate.distanciaLamentos ?? '';
+                  const metros = Number(String(distancia).replace(',', '.'));
+                  const alcance = Number(encontro.mecanicaLamentos?.alcance_pes ?? 30) * 0.3;
+
+                  const alvosDisponiveis = (encontro.alvos ?? []).filter(alvo =>
+                    alvo.id !== pendente?.alvoOriginalId &&
+                    (alvo.id === encontro.alvoSelecionadoId
+                      ? encontro.pvAdversario
+                      : alvo.pvAdversario) > 0
+                  );
+
+                  const distanciaValida = String(distancia).trim() !== '' &&
+                    Number.isFinite(metros) && metros >= 0 && metros <= alcance;
+
+                  return (
+                    <>
+                      {pendente && !encontro.golpeArdilosoPendente && alvosDisponiveis.length > 0 && (
+                        <fieldset className="space-y-2 border border-[#c8a84b40] p-3 text-sm">
+                          <legend>Lamentos do Túmulo · {encontro.usosLamentos} usos</legend>
+
+                          <label className="flex flex-wrap items-center gap-2">
+                            Distância do alvo original ao segundo alvo (m)
+                            <input
+                              type="number"
+                              min="0"
+                              max={alcance}
+                              step="any"
+                              value={distancia}
+                              className="w-20 border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                              onChange={e => {
+                                const distanciaLamentos = e.target.value;
+                                setSimulacaoCombate(atual => ({ ...atual, distanciaLamentos }));
+                              }}
+                            />
+                          </label>
+
+                          <div className="flex flex-wrap gap-2">
+                            {alvosDisponiveis.map(alvo => (
+                              <button
+                                key={alvo.id}
+                                type="button"
+                                disabled={!distanciaValida}
+                                onClick={() => usarLamentosDoTumulo(alvo.id, distancia)}
+                                className="rounded-sm border border-[#c8a84b40] px-3 py-1 disabled:opacity-50"
+                              >
+                                {alvo.nome} · {pendente.dados}d6 necróticos
+                              </button>
+                            ))}
+                          </div>
+                        </fieldset>
+                      )}
+
+                      {encontro.resultadoLamentos && (
+                        <p role="status" className="text-sm text-[#b5a78e]">
+                          {encontro.resultadoLamentos}
+                        </p>
+                      )}
+                    </>
                   );
                 })()}
 
