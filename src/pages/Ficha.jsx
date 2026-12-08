@@ -1505,6 +1505,7 @@ function atacarNaSimulacao(ataque, rajada = false) {
       encontro.pvAdversario <= 0 || encontro.pvJogador <= 0) return;
 
   if (encontro?.faseIniciativa !== 'jogador') return;
+  if (!rajada && encontro.acaoGastaNaTeia) return;
 
   const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
   const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) + ataquesAcaoExtras.length;
@@ -1556,10 +1557,17 @@ function atacarNaSimulacao(ataque, rajada = false) {
   const temVantagem =
     encontro.escondido || adversarioAtordoado || vantagemAssassinar;
 
+  const temDesvantagem = Boolean(encontro.teiaAtiva);
   const dadosAtaque = [rolarDado(20)];
-  if (temVantagem) dadosAtaque.push(rolarDado(20));
 
-  const d20 = Math.max(...dadosAtaque);
+  if (Boolean(temVantagem) !== temDesvantagem) {
+    dadosAtaque.push(rolarDado(20));
+  }
+
+  const d20 = temDesvantagem
+    ? Math.min(...dadosAtaque)
+    : Math.max(...dadosAtaque);
+
   const total = d20 + bonus;
   const acertou = d20 === 20 || (d20 !== 1 && total >= encontro.caAdversario);
   const critico = acertou && (
@@ -1669,7 +1677,7 @@ function moverJogadorNoTreino(direcao, valor) {
         encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
         metros > encontro.movimentoRestante) return atual;
 
-    if (encontro?.faseIniciativa !== 'jogador') return;
+    if (encontro?.faseIniciativa !== 'jogador' || encontro.teiaAtiva) return atual;
 
     const avancar = direcao === 'aproximar';
     const espacoAteAlvo = Math.max(0, encontro.distancia - 1.5);
@@ -1824,6 +1832,7 @@ function comecarTurnoJogadorTreino() {
     if (encontro?.faseIniciativa !== 'antes' || encontro.pvJogador <= 0 ||
         proximoAdversarioDaRodada(encontro) ||
         encontro.turnoMonstro?.venenoPendente ||
+        encontro.turnoMonstro?.teiaPendente ||
         (encontro.hexAtivo && encontro.testesHexPendentes?.length)) return atual;
 
     return {
@@ -1925,6 +1934,7 @@ async function resolverTurnoMonstro() {
     encontro.furtividadePendente ||
     encontro.pvJogador <= 0 ||
     encontro.turnoMonstro?.venenoPendente ||
+    encontro.turnoMonstro?.teiaPendente ||
     (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0)
   ) return;
 
@@ -1984,6 +1994,24 @@ async function resolverTurnoMonstro() {
 
   const ataquesValidos = acoes.flatMap((acao, indiceAcao) => {
     const texto = String(acao?.description ?? acao?.desc ?? acao?.descricao ?? '');
+    const nome = acao?.name ?? acao?.nome ?? '';
+    const teia = texto.match(
+      /alcance\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*m(?:etros?)?\s*,?\s*cd\s*(\d+)\s*des/i
+    );
+    const escape = texto.match(/(?:for\s+ou\s+des)\s+cd\s*(\d+)/i);
+
+    if (nome.trim().toLowerCase() === 'teia' && teia && escape) {
+      if (encontro.teiaAtiva) return [];
+
+      return [{
+        indiceAcao,
+        nome,
+        tipo: 'teia',
+        alcance: Number(teia[1].replace(',', '.')),
+        cd: Number(teia[2]),
+        cdEscapar: Number(escape[1]),
+      }];
+    }
     const acerto = texto.match(/([+-]\s*\d+)\s*(?:para acertar|to hit)/i);
     const dano = texto.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/i);
     const alcance = texto.match(
@@ -2106,6 +2134,29 @@ async function resolverTurnoMonstro() {
     return;
   }
 
+  if (ataque.tipo === 'teia') {
+    setSimulacaoCombate(atual => {
+      if (atual?.encontro !== encontro) return atual;
+
+      return {
+        ...atual,
+        encontro: {
+          ...encontro,
+          ...posicaoDepoisDoTurno,
+          turnosMonstros,
+          turnoMonstro: registrarTurno({
+            nome: ataque.nome,
+            origemEscolha,
+            movimento,
+            mensagem: `${ataque.nome} · Salvaguarda de DES CD ${ataque.cd}`,
+            teiaPendente: { cd: ataque.cd, cdEscapar: ataque.cdEscapar },
+          }),
+        },
+      };
+    });
+    return;
+  }
+
   const rolarDado = faces => 1 + Math.floor(Math.random() * faces);
   const d20 = rolarDado(20);
   const total = d20 + ataque.bonus;
@@ -2191,6 +2242,96 @@ function rolarVenenoSimulacao() {
   });
 }
 
+function rolarSalvaguardaTeiaTreino() {
+  const encontro = simulacaoCombate?.encontro;
+  const teia = encontro?.turnoMonstro?.teiaPendente;
+  if (!teia || encontro.pvJogador <= 0) return;
+
+  const salvaguardas = combat.saving_throws ?? {};
+  const atributos = encontro.perfilTreino?.atributos ?? ficha.attributes ?? {};
+  const destreza = Number(atributos.dex ?? atributos.dexterity ?? atributos.des);
+  const bonus = Number(
+    salvaguardas.dex ?? salvaguardas.dexterity ?? salvaguardas.des ??
+    Math.floor((destreza - 10) / 2)
+  );
+
+  if (!Number.isFinite(bonus)) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Confira a Destreza ou o bônus de salvaguarda de DES.',
+    }));
+    return;
+  }
+
+  const d20 = 1 + Math.floor(Math.random() * 20);
+  const total = d20 + bonus;
+  const passou = total >= teia.cd;
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        teiaAtiva: passou ? null : { cd: teia.cdEscapar },
+        movimentoRestante: passou ? encontro.movimentoRestante : 0,
+        turnoMonstro: {
+          ...encontro.turnoMonstro,
+          teiaPendente: null,
+          mensagem: `Teia · DES ${total} contra CD ${teia.cd} · ${
+            passou ? 'Escapou da teia' : 'Ficou Contido'
+          }`,
+        },
+      },
+    };
+  });
+}
+
+function tentarSairDaTeiaTreino(atributo) {
+  const encontro = simulacaoCombate?.encontro;
+  if (encontro?.faseIniciativa !== 'jogador' || !encontro.teiaAtiva ||
+      encontro.acaoGastaNaTeia || encontro.ataqueAbertura || encontro.pvJogador <= 0) {
+    return;
+  }
+
+  const atributos = encontro.perfilTreino?.atributos ?? ficha.attributes ?? {};
+  const valor = atributo === 'for'
+    ? Number(atributos.str ?? atributos.strength ?? atributos.for)
+    : Number(atributos.dex ?? atributos.dexterity ?? atributos.des);
+
+  if (!Number.isFinite(valor)) {
+    setSimulacaoCombate(atual => ({
+      ...atual,
+      erroInicio: 'Confira o atributo escolhido pra escapar da teia.',
+    }));
+    return;
+  }
+
+  const cd = encontro.teiaAtiva.cd;
+  const total = 1 + Math.floor(Math.random() * 20) + Math.floor((valor - 10) / 2);
+  const passou = total >= cd;
+
+  setSimulacaoCombate(atual => {
+    if (atual?.encontro !== encontro) return atual;
+
+    return {
+      ...atual,
+      erroInicio: null,
+      encontro: {
+        ...encontro,
+        acaoGastaNaTeia: true,
+        teiaAtiva: passou ? null : encontro.teiaAtiva,
+        movimentoRestante: passou ? encontro.deslocamentoJogador : 0,
+        resultadoEscapeTeia: `${atributo.toUpperCase()} ${total} contra CD ${cd} · ${
+          passou ? 'Livre da teia' : 'Continua Contido'
+        }`,
+      },
+    };
+  });
+}
+
 function rolarConcentracaoHexSimulacao() {
   const encontro = simulacaoCombate?.encontro;
   const teste = encontro?.testesHexPendentes?.[0];
@@ -2245,6 +2386,7 @@ function avancarRodadaSimulacao() {
       (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0) ||
       proximoAdversarioDaRodada(encontro) ||
       encontro.pvJogador <= 0 ||
+      encontro.turnoMonstro?.teiaPendente ||
       !encontro.alvos.some(alvo =>
         (alvo.id === encontro.alvoSelecionadoId
           ? encontro.pvAdversario
@@ -2278,7 +2420,9 @@ function avancarRodadaSimulacao() {
           },
         ],
         ataqueAbertura: null,
-        movimentoRestante: encontro.deslocamentoJogador,
+        movimentoRestante: encontro.teiaAtiva ? 0 : encontro.deslocamentoJogador,
+        acaoGastaNaTeia: false,
+        resultadoEscapeTeia: null,
         ataquesAcaoExtras: [],
         turnoMonstro: null,
         turnosMonstros: [],
@@ -4708,6 +4852,41 @@ useEffect(() => {
       </section>
     )}
 
+    {simulacaoCombate?.encontro && (() => {
+      const encontro = simulacaoCombate.encontro;
+      const pendente = encontro.turnoMonstro?.teiaPendente;
+      const podeTentarSair = encontro.faseIniciativa === 'jogador' &&
+        encontro.teiaAtiva && !encontro.acaoGastaNaTeia &&
+        !encontro.ataqueAbertura && encontro.pvJogador > 0;
+
+      return (
+        <div className="space-y-2 text-sm">
+          {pendente && (
+            <button type="button" onClick={rolarSalvaguardaTeiaTreino}>
+              Rolar DES contra Teia · CD {pendente.cd}
+            </button>
+          )}
+
+          {encontro.teiaAtiva && <p>Contido pela Teia · deslocamento 0 m</p>}
+
+          {podeTentarSair && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => tentarSairDaTeiaTreino('for')}>
+                Escapar com FOR · gastar ação
+              </button>
+              <button type="button" onClick={() => tentarSairDaTeiaTreino('des')}>
+                Escapar com DES · gastar ação
+              </button>
+            </div>
+          )}
+
+          {encontro.resultadoEscapeTeia && (
+            <p role="status">{encontro.resultadoEscapeTeia}</p>
+          )}
+        </div>
+      );
+    })()}
+
     {!exportandoPDF && personagem?.system === 'D&D 5e' && temIniciativa && (
       <div className="mb-4 flex flex-wrap gap-2">
         <button
@@ -5107,7 +5286,11 @@ useEffect(() => {
                               key={indice}
                               type="button"
                               onClick={() => atacarNaSimulacao(ataque)}
-                              disabled={!ataqueAlcancaNoTreino(ataque, simulacaoCombate.encontro.distancia)}
+                              disabled={
+                                simulacaoCombate.encontro.faseIniciativa !== 'jogador' ||
+                                simulacaoCombate.encontro.acaoGastaNaTeia ||
+                                !ataqueAlcancaNoTreino(ataque, simulacaoCombate.encontro.distancia)
+                              }
                               className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c] disabled:opacity-50"
                             >
                               {ataque.nome}
@@ -5214,7 +5397,7 @@ useEffect(() => {
                 {simulacaoCombate?.encontro && (() => {
                   const encontro = simulacaoCombate.encontro;
                   const turno = encontro.turnoMonstro;
-                  const temSalvaguardaPendente = turno?.venenoPendente ||
+                  const temSalvaguardaPendente = turno?.venenoPendente || turno?.teiaPendente ||
                     (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0);
 
                   const proximoAlvo = proximoAdversarioDaRodada(encontro);
