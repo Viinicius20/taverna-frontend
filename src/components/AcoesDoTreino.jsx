@@ -1,5 +1,5 @@
-import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
-import { ehGolpeDesarmado } from '../utils/habilidadesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
+import { ehGolpeDesarmado, nivelNaClasse, podeUsarGolpeAtordoante } from '../utils/habilidadesTreino';
 
 
 export default function AcoesDoTreino({
@@ -9,6 +9,7 @@ export default function AcoesDoTreino({
   atacarNaSimulacao,
   ativarRajadaSimulacao,
   usarGolpeAtordoanteSimulacao,
+  usarMiraFirmeSimulacao,
   conjurarHexSimulacao,
   conjurarPassoNebulosoSimulacao,
   resumirGolpeSimulacao,
@@ -39,6 +40,14 @@ export default function AcoesDoTreino({
         executar: ativarRajadaSimulacao,
     },
     {
+        id: 'mira-firme',
+        rotulo: 'Mira Firme · ação bônus',
+        visivel: encontro.edicao2024 &&
+          nivelNaClasse(encontro.perfilTreino?.classes, 'rogue') >= 3,
+        disponivel: miraFirmeDisponivel(encontro),
+        executar: usarMiraFirmeSimulacao,
+    },
+    {
         id: 'hex',
         rotulo: 'Conjurar Hex · uso gratuito',
         visivel: magias.includes('Hex') && !encontro.hexGasto,
@@ -63,6 +72,9 @@ export default function AcoesDoTreino({
 
   return (
     <div className="space-y-3">
+      {encontro.miraFirmePendente && (
+        <p role="status">Mira Firme · vantagem no próximo ataque</p>
+      )}
       {simulacaoCombate?.encontro && (() => {
                         const encontro = simulacaoCombate.encontro;
                         const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));
@@ -104,15 +116,9 @@ export default function AcoesDoTreino({
                           encontro.ataquesAcaoExtras?.at(-1) ??
                           encontro.ataqueAbertura;
                         const teste = encontro.ultimoAtordoamento;
-                        const nomeGolpe = String(golpe?.nome ?? '').trim().toLowerCase();
-      
                         return (
                           <>
-                            {encontro.faseIniciativa === 'jogador' &&
-                            !encontro.edicao2024 && !encontro.turnoMonstro &&
-                            encontro.pvAdversario > 0 && encontro.recursoRajada?.saldo > 0 &&
-                            golpe?.acertou && !golpe.golpeAtordoante &&
-                            ehGolpeDesarmado(nomeGolpe) && (
+                            {podeUsarGolpeAtordoante(encontro, golpe) && (
                                 <button
                                 type="button"
                                 onClick={usarGolpeAtordoanteSimulacao}
@@ -126,6 +132,8 @@ export default function AcoesDoTreino({
                               <p role="status">
                                 Golpe Atordoante · CON {teste.total} contra CD {teste.cd}
                                 {' · '}{teste.atordoou ? 'Adversário atordoado' : 'Adversário resistiu'}
+                                {!teste.atordoou && encontro.edicao2024 &&
+                                  ' · Deslocamento reduzido à metade e vantagem no próximo ataque contra o alvo'}
                               </p>
                             )}
                           </>

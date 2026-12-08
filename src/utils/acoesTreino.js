@@ -1,3 +1,4 @@
+import { nivelNaClasse } from './habilidadesTreino';
 import { efeitosCondicoesTreino } from './condicoes';
 
 export function acaoBonusDisponivel(encontro) {
@@ -20,4 +21,10 @@ export function ataqueAlcancaNoTreino(ataque, distancia) {
   }
 
   return true;
+}
+
+export function miraFirmeDisponivel(encontro) {
+  return acaoBonusDisponivel(encontro) && encontro.edicao2024 &&
+    nivelNaClasse(encontro.perfilTreino?.classes, 'rogue') >= 3 &&
+    !encontro.moveuNesteTurno;
 }

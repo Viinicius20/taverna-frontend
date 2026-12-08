@@ -87,3 +87,18 @@ export function escolherReacaoDefensiva({
     detalhe: 'metade do dano',
   };
 }
+
+export function podeUsarGolpeAtordoante(encontro, golpe) {
+  return Boolean(
+    encontro?.faseIniciativa === 'jogador' && !encontro.turnoMonstro &&
+    encontro.pvJogador > 0 && encontro.pvAdversario > 0 &&
+    encontro.recursoRajada?.saldo > 0 &&
+    golpe?.acertou && !golpe.golpeAtordoante &&
+    golpe.alvoId === encontro.alvoSelecionadoId &&
+    (ehGolpeDesarmado(golpe.nome) || (encontro.edicao2024 && golpe.corpoACorpo)) &&
+    (!encontro.edicao2024 || (
+      nivelNaClasse(encontro.perfilTreino?.classes, 'monk') >= 5 &&
+      !encontro.golpeAtordoanteUsado
+    ))
+  );
+}
