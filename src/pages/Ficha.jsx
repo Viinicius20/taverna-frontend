@@ -4887,6 +4887,17 @@ useEffect(() => {
       );
     })()}
 
+    {simulacaoCombate?.encontro?.turnoMonstro?.venenoPendente &&
+      simulacaoCombate.encontro.pvJogador > 0 && (
+      <button
+        type="button"
+        onClick={rolarVenenoSimulacao}
+        className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
+      >
+        Rolar salvaguarda de CON
+      </button>
+    )}
+
     {!exportandoPDF && personagem?.system === 'D&D 5e' && temIniciativa && (
       <div className="mb-4 flex flex-wrap gap-2">
         <button
@@ -5370,17 +5381,6 @@ useEffect(() => {
                     </p>
                   );
                 })()}
-
-                {simulacaoCombate?.encontro?.turnoMonstro?.venenoPendente &&
-                  simulacaoCombate.encontro.pvJogador > 0 && (
-                    <button
-                      type="button"
-                      onClick={rolarVenenoSimulacao}
-                      className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
-                    >
-                      Rolar salvaguarda de CON
-                    </button>
-                  )}
 
                 {simulacaoCombate?.encontro?.turnoMonstro?.resultadoVeneno && (() => {
                   const teste = simulacaoCombate.encontro.turnoMonstro.resultadoVeneno;
