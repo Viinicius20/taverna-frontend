@@ -205,6 +205,25 @@ export default function useSimulacaoCombate({
               .catch(() => null)
           : null;
 
+      const temFantasma2014 = !edicao2024 && perfilTreino.classes.some(classe => {
+      const subclasse = String(classe.subclasse ?? '').trim().toLowerCase();
+
+      return classe.classeCompendio === 'rogue' &&
+        Number(classe.nivel) >= 3 &&
+        ['phantom', 'rogue-phantom', 'fantasma'].includes(subclasse);
+    });
+
+    const mecanicaLamentos = temFantasma2014
+      ? await api.get('/compendio', {
+          params: {
+            edicao: '2014',
+            slug: 'phantom-wails-from-the-grave',
+          },
+        })
+          .then(({ data }) => data.data?.[0]?.mecanica ?? null)
+          .catch(() => null)
+      : null;
+
       const escolhidos = simulacaoCombate.adversariosEscolhidos ?? [];
       const ids = escolhidos.length ? escolhidos : [monstroId];
 
@@ -267,6 +286,10 @@ export default function useSimulacaoCombate({
           pvJogador,
           caJogador,
           perfilTreino,
+          mecanicaLamentos,
+          usosLamentos: mecanicaLamentos?.usos_por_descanso_longo === 'proficiencia'
+            ? Math.max(0, Number(perfilTreino.proficiencia) || 0)
+            : 0,
           mecanicaDefletirAtaques,
           mecanicaMaoAberta,
           mecanicaGolpeArdiloso,

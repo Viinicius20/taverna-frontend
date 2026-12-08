@@ -427,16 +427,54 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
 useEffect(() => {
   let ativo = true;
 
-  carregarCompendioDoPlanejador({ edicao: edicaoCompendio })
+  async function carregar() {
+    const edicao = edicaoCompendio;
+    const habilidades = await carregarCompendioDoPlanejador({ edicao });
+
+    if (edicao === '2014') return habilidades;
+
+    const [subclasses2014, habilidades2014] = await Promise.all([
+      carregarCompendioDoPlanejador({ edicao: '2014', categoria: 'subclasse' }),
+      carregarCompendioDoPlanejador({
+        edicao: '2014',
+        categoria: 'habilidade_subclasse',
+      }),
+    ]);
+
+    const chaveSubclasse = (classe, slug) => `${classe}:${slug}`;
+    const subclasses2024 = new Set(
+      habilidades
+        .filter(carta => carta.categoria === 'subclasse')
+        .map(carta => chaveSubclasse(carta.classe, carta.slug))
+    );
+
+    const legadas = subclasses2014.filter(
+      carta => !subclasses2024.has(chaveSubclasse(carta.classe, carta.slug))
+    );
+
+    const chavesLegadas = new Set(
+      legadas.map(carta => chaveSubclasse(carta.classe, carta.slug))
+    );
+
+    const cartasLegadas = habilidades2014.filter(carta =>
+      chavesLegadas.has(chaveSubclasse(carta.classe, carta.mecanica?.subclasse))
+    );
+
+    return [
+      ...habilidades,
+      ...[...legadas, ...cartasLegadas].map(carta => ({
+        ...carta,
+        edicaoLegada: '2014',
+      })),
+    ];
+  }
+
+  carregar()
     .then(habilidades => {
-      if (ativo) {
-        setCompendio({ edicao: edicaoCompendio, habilidades });
-      }
+      if (ativo) setCompendio({ edicao: edicaoCompendio, habilidades });
     })
     .catch(() => {
-      if (ativo) {
-        setCompendio({ edicao: edicaoCompendio, erro: true });
-      }
+      if (ativo) setCompendio({ edicao: edicaoCompendio, erro: true });
     });
 
   return () => {
@@ -897,7 +935,9 @@ function compararRascunhos() {
                 >
                   <option value="">Sem subclasse selecionada</option>
                   {opcoesSubclasse.filter(opcao => opcao.classe === classe).map(opcao => (
-                    <option key={opcao.slug} value={opcao.slug}>{opcao.nome}</option>
+                    <option key={opcao.slug} value={opcao.slug}>
+                      {opcao.nome}{opcao.edicaoLegada ? ' · Legado 2014' : ''}
+                    </option>
                   ))}
                 </select>
               </label>
