@@ -1367,7 +1367,16 @@ export default function useSimulacaoCombate({
         }];
       }
       const acerto = texto.match(/([+-]\s*\d+)\s*(?:para acertar|to hit)/i);
-      const dano = texto.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/i);
+      const dadosDano = acertou
+        ? Array.from(
+            { length: ataque.quantidade * (critico ? 2 : 1) },
+            () => rolarDado(ataque.faces)
+          )
+        : [];
+
+      const dano = acertou
+        ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, ataque.modificador))
+        : 0;
       const alcance = texto.match(
         /(?:alcance|reach|range)\s*:?\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*(metros?|m\b|p[eé]s|ft\b)/i
       );
@@ -1611,6 +1620,8 @@ export default function useSimulacaoCombate({
           acertou,
           critico,
           dano: danoRecebido,
+          dadosDano,
+          modificadorDano: ataque.modificador,
           reacao,
           movimento,
           venenoPendente: acertou ? ataque.veneno : null,

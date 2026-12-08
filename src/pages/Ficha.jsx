@@ -4274,6 +4274,15 @@ useEffect(() => {
                           {' · d20 '}{turno.dadosAtaque?.join(' / ') ?? turno.d20}{' · Total '}{turno.total}
                           {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
                           {turno.acertou && ` · ${turno.dano} de dano`}
+                          {turno.dadosDano?.length > 0 && (
+                            ` · Dados: ${turno.dadosDano.join(' + ')}${
+                              turno.modificadorDano > 0
+                                ? ` + ${turno.modificadorDano} de bônus`
+                                : turno.modificadorDano < 0
+                                  ? ` − ${Math.abs(turno.modificadorDano)}`
+                                  : ''
+                            }`
+                          )}
                           {turno.reacao &&
                             ` · ${turno.reacao.nome}: ${turno.reacao.danoOriginal} → ${turno.reacao.danoFinal} (${turno.reacao.detalhe})`}
                             {turno.venenoArdiloso &&
