@@ -96,3 +96,34 @@ test('Golpe Atordoante 2024 concede vantagem no sucesso e só gasta um ponto por
     rolagem.mockRestore();
   }
 });
+
+test.each([
+  ['empurrar', 3, 4.5, [], 'Empurrado 3 m'],
+  ['derrubar', undefined, 1.5, ['Caído'], 'Caiu'],
+  ['reacoes', undefined, 1.5, [], 'Sem ataques de oportunidade'],
+])('Mão Aberta resolve %s uma vez por acerto da Rajada', (efeito, metros, distancia, condicoes, texto) => {
+  const rolagem = jest.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    const { result } = renderHook(() => useSimulacaoCombate({}));
+    const encontro = {
+      ...encontro2024,
+      adversario: { attributes: { str: 10, dex: 10 } },
+      perfilTreino: {
+        ...encontro2024.perfilTreino,
+        classes: [{ classeCompendio: 'monk', nivel: 5, subclasse: 'open-hand' }],
+      },
+      golpesRajada: [{ acertou: true, alvoId: 0 }],
+    };
+    act(() => result.current.setSimulacaoCombate({ encontro }));
+    act(() => result.current.usarTecnicaMaoAberta(efeito, metros));
+    const depois = result.current.simulacaoCombate.encontro;
+    expect(depois.distancia).toBe(distancia);
+    expect(depois.alvos[0].condicoes ?? []).toEqual(condicoes);
+    expect(depois.golpesRajada[0].maoAberta).toContain(texto);
+    expect(depois.recursoRajada.saldo).toBe(3);
+    act(() => result.current.usarTecnicaMaoAberta('empurrar', 4.5));
+    expect(result.current.simulacaoCombate.encontro).toBe(depois);
+  } finally {
+    rolagem.mockRestore();
+  }
+});

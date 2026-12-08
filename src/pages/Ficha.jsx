@@ -2784,6 +2784,7 @@ useEffect(() => {
     moverJogadorNoTreino,
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
+    usarTecnicaMaoAberta,
     usarMiraFirmeSimulacao,
     encerrarTurnoJogadorTreino,
     comecarTurnoJogadorTreino,
@@ -3067,6 +3068,8 @@ useEffect(() => {
     if (golpe.danoFurtivo > 0) {
       partes.push(`Ataque Furtivo ${golpe.dadosFurtivo.join(' + ')} (${golpe.danoFurtivo} incluídos)`);
     }
+
+    if (golpe.maoAberta) partes.push(`Mão Aberta: ${golpe.maoAberta}`);
 
     return partes.join(' · ');
   }
@@ -4225,6 +4228,7 @@ useEffect(() => {
                         atacarNaSimulacao={atacarNaSimulacao}
                         ativarRajadaSimulacao={ativarRajadaSimulacao}
                         usarGolpeAtordoanteSimulacao={usarGolpeAtordoanteSimulacao}
+                        usarTecnicaMaoAberta={usarTecnicaMaoAberta}
                         usarMiraFirmeSimulacao={usarMiraFirmeSimulacao}
                         conjurarHexSimulacao={conjurarHexSimulacao}
                         conjurarPassoNebulosoSimulacao={conjurarPassoNebulosoSimulacao}

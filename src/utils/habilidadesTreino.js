@@ -102,3 +102,12 @@ export function podeUsarGolpeAtordoante(encontro, golpe) {
     ))
   );
 }
+
+export function temTecnicaMaoAberta(classes) {
+  return (classes ?? []).some(classe => {
+    const subclasse = String(classe.subclasse ?? '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return classe.classeCompendio === 'monk' && classe.nivel >= 3 &&
+      /open[ -]hand|mao aberta/.test(subclasse);
+  });
+}

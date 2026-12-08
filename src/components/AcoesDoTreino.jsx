@@ -1,5 +1,5 @@
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
-import { ehGolpeDesarmado, nivelNaClasse, podeUsarGolpeAtordoante } from '../utils/habilidadesTreino';
+import { ehGolpeDesarmado, nivelNaClasse, podeUsarGolpeAtordoante, temTecnicaMaoAberta } from '../utils/habilidadesTreino';
 
 
 export default function AcoesDoTreino({
@@ -9,6 +9,7 @@ export default function AcoesDoTreino({
   atacarNaSimulacao,
   ativarRajadaSimulacao,
   usarGolpeAtordoanteSimulacao,
+  usarTecnicaMaoAberta,
   usarMiraFirmeSimulacao,
   conjurarHexSimulacao,
   conjurarPassoNebulosoSimulacao,
@@ -22,6 +23,15 @@ export default function AcoesDoTreino({
     const recurso = encontro.recursoRajada;
 
     const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));
+
+    const golpeRajada = encontro.golpesRajada?.at(-1);
+    const podeUsarMaoAberta = encontro.faseIniciativa === 'jogador' &&
+      encontro.pvJogador > 0 && encontro.pvAdversario > 0 &&
+      golpeRajada?.acertou && !golpeRajada.maoAberta &&
+      golpeRajada.alvoId === encontro.alvoSelecionadoId &&
+      temTecnicaMaoAberta(encontro.perfilTreino?.classes);
+    const empurrao = simulacaoCombate.empurraoMaoAberta ?? '4.5';
+    const metrosEmpurrao = Number(empurrao);
 
     const distanciaPedida = String(simulacaoCombate.distanciaTeleporte ?? '9');
     const metros = Number(distanciaPedida.replace(',', '.'));
@@ -101,6 +111,42 @@ export default function AcoesDoTreino({
                                 </>
                               )}
       
+                            {podeUsarMaoAberta && (
+                              <fieldset className="space-y-2 border border-[#c8a84b40] p-2">
+                                <legend>Técnica da Mão Aberta</legend>
+                                <div className="flex flex-wrap items-center gap-3">
+                                  <button type="button" onClick={() => usarTecnicaMaoAberta('reacoes')}>
+                                    {encontro.edicao2024 ? 'Bloquear ataques de oportunidade' : 'Bloquear reações'}
+                                  </button>
+                                  <button type="button" onClick={() => usarTecnicaMaoAberta('derrubar')}>
+                                    Derrubar
+                                  </button>
+                                  <label>
+                                    Distância do empurrão (m){' '}
+                                    <input
+                                      type="number"
+                                      min="0.1"
+                                      max="4.5"
+                                      step="any"
+                                      value={empurrao}
+                                      className="w-16 bg-[#161410]"
+                                      onChange={e => {
+                                        const empurraoMaoAberta = e.target.value;
+                                        setSimulacaoCombate(atual => ({ ...atual, empurraoMaoAberta }));
+                                      }}
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    disabled={!(metrosEmpurrao > 0 && metrosEmpurrao <= 4.5)}
+                                    onClick={() => usarTecnicaMaoAberta('empurrar', metrosEmpurrao)}
+                                  >
+                                    Empurrar
+                                  </button>
+                                </div>
+                              </fieldset>
+                            )}
+
                             {(encontro.golpesRajada ?? []).map((golpe, indice) => (
                               <p key={indice}>
                                 Rajada {indice + 1} · {resumirGolpeSimulacao(golpe)}
