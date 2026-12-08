@@ -1982,7 +1982,7 @@ async function resolverTurnoMonstro() {
     ? alvoDaVez.adversario.actions
     : [];
 
-  const ataquesValidos = acoes.flatMap(acao => {
+  const ataquesValidos = acoes.flatMap((acao, indiceAcao) => {
     const texto = String(acao?.description ?? acao?.desc ?? acao?.descricao ?? '');
     const acerto = texto.match(/([+-]\s*\d+)\s*(?:para acertar|to hit)/i);
     const dano = texto.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/i);
