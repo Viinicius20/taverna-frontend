@@ -1645,10 +1645,11 @@ export default function useSimulacaoCombate({
     const total = d20 + bonus;
     const passou = total >= veneno.cd;
 
-    const danoRolado = Array.from(
+    const dadosVeneno = Array.from(
       { length: veneno.quantidade * (encontro.turnoMonstro.critico ? 2 : 1) },
       () => 1 + Math.floor(Math.random() * veneno.faces)
-    ).reduce((soma, dado) => soma + dado, 0);
+    );
+    const danoRolado = dadosVeneno.reduce((soma, dado) => soma + dado, 0);
 
     const dano = passou ? Math.floor(danoRolado / 2) : danoRolado;
 
@@ -1664,7 +1665,7 @@ export default function useSimulacaoCombate({
           turnoMonstro: {
             ...encontro.turnoMonstro,
             venenoPendente: null,
-            resultadoVeneno: { d20, bonus, total, cd: veneno.cd, passou, danoRolado, dano },
+            resultadoVeneno: { d20, bonus, total, cd: veneno.cd, passou, danoRolado, dano, dadosVeneno, },
           },
         },
       };

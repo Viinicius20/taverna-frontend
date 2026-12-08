@@ -4305,6 +4305,8 @@ useEffect(() => {
                       Veneno · CON {teste.total} contra CD {teste.cd}
                       {' · '}{teste.passou ? 'Sucesso, metade do dano' : 'Falha, dano inteiro'}
                       {' · '}{teste.dano} de {teste.danoRolado} de dano
+                      {teste.dadosVeneno?.length > 0 &&
+                      ` · Dados de veneno: ${teste.dadosVeneno.join(' + ')}`}
                     </p>
                   );
                 })()}
