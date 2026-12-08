@@ -2786,6 +2786,7 @@ useEffect(() => {
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
     usarTecnicaMaoAberta,
+    usarLamentosDoTumulo,
     usarMiraFirmeSimulacao,
     encerrarTurnoJogadorTreino,
     comecarTurnoJogadorTreino,
@@ -2798,7 +2799,7 @@ useEffect(() => {
     rolarConcentracaoHexSimulacao,
     avancarRodadaSimulacao,
   } = useSimulacaoCombate({
-    ficha, id, rascunhoParaTreino, calcularPericias, campanhaId: CAMPANHA_ID, usarLamentosDoTumulo,
+    ficha, id, rascunhoParaTreino, calcularPericias, campanhaId: CAMPANHA_ID, 
   });
 
   if (carregando) return (
