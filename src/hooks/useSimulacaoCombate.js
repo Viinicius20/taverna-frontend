@@ -1036,7 +1036,7 @@ export default function useSimulacaoCombate({
           alvos: encontro.alvos.map(alvo => {
             if (alvo.id !== golpe.alvoId) return alvo;
             if (efeito === 'derrubar' && falhou) {
-              return { ...alvo, condicoes: [...new Set([(alvo.condicoes ?? []), condicaoDerrubar])] };
+              return { ...alvo, condicoes: [...new Set([...(alvo.condicoes ?? []), condicaoDerrubar])] };
             }
             return efeito === 'empurrar' && falhou ? { ...alvo, distancia } : alvo;
           }),
