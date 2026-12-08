@@ -1,9 +1,12 @@
+import { efeitosCondicoesTreino } from './condicoes';
+
 export function acaoBonusDisponivel(encontro) {
   return Boolean(
     encontro?.faseIniciativa === 'jogador' &&
     !encontro.acaoBonusUsada &&
     !encontro.furtividadePendente &&
     !encontro.turnoMonstro &&
+    !efeitosCondicoesTreino(encontro.condicoesJogador).impedeAcoes &&
     encontro.pvJogador > 0 &&
     encontro.pvAdversario > 0
   );

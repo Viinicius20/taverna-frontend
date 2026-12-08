@@ -15,3 +15,15 @@ export const CONDICOES = [
   { label: 'Contido', cor: '#8a6020' },
   { label: 'Exaustão', cor: '#786550' },
 ];
+
+export function efeitosCondicoesTreino(condicoes = []) {
+  const contido = condicoes.includes('Contido');
+  const atordoado = condicoes.includes('Atordoado');
+
+  return {
+    impedeMovimento: contido || atordoado || condicoes.includes('Agarrado'),
+    impedeAcoes: atordoado,
+    desvantagemAoAtacar: contido,
+    vantagemContra: contido || atordoado,
+  };
+}

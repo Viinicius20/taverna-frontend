@@ -23,7 +23,7 @@ import { useUser } from '../context/UserContext';
 import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
-import { CONDICOES } from '../utils/condicoes'
+import { CONDICOES, efeitosCondicoesTreino } from '../utils/condicoes'
 import CondicoesDoTreino from '../components/CondicoesDoTreino';
 import SalvaguardasDoTreino from '../components/SalvaguardasDoTreino';
 
@@ -1510,6 +1510,14 @@ function atacarNaSimulacao(ataque, rajada = false) {
   if (encontro?.faseIniciativa !== 'jogador') return;
   if (!rajada && encontro.acaoGastaNaTeia) return;
 
+  const efeitosJogador = efeitosCondicoesTreino(encontro.condicoesJogador);
+  if (efeitosJogador.impedeAcoes) return;
+
+  const alvoSelecionado = encontro.alvos.find(
+    alvo => alvo.id === encontro.alvoSelecionadoId
+  );
+  const efeitosAlvo = efeitosCondicoesTreino(alvoSelecionado?.condicoes);
+
   const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
   const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) + ataquesAcaoExtras.length;
   const limite = encontro.limiteAtaquesAcao ?? 1;
@@ -1557,11 +1565,13 @@ function atacarNaSimulacao(ataque, rajada = false) {
   const vantagemAssassinar =
     encontro.assassino2014 && antesDoPrimeiroTurnoDoMonstro;
 
-  const temVantagem =
-    encontro.escondido || adversarioAtordoado || vantagemAssassinar;
-
-  const temDesvantagem = Boolean(encontro.teiaAtiva);
-  const dadosAtaque = [rolarDado(20)];
+  const temVantagem = Boolean(
+    encontro.escondido || adversarioAtordoado ||
+    vantagemAssassinar || efeitosAlvo.vantagemContra
+  );
+  const temDesvantagem = Boolean(
+    encontro.teiaAtiva || efeitosJogador.desvantagemAoAtacar
+  );
 
   if (Boolean(temVantagem) !== temDesvantagem) {
     dadosAtaque.push(rolarDado(20));
@@ -1707,7 +1717,11 @@ function moverJogadorNoTreino(direcao, valor) {
         encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
         metros > encontro.movimentoRestante) return atual;
 
-    if (encontro?.faseIniciativa !== 'jogador' || encontro.teiaAtiva) return atual;
+    if (
+      encontro?.faseIniciativa !== 'jogador' ||
+      encontro.teiaAtiva ||
+      efeitosCondicoesTreino(encontro.condicoesJogador).impedeMovimento
+    ) return atual;
 
     const avancar = direcao === 'aproximar';
     const espacoAteAlvo = Math.max(0, encontro.distancia - 1.5);
@@ -1756,6 +1770,8 @@ function usarGolpeAtordoanteSimulacao() {
       !encontro.recursoRajada?.saldo || encontro.pvAdversario <= 0) return;
 
   if (encontro?.faseIniciativa !== 'jogador') return;
+
+  if (efeitosCondicoesTreino(encontro.condicoesJogador).impedeAcoes) return;
 
   const veioDaRajada = Boolean(encontro.golpesRajada?.length);
   const veioDoAtaqueExtra = !veioDaRajada && Boolean(encontro.ataquesAcaoExtras?.length);
@@ -1970,7 +1986,10 @@ async function resolverTurnoMonstro() {
 
   const alvoDaVez = proximoAdversarioDaRodada(encontro);
   if (!alvoDaVez) return;
-
+  
+  const efeitosMonstro = efeitosCondicoesTreino(alvoDaVez.condicoes);
+  const efeitosJogador = efeitosCondicoesTreino(encontro.condicoesJogador);
+  
   const turnosMonstros = [
     ...(encontro.turnosMonstros ?? []),
     ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
@@ -1999,8 +2018,12 @@ async function resolverTurnoMonstro() {
     });
     return;
   }
+  
 
-  if ((alvoDaVez.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)) {
+  if (
+    efeitosMonstro.impedeAcoes ||
+    (alvoDaVez.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)
+  ) {
     setSimulacaoCombate(atual => {
       if (atual?.encontro !== encontro) return atual;
 
@@ -2080,7 +2103,7 @@ async function resolverTurnoMonstro() {
     /^\s*(?:(?:caminhada|walk(?:ing)?)\s*:?\s*)?(\d+(?:[.,]\d+)?)\s*(metros?|m\b|p[eé]s|ft\b)/i
   );
 
-  const deslocamento = velocidade
+  const deslocamento = velocidade && !efeitosMonstro.impedeMovimento 
     ? Number(velocidade[1].replace(',', '.')) *
       (/^(?:p[eé]s|ft)$/i.test(velocidade[2]) ? 0.3 : 1)
     : 0;
@@ -2188,7 +2211,17 @@ async function resolverTurnoMonstro() {
   }
 
   const rolarDado = faces => 1 + Math.floor(Math.random() * faces);
-  const d20 = rolarDado(20);
+  const vantagemMonstro = Boolean(encontro.teiaAtiva || efeitosJogador.vantagemContra);
+  const desvantagemMonstro = efeitosMonstro.desvantagemAoAtacar;
+  const dadosMonstro = [rolarDado(20)];
+
+  if (vantagemMonstro !== desvantagemMonstro) {
+    dadosMonstro.push(rolarDado(20));
+  }
+
+  const d20 = desvantagemMonstro
+    ? Math.min(...dadosMonstro)
+    : Math.max(...dadosMonstro);
   const total = d20 + ataque.bonus;
   const critico = d20 === 20;
   const acertou = critico || (d20 !== 1 && total >= encontro.caJogador);
@@ -2325,6 +2358,8 @@ function tentarSairDaTeiaTreino(atributo) {
       encontro.acaoGastaNaTeia || encontro.ataqueAbertura || encontro.pvJogador <= 0) {
     return;
   }
+
+  if (efeitosCondicoesTreino(encontro.condicoesJogador).impedeAcoes) return;
 
   const atributos = encontro.perfilTreino?.atributos ?? ficha.attributes ?? {};
   const valor = atributo === 'for'
@@ -5409,21 +5444,12 @@ useEffect(() => {
                         <>
                           {turno.nome}
                           {turno.origemEscolha === 'ia' && ' · Escolhido pela IA'}
-                          {' · d20 '}{turno.d20}{' · Total '}{turno.total}
+                          {' · d20 '}{turno.dadosAtaque?.join(' / ') ?? turno.d20}{' · Total '}{turno.total}
                           {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
                           {turno.acertou && ` · ${turno.dano} de dano`}
                         </>
                       )}
                     </p>
-                      {turno.teiaPendente && (
-                        <button
-                          type="button"
-                          onClick={rolarSalvaguardaTeiaTreino}
-                          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#e1c77c]"
-                        >
-                          Rolar DES contra Teia · CD {turno.teiaPendente.cd}
-                        </button>
-                      )}
                     </>
                   );
                 })()}
