@@ -4441,6 +4441,49 @@ useEffect(() => {
                 {simulacaoCombate.encontro.pvJogador === 0 && (
                   <p role="status">Você chegou a 0 PV no treino.</p>
                 )}
+
+                {simulacaoCombate?.encontro && (() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const pvIniciais = encontro.pvIniciaisAdversarios;
+
+                  if (!Number.isFinite(pvIniciais)) return null;
+
+                  const pvRestantes = encontro.alvos.reduce((total, alvo) => {
+                    const pv = alvo.id === encontro.alvoSelecionadoId
+                      ? encontro.pvAdversario
+                      : alvo.pvAdversario;
+
+                    return total + Math.max(0, pv);
+                  }, 0);
+
+                  const derrota = encontro.pvJogador <= 0;
+                  const vitoria = pvRestantes === 0;
+                  if (!vitoria && !derrota) return null;
+
+                  const rodadas = Math.max(1, encontro.rodada ?? 1);
+                  const danoEfetivo = Math.max(0, pvIniciais - pvRestantes);
+                  const dpr = (danoEfetivo / rodadas).toLocaleString('pt-BR', {
+                    maximumFractionDigits: 1,
+                  });
+
+                  return (
+                    <section className="space-y-2 border border-[#c8a84b40] p-3 text-sm">
+                      <h3 className="text-[#e1c77c]">Resumo da luta</h3>
+                      <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+                        <dt>Resultado</dt>
+                        <dd>{derrota ? 'Derrota' : 'Vitória'}</dd>
+                        <dt>Rodadas</dt>
+                        <dd>{rodadas}</dd>
+                        <dt>Dano efetivo</dt>
+                        <dd>{danoEfetivo}</dd>
+                        <dt>Dano por rodada</dt>
+                        <dd>{dpr}</dd>
+                        <dt>Seus PV restantes</dt>
+                        <dd>{encontro.pvJogador}</dd>
+                      </dl>
+                    </section>
+                  );
+                })()}
               </>
             )}
             </div>

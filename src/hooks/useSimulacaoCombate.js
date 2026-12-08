@@ -280,6 +280,7 @@ export default function useSimulacaoCombate({
         encontro: {
           adversario,
           alvos,
+          pvIniciaisAdversarios: alvos.reduce((total, alvo) => total + alvo.pvAdversario, 0),
           alvoSelecionadoId: alvos[0].id,
           pvAdversario,
           caAdversario,
