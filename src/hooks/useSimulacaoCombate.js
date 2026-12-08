@@ -686,6 +686,8 @@ export default function useSimulacaoCombate({
       corpoACorpo: /^(?:corpo a corpo|melee)$/i.test(ataque.alcanceTipo ?? ataque.tipo ?? ''),
       dadosAtaque,
       dadosDano,
+      modificadorDano: modificador,
+      dadosHex,
       total,
       acertou,
       critico,

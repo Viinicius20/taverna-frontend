@@ -3057,6 +3057,17 @@ useEffect(() => {
 
     if (golpe.acertou) partes.push(`${golpe.dano} de dano`);
 
+    if (golpe.dadosDano?.length) {
+      const bonus = Number(golpe.modificadorDano) || 0;
+      const textoBonus = bonus > 0
+        ? ` + ${bonus}`
+        : bonus < 0
+          ? ` − ${Math.abs(bonus)}`
+          : '';
+
+      partes.push(`Dano base: ${golpe.dadosDano.join(' + ')}${textoBonus}`);
+    }
+
     const teste = golpe.golpeAtordoante;
     if (teste) {
       partes.push(
@@ -3065,7 +3076,13 @@ useEffect(() => {
       );
     }
 
-    if (golpe.danoHex > 0) partes.push(`${golpe.danoHex} de Hex incluídos`);
+    if (golpe.danoHex > 0) {
+      const dados = golpe.dadosHex?.length
+        ? `${golpe.dadosHex.join(' + ')} = `
+        : '';
+
+      partes.push(`Hex: ${dados}${golpe.danoHex}`);
+    }
 
     if (golpe.danoFurtivo > 0) {
       partes.push(`Ataque Furtivo ${golpe.dadosFurtivo.join(' + ')} (${golpe.danoFurtivo} incluídos)`);
@@ -4075,14 +4092,7 @@ useEffect(() => {
 
                   return (
                     <p role="status" className="text-sm text-[#b5a78e]">
-                      {ataque.nome} · d20 {ataque.dadosAtaque.join(' / ')}
-                      {' · Total '}{ataque.total}
-                      {' · '}{ataque.critico ? 'Crítico' : ataque.acertou ? 'Acertou' : 'Errou'}
-                      {ataque.acertou && ` · ${ataque.dano} de dano`}
-                      {ataque.acertou && ataque.dadosDano?.length > 0 &&
-                        ` · Dados de dano: ${ataque.dadosDano.join(' + ')}`}
-                      {ataque.danoFurtivo > 0 &&
-                        ` · Ataque Furtivo: ${ataque.dadosFurtivo.join(' + ')} (${ataque.danoFurtivo} incluídos)`}
+                      {ataque.nome} · {resumirGolpeSimulacao(ataque)}
                     </p>
                   );
                 })()}
