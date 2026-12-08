@@ -1,4 +1,5 @@
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
+import { ehGolpeDesarmado } from '../utils/habilidadesTreino';
 
 
 export default function AcoesDoTreino({
@@ -19,9 +20,7 @@ export default function AcoesDoTreino({
     const magias = encontro.perfilTreino?.magias ?? [];
     const recurso = encontro.recursoRajada;
 
-    const garras = ataques.find(ataque =>
-    String(ataque.nome ?? '').trim().toLowerCase() === 'garras de gato'
-    );
+    const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));
 
     const distanciaPedida = String(simulacaoCombate.distanciaTeleporte ?? '9');
     const metros = Number(distanciaPedida.replace(',', '.'));
@@ -66,9 +65,7 @@ export default function AcoesDoTreino({
     <div className="space-y-3">
       {simulacaoCombate?.encontro && (() => {
                         const encontro = simulacaoCombate.encontro;
-                        const garras = ataques.find(ataque =>
-                          String(ataque.nome ?? '').trim().toLowerCase() === 'garras de gato'
-                        );
+                        const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));
       
                         if (!encontro.recursoRajada || !garras) return null;
       
@@ -115,7 +112,7 @@ export default function AcoesDoTreino({
                             !encontro.edicao2024 && !encontro.turnoMonstro &&
                             encontro.pvAdversario > 0 && encontro.recursoRajada?.saldo > 0 &&
                             golpe?.acertou && !golpe.golpeAtordoante &&
-                            nomeGolpe === 'garras de gato' && (
+                            ehGolpeDesarmado(nomeGolpe) && (
                                 <button
                                 type="button"
                                 onClick={usarGolpeAtordoanteSimulacao}

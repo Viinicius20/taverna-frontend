@@ -24,6 +24,10 @@ import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
 import { CONDICOES, efeitosCondicoesTreino } from '../utils/condicoes'
+import {
+  nivelNaClasse, furtivoDisponivel, rolarAtaqueFurtivo,
+  temTipoFisico, escolherReacaoDefensiva,
+} from '../utils/habilidadesTreino';
 import CondicoesDoTreino from '../components/CondicoesDoTreino';
 import SalvaguardasDoTreino from '../components/SalvaguardasDoTreino';
 
@@ -1603,7 +1607,21 @@ function atacarNaSimulacao(ataque, rajada = false) {
     : [];
 
   const danoHex = dadosHex.reduce((soma, dado) => soma + dado, 0);
-  const dano = danoBase + danoHex;
+
+  const nivelLadino = nivelNaClasse(encontro.perfilTreino?.classes, 'rogue');
+  const usaFurtivo = acertou && furtivoDisponivel({
+    nivelLadino,
+    ataque,
+    vantagem: temVantagem,
+    desvantagem: temDesvantagem,
+    jaUsou: encontro.furtivoUsadoNaRodada,
+  });
+  const furtivo = usaFurtivo
+    ? rolarAtaqueFurtivo(nivelLadino, critico, rolarDado)
+    : null;
+  const danoFurtivo = furtivo?.total ?? 0;
+
+  const dano = danoBase + danoHex + danoFurtivo;
 
   const resultado = {
     nome: ataque.nome,
@@ -1614,6 +1632,8 @@ function atacarNaSimulacao(ataque, rajada = false) {
     critico,
     dano,
     danoHex,
+    danoFurtivo,
+    dadosFurtivo: furtivo?.dados ?? [],
   };
 
   setSimulacaoCombate(atual => {
@@ -1627,6 +1647,7 @@ function atacarNaSimulacao(ataque, rajada = false) {
         escondido: false,
         cdParaEncontrar: null,
         pvAdversario: Math.max(0, encontro.pvAdversario - dano),
+        furtivoUsadoNaRodada: Boolean(encontro.furtivoUsadoNaRodada || usaFurtivo),
         ataqueAbertura: rajada || encontro.ataqueAbertura
           ? encontro.ataqueAbertura
           : resultado,
@@ -1890,6 +1911,7 @@ function comecarTurnoJogadorTreino() {
       encontro: {
         ...encontro,
         faseIniciativa: 'jogador',
+        reacaoUsada: false,
         turnosMonstros: [
           ...(encontro.turnosMonstros ?? []),
           ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
@@ -2096,6 +2118,7 @@ async function resolverTurnoMonstro() {
       quantidade,
       faces,
       alcance: metros,
+      fisico: temTipoFisico(texto),
       modificador: Number(dano[4] ?? 0) * (dano[3] === '-' ? -1 : 1),
       veneno: veneno
         ? { quantidade: Number(veneno[1]), faces: Number(veneno[2]), cd: Number(veneno[3]) }
@@ -2236,6 +2259,25 @@ async function resolverTurnoMonstro() {
       ).reduce((soma, dado) => soma + dado, ataque.modificador))
     : 0;
 
+  const atributosJogador = encontro.perfilTreino?.atributos ?? {};
+  const destrezaJogador = Number(
+    atributosJogador.dex ?? atributosJogador.dexterity ?? atributosJogador.des
+  );
+  const reacao = acertou && !encontro.reacaoUsada
+    ? escolherReacaoDefensiva({
+        dano,
+        nivelLadino: nivelNaClasse(encontro.perfilTreino?.classes, 'rogue'),
+        nivelMonge: nivelNaClasse(encontro.perfilTreino?.classes, 'monk'),
+        modDes: Number.isFinite(destrezaJogador)
+          ? Math.floor((destrezaJogador - 10) / 2)
+          : 0,
+        edicao2024: encontro.edicao2024,
+        fisico: ataque.fisico,
+        rolarDado,
+      })
+    : null;
+  const danoRecebido = reacao ? reacao.danoFinal : dano;
+
   setSimulacaoCombate(atual => {
     if (atual?.encontro !== encontro) return atual;
 
@@ -2244,7 +2286,8 @@ async function resolverTurnoMonstro() {
       encontro: {
       ...encontro,
       ...posicaoDepoisDoTurno,
-      ...aplicarDanoComHex(encontro, dano, ataque.nome),
+      ...aplicarDanoComHex(encontro, danoRecebido, ataque.nome),
+      reacaoUsada: Boolean(encontro.reacaoUsada || reacao),
       turnosMonstros,
       turnoMonstro: registrarTurno({
         nome: ataque.nome,
@@ -2253,7 +2296,8 @@ async function resolverTurnoMonstro() {
         total,
         acertou,
         critico,
-        dano,
+        dano: danoRecebido,
+        reacao,
         movimento,
         venenoPendente: acertou ? ataque.veneno : null,
       }),
@@ -2497,6 +2541,8 @@ function avancarRodadaSimulacao() {
         turnosMonstros: [],
         rajadaUsada: false,
         acaoBonusUsada: null,
+        furtivoUsadoNaRodada: false,
+        reacaoUsada: encontro.iniciativa[0].id === 'jogador' ? false : encontro.reacaoUsada,
         passoNebulosoNestaRodada: false,
         registroPassoNebuloso: null,
         golpesRajada: [],
@@ -4422,6 +4468,10 @@ useEffect(() => {
 
     if (golpe.danoHex > 0) partes.push(`${golpe.danoHex} de Hex incluídos`);
 
+    if (golpe.danoFurtivo > 0) {
+      partes.push(`Ataque Furtivo ${golpe.dadosFurtivo.join(' + ')} (${golpe.danoFurtivo} incluídos)`);
+    }
+
     return partes.join(' · ');
   }
 
@@ -5397,6 +5447,8 @@ useEffect(() => {
                       {ataque.acertou && ` · ${ataque.dano} de dano`}
                       {ataque.acertou && ataque.dadosDano?.length > 0 &&
                         ` · Dados de dano: ${ataque.dadosDano.join(' + ')}`}
+                      {ataque.danoFurtivo > 0 &&
+                        ` · Ataque Furtivo: ${ataque.dadosFurtivo.join(' + ')} (${ataque.danoFurtivo} incluídos)`}
                     </p>
                   );
                 })()}
@@ -5451,6 +5503,8 @@ useEffect(() => {
                           {' · d20 '}{turno.dadosAtaque?.join(' / ') ?? turno.d20}{' · Total '}{turno.total}
                           {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
                           {turno.acertou && ` · ${turno.dano} de dano`}
+                          {turno.reacao &&
+                            ` · ${turno.reacao.nome}: ${turno.reacao.danoOriginal} → ${turno.reacao.danoFinal} (${turno.reacao.detalhe})`}
                         </>
                       )}
                     </p>
