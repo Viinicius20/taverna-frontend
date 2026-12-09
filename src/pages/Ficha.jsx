@@ -6183,16 +6183,6 @@ useEffect(() => {
   </div>
   <div className="p-6 flex gap-3">
     <button onClick={() => {
-      const novosRecursos = (ficha.recursos || []).map(r =>
-        r.recuperacao === 'curto' ? { ...r, atual: r.max } : r
-      );
-      setFicha(prev => ({ ...prev, recursos: novosRecursos }));
-    }}
-      className="flex-1 border border-[#6a8aaa50] text-[#6a8aaa] py-3 text-xs hover:bg-[#6a8aaa10] transition-colors"
-      style={{ ...cinzel, borderRadius: '2px' }}>
-      🌙 DESCANSO CURTO
-    </button>
-    <button onClick={() => {
       setFicha(prev => ({
         ...prev,
         recursos: (prev.recursos ?? []).map(recurso => {
@@ -6215,6 +6205,22 @@ useEffect(() => {
             ? { ...recurso, atual: recurso.max }
             : recurso;
         }),
+      }));
+    }}
+      className="flex-1 border border-[#6a8aaa50] text-[#6a8aaa] py-3 text-xs hover:bg-[#6a8aaa10] transition-colors"
+      style={{ ...cinzel, borderRadius: '2px' }}>
+      🌙 DESCANSO CURTO
+    </button>
+    <button onClick={() => {
+      setFicha(prev => ({
+        ...prev,
+        recursos: (prev.recursos ?? []).map(r => ({ ...r, atual: r.max })),
+        combat: { ...prev.combat, hp: prev.combat?.hp_max },
+        spellcasting: {
+          ...prev.spellcasting,
+          spells: (prev.spellcasting?.spells ?? []).map(s => ({ ...s, slots_used: 0 })),
+        },
+        condicoes: [],
       }));
     }}
       className="flex-1 border border-[#a86aa850] text-[#a86aa8] py-3 text-xs hover:bg-[#a86aa810] transition-colors"
