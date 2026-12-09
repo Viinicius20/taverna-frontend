@@ -2389,6 +2389,27 @@ const atributoPorLista = {
   Wizard: 'int',
 };
 
+function calcularConjuracao(atributo) {
+  if (!atributo) return null;
+
+  const valor = ficha?.attributes?.[atributo] ?? ficha?.atributos?.[atributo];
+  const nivel = Number(ficha?.total_level ?? ficha?.level);
+
+  if (
+    valor == null || valor === '' || !Number.isFinite(Number(valor)) ||
+    !Number.isInteger(nivel) || nivel < 1 || nivel > 20
+  ) return null;
+
+  const mod = Math.floor((Number(valor) - 10) / 2);
+  const profPorNivel = 2 + Math.floor((nivel - 1) / 4);
+  const profSalva = Number(ficha?.combat?.proficiency_bonus);
+  const prof = Number.isInteger(profSalva) && profSalva > 0
+    ? profSalva
+    : profPorNivel;
+
+  return { cd: 8 + mod + prof, ataque: mod + prof };
+}
+
 function mostrarCalculoMagia(spell) {
   if (spell?.cd_propria != null) {
     return (
@@ -2397,27 +2418,21 @@ function mostrarCalculoMagia(spell) {
       </p>
     );
   }
-  const atributo = spell?.atributo_conjuracao ?? atributoPorLista[spell?.lista_origem];
-  if (personagem?.system !== 'D&D 5e' || !atributo) return null;
+  const atributo = spell?.atributo_conjuracao ??
+    atributoPorLista[spell?.lista_origem] ??
+    ficha.spellcasting?.ability;
 
-  const valor = ficha?.atributos?.[atributo] ?? ficha?.attributes?.[atributo];
-  const nivel = Number(ficha?.level ?? ficha?.total_level);
+  if (personagem?.system !== 'D&D 5e') return null;
 
-  if (
-    valor == null ||
-    !Number.isFinite(Number(valor)) ||
-    !Number.isInteger(nivel) ||
-    nivel < 1 || nivel > 20
-  ) return null;
+  const calculo = calcularConjuracao(atributo);
+  if (!calculo) return null;
 
-  const modificador = Math.floor((Number(valor) - 10) / 2);
-  const proficiencia = 2 + Math.floor((nivel - 1) / 4);
-  const ataque = modificador + proficiencia;
+  const { cd, ataque } = calculo;
 
   return (
     <p className="mt-1 text-xs text-[#b5a78e]">
       {attrLabel[atributo] ?? atributo.toUpperCase()}
-      {' · CD base '}{8 + ataque}
+      {' · CD base '}{cd}
       {' · Ataque base '}{ataque >= 0 ? '+' : ''}{ataque}
     </p>
   );
@@ -4898,7 +4913,12 @@ useEffect(() => {
                 </div>
                 <div>
                   <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] block mb-1">DC DO FEITIÇO</label>
-                  <input type="number" value={ficha.spellcasting.dc || 0}
+                  <input type="number" value={
+                      personagem?.system === 'D&D 5e'
+                        ? (calcularConjuracao(ficha.spellcasting.ability || 'int')?.cd ?? '')
+                        : (ficha.spellcasting.dc || 0)
+                    }
+                    readOnly={personagem?.system === 'D&D 5e'}
                     onChange={e => setFicha(prev => ({
                       ...prev,
                       spellcasting: { ...prev.spellcasting, dc: Number(e.target.value) }
