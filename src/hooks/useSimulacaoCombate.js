@@ -1534,9 +1534,29 @@ export default function useSimulacaoCombate({
         )
       : [];
 
-    const dano = acertou
+    const parcelasAdicionais = acertou
+      ? (ataque.danosAdicionais ?? []).map(parcela => {
+          const dados = Array.from(
+            { length: parcela.quantidade * (critico ? 2 : 1) },
+            () => rolarDado(parcela.faces)
+          );
+
+          return {
+            tipo: parcela.tipo,
+            dados,
+            dano: dados.reduce((soma, dado) => soma + dado, 0),
+          };
+        })
+      : [];
+
+    const danoBase = acertou
       ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, ataque.modificador))
       : 0;
+
+    const dano = danoBase + parcelasAdicionais.reduce(
+      (soma, parcela) => soma + parcela.dano,
+      0
+    );
 
     const atributosJogador = encontro.perfilTreino?.atributos ?? {};
     const destrezaJogador = Number(
@@ -1578,6 +1598,7 @@ export default function useSimulacaoCombate({
           critico,
           dano: danoRecebido,
           dadosDano,
+          parcelasAdicionais,
           modificadorDano: ataque.modificador,
           reacao,
           movimento,

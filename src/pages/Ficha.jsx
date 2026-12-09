@@ -4285,6 +4285,9 @@ useEffect(() => {
                                   : ''
                             }`
                           )}
+                          {(turno.parcelasAdicionais ?? []).map(parcela =>
+                            ` · ${parcela.tipo}: ${parcela.dados.join(' + ')} = ${parcela.dano}`
+                          ).join('')}
                           {turno.reacao &&
                             ` · ${turno.reacao.nome}: ${turno.reacao.danoOriginal} → ${turno.reacao.danoFinal} (${turno.reacao.detalhe})`}
                             {turno.venenoArdiloso &&
