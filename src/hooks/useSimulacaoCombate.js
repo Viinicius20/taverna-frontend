@@ -1504,15 +1504,15 @@ export default function useSimulacaoCombate({
       alvoDaVez.condicoes?.includes('Envenenado') ||
       (!levantou && alvoDaVez.condicoes?.includes('Caído')) ||
       (ataque.alcanceLongo != null && distanciaFinal > ataque.alcance + 0.001);
-    const dadosMonstro = [rolarDado(20)];
+    const dadosAtaqueMonstro = [rolarDado(20)];
 
-    if (vantagemMonstro !== desvantagemMonstro) {
-      dadosMonstro.push(rolarDado(20));
+    if (Boolean(vantagemMonstro) !== Boolean(desvantagemMonstro)) {
+      dadosAtaqueMonstro.push(rolarDado(20));
     }
 
     const d20 = desvantagemMonstro
-      ? Math.min(...dadosMonstro)
-      : Math.max(...dadosMonstro);
+      ? Math.min(...dadosAtaqueMonstro)
+      : Math.max(...dadosAtaqueMonstro);
     const total = d20 + ataque.bonus;
     const critico = d20 === 20;
     const acertou = critico || (d20 !== 1 && total >= encontro.caJogador);
