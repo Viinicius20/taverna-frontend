@@ -13,6 +13,7 @@ import {
 import { calcularCaTreino } from '../utils/caTreino';
 import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
 import { aplicarResistenciaTreino } from '../utils/danoTreino';
+import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
 
 export default function useSimulacaoCombate({
   ficha, id, rascunhoParaTreino, calcularPericias, campanhaId, 
