@@ -28,6 +28,7 @@ import useSimulacaoCombate from '../hooks/useSimulacaoCombate';
 import { REGRAS_CA_TREINO } from '../utils/caTreino';
 import CondicoesDoTreino from '../components/CondicoesDoTreino';
 import SalvaguardasDoTreino from '../components/SalvaguardasDoTreino';
+import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -1504,43 +1505,6 @@ function aplicarCuraNaFicha() {
   });
 
   setCuraRecebida('');
-}
-
-function salvaguardasDaFicha(fichaAtual) {
-  const salvas = fichaAtual?.combat?.saving_throws ?? {};
-
-  const porClasse = {
-    artificer: ['con', 'int'],
-    barbarian: ['str', 'con'],
-    bard: ['dex', 'cha'],
-    cleric: ['wis', 'cha'],
-    druid: ['int', 'wis'],
-    fighter: ['str', 'con'],
-    monk: ['str', 'dex'],
-    paladin: ['wis', 'cha'],
-    ranger: ['str', 'dex'],
-    rogue: ['dex', 'int'],
-    sorcerer: ['con', 'cha'],
-    warlock: ['wis', 'cha'],
-    wizard: ['int', 'wis'],
-  };
-
-  const proficientes = porClasse[fichaAtual?.classeInicialSalvaguardas];
-  if (!proficientes) return salvas;
-
-  const nivel = Number(fichaAtual.total_level ?? fichaAtual.level);
-  if (!Number.isInteger(nivel) || nivel < 1 || nivel > 20) return salvas;
-
-  const profSalva = Number(fichaAtual.combat?.proficiency_bonus);
-  const prof = Number.isInteger(profSalva) && profSalva > 0
-    ? profSalva
-    : 2 + Math.floor((nivel - 1) / 4);
-
-  return Object.fromEntries(Object.keys(saveLabel).map(attr => {
-    const valor = Number(fichaAtual.attributes?.[attr] ?? 10);
-    const mod = Math.floor((valor - 10) / 2);
-    return [attr, mod + (proficientes.includes(attr) ? prof : 0)];
-  }));
 }
 
   function editarSavingThrow(attr, valor) {
@@ -4850,7 +4814,6 @@ useEffect(() => {
     {/* Salvaguardas */}
     <div>
       <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-3">SALVAGUARDAS</p>
-      <div className="grid grid-cols-6 gap-2">
         {personagem?.system === 'D&D 5e' && !exportandoPDF && (
           <label className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#b5a78e]">
             Classe inicial
@@ -4873,6 +4836,7 @@ useEffect(() => {
             </select>
           </label>
         )}
+      <div className="grid grid-cols-6 gap-2">
         {Object.entries(salvaguardasDaFicha(ficha)).map(([attr, val]) => (
           <div key={attr} className="flex flex-col items-center gap-1">
             <label style={cinzel} className="text-[#8a7e68] text-xs">{saveLabel[attr] || attr.toUpperCase()}</label>

@@ -118,6 +118,18 @@ export default function useSimulacaoCombate({
       magias: rascunho?.magiasDoRascunho ?? [],
     };
 
+    const salvaguardasTreino = salvaguardasDaFicha(rascunho
+    ? {
+        ...ficha,
+        attributes: perfilTreino.atributos,
+        total_level: nivelRascunho,
+        combat: {
+          ...combat,
+          proficiency_bonus: perfilTreino.proficiencia,
+        },
+      }
+    : ficha);
+
     const caJogador = calcularCaTreino(
       combat.ac,
       atributosFicha,
@@ -1623,7 +1635,7 @@ export default function useSimulacaoCombate({
     const veneno = encontro?.turnoMonstro?.venenoPendente;
     if (!veneno || encontro.pvJogador <= 0) return;
 
-    const salvaguardas = combat.saving_throws ?? {};
+    const salvaguardas = encontro.salvaguardasTreino ?? combat.saving_throws ?? {};
     const con = salvaguardas.con ?? salvaguardas.constitution;
 
     if (con == null || String(con).trim() === '' || !Number.isInteger(Number(con))) {
