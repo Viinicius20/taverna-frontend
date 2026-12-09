@@ -4,7 +4,7 @@ import api from '../services/api';
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
 import { efeitosCondicoesTreino } from '../utils/condicoes';
 import {
-  nivelNaClasse, furtivoDisponivel, rolarAtaqueFurtivo,
+  nivelNaClasse, limiteAtaquesPorAcao, furtivoDisponivel, rolarAtaqueFurtivo,
   escolherReacaoDefensiva, podeUsarGolpeAtordoante, temTecnicaMaoAberta,
   opcoesGolpeArdiloso, condicaoDoGolpeArdiloso, bonusSalvaguardaAdversario,
   adversarioImuneA, resolverSalvaguarda, limiteRetirada, duracaoVenenoRodadas,
@@ -297,9 +297,7 @@ export default function useSimulacaoCombate({
           mecanicaDefletirAtaques,
           mecanicaMaoAberta,
           mecanicaGolpeArdiloso,
-          limiteAtaquesAcao: perfilTreino.classes.some(classe =>
-            classe.classeCompendio === 'monk' && classe.nivel >= 5
-          ) ? 2 : 1,
+          limiteAtaquesAcao: limiteAtaquesPorAcao(perfilTreino.classes),
           ataquesAcaoExtras: [],
           recursoRajada,
           edicao2024,

@@ -199,3 +199,32 @@ export function duracaoVenenoRodadas(mecanica) {
   const rodadas = Number(mecanica?.envenenar?.duracao_rodadas);
   return Number.isInteger(rodadas) && rodadas > 0 ? rodadas : 10;
 }
+
+export function limiteAtaquesPorAcao(classes = []) {
+  return classes.reduce((limite, classe) => {
+    const nivel = Number(classe.nivel);
+    const id = classe.classeCompendio;
+    const subclasse = String(classe.subclasse ?? '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    if (id === 'fighter') {
+      const ataques = nivel >= 20 ? 4 : nivel >= 11 ? 3 : nivel >= 5 ? 2 : 1;
+      return Math.max(limite, ataques);
+    }
+
+    if (nivel >= 5 && ['barbarian', 'monk', 'paladin', 'ranger'].includes(id)) {
+      return Math.max(limite, 2);
+    }
+
+    const bardoComAtaqueExtra = id === 'bard' &&
+      /valor|espadas|swords/.test(subclasse);
+    const magoComAtaqueExtra = id === 'wizard' &&
+      /bladesing|lamina cantante|cantor de laminas/.test(subclasse);
+
+    if (nivel >= 6 && (bardoComAtaqueExtra || magoComAtaqueExtra)) {
+      return Math.max(limite, 2);
+    }
+
+    return limite;
+  }, 1);
+}
