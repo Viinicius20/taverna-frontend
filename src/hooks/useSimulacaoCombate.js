@@ -8,6 +8,7 @@ import {
   escolherReacaoDefensiva, podeUsarGolpeAtordoante, temTecnicaMaoAberta,
   opcoesGolpeArdiloso, condicaoDoGolpeArdiloso, bonusSalvaguardaAdversario,
   adversarioImuneA, resolverSalvaguarda, limiteRetirada, duracaoVenenoRodadas,
+  calcularPvRascunhoTreino, 
 } from '../utils/habilidadesTreino';
 import { calcularCaTreino } from '../utils/caTreino';
 import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
@@ -127,28 +128,22 @@ export default function useSimulacaoCombate({
 
     if (rascunho) {
       const nivelAtual = Number(ficha.level ?? ficha.total_level);
-      const conAtual = Number(atributosFicha.con ?? atributosFicha.constitution);
-      const atributosTreino = perfilTreino.atributos;
-      const conTreino = Number(atributosTreino.con ?? atributosTreino.constitution);
-      const niveisNovos = nivelRascunho - nivelAtual;
-      const classesSuportadas = perfilTreino.classes.length > 0 &&
-        perfilTreino.classes.every(classe =>
-          ['monk', 'rogue'].includes(classe.classeCompendio)
-        );
+      const classesFicha = ficha.classes?.length
+        ? ficha.classes
+        : [{ name: ficha.class, level: nivelAtual }];
 
-      if (
-        classesSuportadas &&
-        Number.isInteger(nivelAtual) && nivelAtual >= 1 &&
-        Number.isInteger(niveisNovos) && niveisNovos >= 0 &&
-        Number.isFinite(conAtual) && Number.isFinite(conTreino)
-      ) {
-        const modConAtual = Math.floor((conAtual - 10) / 2);
-        const modConTreino = Math.floor((conTreino - 10) / 2);
-        const ganhoNiveisNovos = niveisNovos * Math.max(1, 5 + modConTreino);
-        const ajusteNiveisAnteriores = nivelAtual * (modConTreino - modConAtual);
-
-        pvJogador = Math.max(0, pvJogador + ganhoNiveisNovos + ajusteNiveisAnteriores);
-      }
+      pvJogador = calcularPvRascunhoTreino({
+        pvAtual: pvJogador,
+        nivelAtual,
+        nivelFuturo: nivelRascunho,
+        classesAtuais: classesFicha.map(classe => ({
+          classeCompendio: normalizarClasseParaEN(classe.name)?.toLowerCase(),
+          nivel: Number(classe.level),
+        })),
+        classesFuturas: perfilTreino.classes,
+        conAtual: Number(atributosFicha.con ?? atributosFicha.constitution),
+        conFutura: Number(perfilTreino.atributos.con ?? perfilTreino.atributos.constitution),
+      });
     }
 
     if (!Number.isFinite(pvJogador) || pvJogador <= 0 ||

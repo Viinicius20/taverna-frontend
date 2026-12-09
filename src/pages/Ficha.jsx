@@ -2377,7 +2377,7 @@ async function confirmarLevelUp() {
 
   try {
     const { data: arquInfo } = await api.get(`/arquetipos/${encodeURIComponent(classeName)}`);
-    const jaTemArquetipo = ficha.arquetipos?.[classeName] || ficha.arquetipo;
+    const jaTemArquetipo = temArquetipoValido(ficha.arquetipos?.[classeName]);
 
     if (proximoNivelClasse === arquInfo.nivel && !jaTemArquetipo && arquInfo.arquetipos?.length) {
       setArquetiposDisponiveis(arquInfo.arquetipos);

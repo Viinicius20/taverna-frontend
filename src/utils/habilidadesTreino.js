@@ -228,3 +228,59 @@ export function limiteAtaquesPorAcao(classes = []) {
     return limite;
   }, 1);
 }
+
+const GANHO_FIXO_PV_POR_CLASSE = {
+  barbarian: 7,
+  fighter: 6,
+  paladin: 6,
+  ranger: 6,
+  artificer: 5,
+  bard: 5,
+  cleric: 5,
+  druid: 5,
+  monk: 5,
+  rogue: 5,
+  warlock: 5,
+  sorcerer: 4,
+  wizard: 4,
+};
+
+export function calcularPvRascunhoTreino({
+  pvAtual, nivelAtual, nivelFuturo, classesAtuais, classesFuturas, conAtual, conFutura,
+}) {
+  if (
+    !Number.isFinite(pvAtual) ||
+    !Number.isInteger(nivelAtual) || nivelAtual < 1 ||
+    !Number.isInteger(nivelFuturo) || nivelFuturo < nivelAtual ||
+    !Number.isFinite(conAtual) || !Number.isFinite(conFutura)
+  ) return pvAtual;
+
+  const modAtual = Math.floor((conAtual - 10) / 2);
+  const modFuturo = Math.floor((conFutura - 10) / 2);
+  const niveisAtuais = new Map(
+    classesAtuais.map(classe => [classe.classeCompendio, Number(classe.nivel)])
+  );
+
+  if (classesAtuais.reduce((soma, classe) => soma + Number(classe.nivel), 0) !== nivelAtual) {
+    return pvAtual;
+  }
+
+  let niveisAdicionados = 0;
+  let ganhoPv = 0;
+
+  for (const classe of classesFuturas) {
+    const id = classe.classeCompendio;
+    const ganhoFixo = GANHO_FIXO_PV_POR_CLASSE[id];
+    const niveisNovos = Number(classe.nivel) - (niveisAtuais.get(id) ?? 0);
+
+    if (!Number.isInteger(niveisNovos) || niveisNovos < 0) return pvAtual;
+    if (niveisNovos > 0 && !Number.isFinite(ganhoFixo)) return pvAtual;
+
+    niveisAdicionados += niveisNovos;
+    if (niveisNovos > 0) ganhoPv += niveisNovos * Math.max(1, ganhoFixo + modFuturo);
+  }
+
+  if (niveisAdicionados !== nivelFuturo - nivelAtual) return pvAtual;
+
+  return Math.max(0, pvAtual + ganhoPv + nivelAtual * (modFuturo - modAtual));
+}
