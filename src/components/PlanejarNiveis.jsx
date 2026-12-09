@@ -170,6 +170,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
   const [talentosEscolhidos2014, setTalentosEscolhidos2014] = useState([]);
   const [erroTalentos2014, setErroTalentos2014] = useState('');
   const [magiaToqueFeerico, setMagiaToqueFeerico] = useState('');
+  const [elementoDraconico, setElementoDraconico] = useState('');
 
   useEffect(() => {
     let ativo = true;
@@ -418,6 +419,14 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
       classes,
       habilidades,
       atributos: atributosFinais,
+      resistencias: edicaoCompendio === '2024' && elementoDraconico &&
+      classes.some(classe =>
+        classe.classeCompendio === 'sorcerer' &&
+        Number(classe.nivel) >= 6 &&
+        /draconic|drac[oô]nic/i.test(classe.subclasse ?? '')
+      )
+      ? [elementoDraconico]
+      : [],
       magiasDoRascunho: talentosAtivos2014.some(carta => carta.slug === 'fey-touched')
       ? ['Passo Nebuloso', magiaToqueFeerico].filter(Boolean)
       : [],
@@ -483,6 +492,16 @@ useEffect(() => {
 }, [edicaoCompendio]);
 
   const classesFuturas = [...niveisPorClasse.values()];
+  const podeEscolherAfinidade = edicaoCompendio === '2024' &&
+    classesFuturas.some(classe =>
+      normalizarClasseParaEN(classe.nome)?.toLowerCase() === 'sorcerer' &&
+      Number(classe.nivel) >= 6
+    ) &&
+    opcoesSubclasse.some(opcao =>
+      opcao.classe === 'sorcerer' &&
+      opcao.slug === subclassesDaEdicao.sorcerer &&
+      /draconic|drac[oô]nic/i.test(`${opcao.slug} ${opcao.nome}`)
+    );
   const nivelFuturo = (nivelAtual || 0) + trajetoria.length;
   const pontos = Math.max(0, Number(ficha.asi_points) || 0) +
     2 * marcos.filter(marco => marco.asi).length;
@@ -942,6 +961,24 @@ function compararRascunhos() {
                 </select>
               </label>
             ))}
+
+            {podeEscolherAfinidade && (
+              <label className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
+                Afinidade Elemental
+                <select
+                  value={elementoDraconico}
+                  onChange={e => setElementoDraconico(e.target.value)}
+                  className={campo}
+                >
+                  <option value="">Escolher resistência</option>
+                  <option value="acido">Ácido</option>
+                  <option value="eletrico">Elétrico</option>
+                  <option value="fogo">Fogo</option>
+                  <option value="frio">Frio</option>
+                  <option value="veneno">Veneno</option>
+                </select>
+              </label>
+            )}
 
             {marcos.map(marco => (
               <div key={marco.nivelTotal} className="border-l-2 border-[#c8a84b60] pl-3 text-sm">

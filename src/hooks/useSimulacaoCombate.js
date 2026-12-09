@@ -113,6 +113,7 @@ export default function useSimulacaoCombate({
       })),
       habilidades: rascunho?.habilidades ?? [],
       talentos: rascunho?.talentos ?? ficha.feats ?? [],
+      resistencias: rascunho?.resistencias ?? [],
       magias: rascunho?.magiasDoRascunho ?? [],
     };
 
@@ -1535,7 +1536,15 @@ export default function useSimulacaoCombate({
         )
       : [];
 
-    const resistenciasJogador = ficha?.damage_resistances ?? ficha?.resistencias;
+    const resistenciasFicha = ficha?.damage_resistances ?? ficha?.resistencias;
+    const resistenciasJogador = [
+      ...(Array.isArray(resistenciasFicha)
+        ? resistenciasFicha
+        : typeof resistenciasFicha === 'string'
+          ? resistenciasFicha.split(/[,;]+/)
+          : []),
+      ...(encontro.perfilTreino?.resistencias ?? []),
+    ];
 
     const parcelasAdicionais = acertou
       ? (ataque.danosAdicionais ?? []).map(parcela => {
