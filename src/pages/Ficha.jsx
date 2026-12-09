@@ -1670,6 +1670,12 @@ function aplicarCuraNaFicha() {
           ? vinculadas[0].id
           : null;
 
+      const atributoResiliente = talento?.salvaguardaResiliente;
+      const valorAtual = Number(atual.attributes?.[atributoResiliente]);
+      const removerAumento = talento?.aumentoResiliente === 1 &&
+        Object.hasOwn(saveLabel, atributoResiliente) &&
+        Number.isInteger(valorAtual) && valorAtual > 1;
+
       return aplicarPvDeTalaento({
         ...atual,
         feats: restantes,
@@ -6022,9 +6028,27 @@ useEffect(() => {
                   const chave = chaveDoTalento(talento);
                   const jaRegistrado = talentosAtuais.some(entrada => chaveDoTalento(entrada) === chave);
 
+                  const atributo = talento.salvaguardaResiliente;
+                  const valor = Number(atual.attributes?.[atributo]);
+                  const podeAplicarResiliente = !jaRegistrado &&
+                    Object.hasOwn(saveLabel, atributo) &&
+                    Number.isInteger(valor);
+
+                  const aumentoResiliente = podeAplicarResiliente && valor < 20 ? 1 : 0;
+
+                  const talentoParaSalvar = podeAplicarResiliente
+                    ? { ...talento, aumentoResiliente }
+                    : talento;
+
                   return aplicarPvDeTalaento({
                     ...atual,
-                    feats: jaRegistrado ? talentosAtuais : [...talentosAtuais, talento],
+                    feats: jaRegistrado ? talentosAtuais : [...talentosAtuais, talentoParaSalvar],
+                    ...(aumentoResiliente > 0 && {
+                      attributes: {
+                        ...atual.attributes,
+                        [atributo]: valor + aumentoResiliente,
+                      },
+                    }),
                     ...(escolhaId && {
                       escolhas_level_up: escolhas.map(item =>
                         item.id === escolhaId
