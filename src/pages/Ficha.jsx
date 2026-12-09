@@ -732,9 +732,13 @@ function EstiloDeLutaFicha({ ficha, setFicha }) {
   }
 
   return (
-    <section className="space-y-2 border border-[#c8a84b30] p-3">
+    <section className="space-y-2">
       <h3 className="text-[#e1c77c]">Estilo de Luta</h3>
-      {estiloAtual ? <p>{estiloAtual}</p> : (
+      {estiloAtual ? 
+      <BotaoTreinamento onClick={() => onAbrir(estiloAtual)}>
+        {estiloAtual}
+      </BotaoTreinamento>
+       : (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={buscarEstilos} disabled={status === 'Carregando…'}>
             Buscar estilos
@@ -784,14 +788,41 @@ function MaestriaEmArmasFicha({ ficha }) {
   if (String(ficha.ruleset) !== '2024' || !itens.length) return null;
 
   return (
-    <div className="space-y-2 border border-[#c8a84b30] p-3">
+    <div className="space-y-2">
       <h4 className="text-[#e1c77c]">Maestria em Armas</h4>
-      <ul className="space-y-1 text-sm">
-        {[...new Set(itens)].map(item => (
-          <li key={item}>{item.replace(/\s*\[([^\]]+)\]$/, ' · $1')}</li>
-        ))}
-      </ul>
+      <div className="flex flex-wrap gap-2">
+        {[...new Set(itens)].map(item => {
+          const propriedade = /\[([^\]]+)\]$/.exec(item)?.[1]?.trim();
+
+          return (
+            <BotaoTreinamento
+              key={item}
+              onClick={() => onAbrir(propriedade || 'Weapon Mastery')}
+            >
+              {item.replace(/\s*\[([^\]]+)\]$/, ' · $1')}
+            </BotaoTreinamento>
+          );
+        })}
+      </div>
     </div>
+  );
+}
+
+function BotaoTreinamento({ children, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="border border-[#c8a84b25] bg-[#c8a84b08] px-3 py-1 text-xs transition-all hover:border-[#c8a84b50] hover:bg-[#c8a84b18]"
+      style={{
+        ...cinzel,
+        color: 'var(--cor-classe, #c8a84b)',
+        borderRadius: '2px',
+        letterSpacing: '0.5px',
+      }}
+    >
+      {children} ↗
+    </button>
   );
 }
 
@@ -5838,10 +5869,29 @@ useEffect(() => {
         )}
 
         {String(ficha.ruleset) === '2024' && secaoHabilidades === 'classe' && (
-          <section className="my-4 space-y-2">
-            <h3 className="text-[#e1c77c]">Treinamento de Combate</h3>
-            <EstiloDeLutaFicha key={id} ficha={ficha} setFicha={setFicha} />
-            <MaestriaEmArmasFicha ficha={ficha} />
+          <section className="my-4 border border-[#c8a84b20] bg-[#161410]">
+            <div className="border-b border-[#c8a84b15] px-6 py-4">
+              <h3
+                className="text-xs tracking-[3px]"
+                style={{ ...cinzel, color: 'var(--cor-classe, #c8a84b)' }}
+              >
+                TREINAMENTO DE COMBATE
+              </h3>
+              <p className="mt-1 text-xs text-[#8a7e68]">Clique para ver descrição</p>
+            </div>
+
+            <div className="space-y-4 p-6">
+              <EstiloDeLutaFicha
+                key={id}
+                ficha={ficha}
+                setFicha={setFicha}
+                onAbrir={nome => abrirSkill(nome, edicaoDasDescricoes)}
+              />
+              <MaestriaEmArmasFicha
+                ficha={ficha}
+                onAbrir={nome => abrirSkill(nome, edicaoDasDescricoes)}
+              />
+            </div>
           </section>
         )}
 
