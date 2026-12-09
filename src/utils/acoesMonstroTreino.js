@@ -4,6 +4,23 @@ export function interpretarAcoesMonstro(acoes) {
     return acoes.flatMap((acao, indiceAcao) => {
       const texto = String(acao?.description ?? acao?.desc ?? acao?.descricao ?? '');
       const nome = acao?.name ?? acao?.nome ?? '';
+      const mecanica = acao?.mecanica;
+
+        if (
+        mecanica?.tipo === 'teia' &&
+        Number.isFinite(mecanica.alcance) && mecanica.alcance > 0 &&
+        Number.isInteger(mecanica.cd) && mecanica.cd > 0 &&
+        Number.isInteger(mecanica.cdEscapar) && mecanica.cdEscapar > 0
+        ) {
+        return [{
+          indiceAcao,
+          nome,
+          tipo: 'teia',
+          alcance: mecanica.alcance,
+          cd: mecanica.cd,
+          cdEscapar: mecanica.cdEscapar,
+        }];
+      }
       const teia = texto.match(
         /alcance\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*m(?:etros?)?\s*,?\s*cd\s*(\d+)\s*des/i
       );
