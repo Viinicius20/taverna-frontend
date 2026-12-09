@@ -1506,6 +1506,43 @@ function aplicarCuraNaFicha() {
   setCuraRecebida('');
 }
 
+function salvaguardasDaFicha(fichaAtual) {
+  const salvas = fichaAtual?.combat?.saving_throws ?? {};
+
+  const porClasse = {
+    artificer: ['con', 'int'],
+    barbarian: ['str', 'con'],
+    bard: ['dex', 'cha'],
+    cleric: ['wis', 'cha'],
+    druid: ['int', 'wis'],
+    fighter: ['str', 'con'],
+    monk: ['str', 'dex'],
+    paladin: ['wis', 'cha'],
+    ranger: ['str', 'dex'],
+    rogue: ['dex', 'int'],
+    sorcerer: ['con', 'cha'],
+    warlock: ['wis', 'cha'],
+    wizard: ['int', 'wis'],
+  };
+
+  const proficientes = porClasse[fichaAtual?.classeInicialSalvaguardas];
+  if (!proficientes) return salvas;
+
+  const nivel = Number(fichaAtual.total_level ?? fichaAtual.level);
+  if (!Number.isInteger(nivel) || nivel < 1 || nivel > 20) return salvas;
+
+  const profSalva = Number(fichaAtual.combat?.proficiency_bonus);
+  const prof = Number.isInteger(profSalva) && profSalva > 0
+    ? profSalva
+    : 2 + Math.floor((nivel - 1) / 4);
+
+  return Object.fromEntries(Object.keys(saveLabel).map(attr => {
+    const valor = Number(fichaAtual.attributes?.[attr] ?? 10);
+    const mod = Math.floor((valor - 10) / 2);
+    return [attr, mod + (proficientes.includes(attr) ? prof : 0)];
+  }));
+}
+
   function editarSavingThrow(attr, valor) {
     setFicha(prev => {
       const combatAtual = prev.combat || {};
@@ -3025,7 +3062,7 @@ useEffect(() => {
 
   const danoParaConcentracao = Number(danoConcentracao);
   const cdConcentracaoBase = Math.max(10, Math.floor(danoParaConcentracao / 2));
-  const salvaguardaCon = ficha?.combat?.saving_throws?.con;
+  const salvaguardaCon = salvaguardasDaFicha(ficha).con;
   const bonusCon = salvaguardaCon == null ? null : Number(salvaguardaCon);
   const temBonusCon = bonusCon !== null && Number.isInteger(bonusCon);
   const cdConcentracao =
@@ -4814,10 +4851,33 @@ useEffect(() => {
     <div>
       <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-3">SALVAGUARDAS</p>
       <div className="grid grid-cols-6 gap-2">
-        {Object.entries(combat.saving_throws || {}).map(([attr, val]) => (
+        {personagem?.system === 'D&D 5e' && !exportandoPDF && (
+          <label className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#b5a78e]">
+            Classe inicial
+            <select
+              className="rounded border border-[#c8a84b30] bg-[#161410] px-2 py-1"
+              value={ficha.classeInicialSalvaguardas ?? ''}
+              onChange={e => {
+                const classeInicialSalvaguardas = e.target.value;
+                setFicha(prev => ({ ...prev, classeInicialSalvaguardas }));
+              }}
+            >
+              <option value="">Valores salvos</option>
+              {(ficha.classes?.length ? ficha.classes : [{ name: ficha.class }])
+                .filter(classe => classe.name)
+                .map(classe => {
+                  const valor = normalizarClasseParaEN(classe.name)?.toLowerCase();
+
+                  return <option key={valor} value={valor}>{classe.name}</option>;
+                })}
+            </select>
+          </label>
+        )}
+        {Object.entries(salvaguardasDaFicha(ficha)).map(([attr, val]) => (
           <div key={attr} className="flex flex-col items-center gap-1">
             <label style={cinzel} className="text-[#8a7e68] text-xs">{saveLabel[attr] || attr.toUpperCase()}</label>
             <input type="number" value={val ?? 0} onChange={e => editarSavingThrow(attr, e.target.value)}
+              readOnly={Boolean(ficha.classeInicialSalvaguardas) || exportandoPDF}
               className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#c8a84b] text-center text-sm w-full py-1.5 focus:outline-none focus:border-[#c8a84b50]"
               style={{ borderRadius: '2px', ...cinzel }} />
           </div>
