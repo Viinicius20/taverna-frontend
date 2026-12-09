@@ -2677,15 +2677,29 @@ function removerAtaque(idx) {
   setFicha(prev => ({ ...prev, ataques: novos }));
 }
 
+function basePericia(fichaAtual, skill, grau) {
+  const atributo = PERICIAS_ATTRS[skill];
+  const valor = Number(fichaAtual.attributes?.[atributo] ?? 10);
+  const mod = Math.floor((valor - 10) / 2);
+
+  const nivel = Number(fichaAtual.total_level ?? fichaAtual.level ?? 1);
+  const profPorNivel = 2 + Math.floor((Math.max(1, nivel) - 1) / 4);
+  const prof = Number(fichaAtual.combat?.proficiency_bonus ?? profPorNivel);
+
+  return mod + grau * prof;
+}
+
 function calcularPericias() {
-  const attrs = ficha.attributes || {};
-  const skillsSalvas = ficha.skills || {};
-  
-  return Object.entries(PERICIAS_ATTRS).reduce((acc, [skill, attr]) => {
-    const mod = Math.floor(((attrs[attr] || 10) - 10) / 2);
-    acc[skill] = skillsSalvas[skill] !== undefined ? skillsSalvas[skill] : mod;
-    return acc;
-  }, {});
+  return Object.fromEntries(
+    Object.keys(PERICIAS_ATTRS).map(skill => {
+      const treino = ficha.treinamentoPericias?.[skill];
+      const bonus = treino
+        ? basePericia(ficha, skill, treino.grau) + (treino.ajuste ?? 0)
+        : ficha.skills?.[skill] ?? basePericia(ficha, skill, 0);
+
+      return [skill, bonus];
+    })
+  );
 }
 
 async function rolarAtaque(ataque) {
@@ -5758,11 +5772,34 @@ useEffect(() => {
               </div>
               <div className="p-6 grid grid-cols-2 gap-2">
                 {Object.entries(calcularPericias()).map(([skill, val]) => {
+                  const treino = ficha.treinamentoPericias?.[skill];
                   const temProficiencia = ficha.skills && ficha.skills[skill] !== undefined && ficha.skills[skill] !== Math.floor(((ficha.attributes[PERICIAS_ATTRS[skill]] || 10) - 10) / 2);
                   return (
                     <div key={skill} className="flex items-center justify-between py-1 border-b border-[#c8a84b08]">
                       <span className={`text-sm capitalize ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#8a8070]'}`}>{skill}</span>
                       <div className="flex items-center gap-2">
+                        {!exportandoPDF && (
+                          <select
+                            aria-label={`Treinamento em ${skill}`}
+                            value={treino?.grau ?? ''}
+                            className="rounded border border-[#c8a84b30] bg-[#161410] px-1 text-xs"
+                            onChange={e => {
+                              const grau = Number(e.target.value);
+                              setFicha(prev => ({
+                                ...prev,
+                                treinamentoPericias: {
+                                  ...prev.treinamentoPericias,
+                                  [skill]: { grau, ajuste: 0 },
+                                },
+                              }));
+                            }}
+                          >
+                            <option value="" disabled>Bônus salvo</option>
+                            <option value="0">Sem proficiência</option>
+                            <option value="1">Proficiente</option>
+                            <option value="2">Especialização</option>
+                          </select>
+                        )}
                         <input
                           key={`${skill}:${val}`}
                           type="number"
@@ -5781,10 +5818,24 @@ useEffect(() => {
 
                             if (bonus === val) return;
 
-                            setFicha(prev => ({
-                              ...prev,
-                              skills: { ...prev.skills, [skill]: bonus },
-                            }));
+                            setFicha(prev => {
+                              const atual = prev.treinamentoPericias?.[skill];
+
+                              if (!atual) {
+                                return { ...prev, skills: { ...prev.skills, [skill]: bonus } };
+                              }
+
+                              return {
+                                ...prev,
+                                treinamentoPericias: {
+                                  ...prev.treinamentoPericias,
+                                  [skill]: {
+                                    ...atual,
+                                    ajuste: bonus - basePericia(prev, skill, atual.grau),
+                                  },
+                                },
+                              };
+                            });
                           }}
                         />
                         <button onClick={() => rolarPericia(skill, val)}
