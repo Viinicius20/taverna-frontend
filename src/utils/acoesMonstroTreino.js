@@ -41,6 +41,10 @@ export function interpretarAcoesMonstro(acoes) {
             faces: mecanica.faces,
             modificador: mecanica.modificador,
             alcance: mecanica.alcance,
+            alcanceLongo: Number.isFinite(mecanica.alcanceLongo) &&
+            mecanica.alcanceLongo > mecanica.alcance
+                ? mecanica.alcanceLongo
+                : null,
             fisico: mecanica.fisico ?? temTipoFisico(texto),
             veneno: mecanica.veneno ?? null,
         }];
