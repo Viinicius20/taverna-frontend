@@ -764,6 +764,37 @@ function EstiloDeLutaFicha({ ficha, setFicha }) {
   );
 }
 
+function itensMaestriaFicha(ficha) {
+  return (ficha.features ?? []).flatMap(feature => {
+    const nome = typeof feature === 'string'
+      ? feature
+      : feature?.nome ?? feature?.name;
+
+    const lista = /^(?:weapon mastery|maestria em armas)\s*\((.+)\)$/i
+      .exec(String(nome ?? '').trim())?.[1];
+
+    if (!lista) return [];
+
+    return lista.split(',').map(item => item.trim()).filter(Boolean);
+  });
+}
+
+function MaestriaEmArmasFicha({ ficha }) {
+  const itens = itensMaestriaFicha(ficha);
+  if (String(ficha.ruleset) !== '2024' || !itens.length) return null;
+
+  return (
+    <div className="space-y-2 border border-[#c8a84b30] p-3">
+      <h4 className="text-[#e1c77c]">Maestria em Armas</h4>
+      <ul className="space-y-1 text-sm">
+        {[...new Set(itens)].map(item => (
+          <li key={item}>{item.replace(/\s*\[([^\]]+)\]$/, ' · $1')}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function MelhoriaAtributo2024({
     escolha,
     atributos,
@@ -5806,7 +5837,13 @@ useEffect(() => {
           </>
         )}
 
-        <EstiloDeLutaFicha key={id} ficha={ficha} setFicha={setFicha} />
+        {String(ficha.ruleset) === '2024' && secaoHabilidades === 'classe' && (
+          <section className="my-4 space-y-2">
+            <h3 className="text-[#e1c77c]">Treinamento de Combate</h3>
+            <EstiloDeLutaFicha key={id} ficha={ficha} setFicha={setFicha} />
+            <MaestriaEmArmasFicha ficha={ficha} />
+          </section>
+        )}
 
         {abaAtiva === 'habilidades' && secaoHabilidades === 'classe' && !exportandoPDF && (
           <label className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[#b5a78e]">
