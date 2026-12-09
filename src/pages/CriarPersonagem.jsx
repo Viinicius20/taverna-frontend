@@ -436,7 +436,7 @@ export default function CriarPersonagem() {
                   {ficha.features.map((f, i) => (
                     <span key={i} className="border border-[#c8a84b25] bg-[#c8a84b08] text-[#c8a84b] px-3 py-1 text-xs"
                       style={{ ...cinzel, borderRadius: '2px', letterSpacing: '0.5px' }}>
-                      {f}
+                      {typeof f === 'string' ? f : (f?.nome ?? f?.name ?? '')}
                     </span>
                   ))}
                 </div>
