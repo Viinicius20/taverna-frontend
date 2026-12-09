@@ -670,6 +670,100 @@ function TalentosFicha({
   );
 }
 
+function EstiloDeLutaFicha({ ficha, setFicha }) {
+  const [opcoes, setOpcoes] = useState([]);
+  const [slug, setSlug] = useState('');
+  const [status, setStatus] = useState('');
+
+  const classes = ficha.classes?.length
+    ? ficha.classes
+    : [{ name: ficha.class, level: ficha.level ?? ficha.total_level }];
+
+  const elegivel = String(ficha.ruleset) === '2024' && classes.some(classe => {
+    const nome = normalizarClasseParaEN(classe.name)?.toLowerCase();
+    const nivel = Number(classe.level);
+
+    return (nome === 'fighter' && nivel >= 1) ||
+      (['paladin', 'ranger'].includes(nome) && nivel >= 2);
+  });
+
+  const estiloAtual = (ficha.features ?? []).map(feature => {
+    if (feature?.tipo === 'estilo_de_luta') return feature.nome;
+
+    const nome = typeof feature === 'string'
+      ? feature
+      : feature?.nome ?? feature?.name;
+
+    return /^(?:fighting style|estilo de luta)\s*\((.+)\)/i
+      .exec(String(nome ?? '').trim())?.[1];
+  }).find(Boolean);
+
+  if (!elegivel) return null;
+
+  async function buscarEstilos() {
+    setStatus('Carregando…');
+
+    try {
+      const { data } = await api.get('/compendio', {
+        params: { edicao: '2024', categoria: 'talento', limite: 100 },
+      });
+      const estilos = (data.data ?? []).filter(
+        carta => carta.mecanica?.tipo_talento === 'estilo_de_luta'
+      );
+
+      setOpcoes(estilos);
+      setStatus(estilos.length ? '' : 'Nenhum estilo encontrado.');
+    } catch {
+      setStatus('Não foi possível carregar os estilos.');
+    }
+  }
+
+  function escolherEstilo() {
+    const carta = opcoes.find(item => item.slug === slug);
+    if (!carta) return;
+
+    setFicha(prev => ({
+      ...prev,
+      features: [
+        ...(prev.features ?? []),
+        { nome: carta.nome, slug: carta.slug, origem: 'classe', tipo: 'estilo_de_luta' },
+      ],
+    }));
+  }
+
+  return (
+    <section className="space-y-2 border border-[#c8a84b30] p-3">
+      <h3 className="text-[#e1c77c]">Estilo de Luta</h3>
+      {estiloAtual ? <p>{estiloAtual}</p> : (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={buscarEstilos} disabled={status === 'Carregando…'}>
+            Buscar estilos
+          </button>
+          {opcoes.length > 0 && (
+            <>
+              <select
+                aria-label="Estilo de Luta"
+                value={slug}
+                onChange={e => setSlug(e.target.value)}
+                className="bg-[#161410] px-2 py-1"
+              >
+                <option value="">Escolher estilo</option>
+                {opcoes.map(carta => (
+                  <option key={carta.slug} value={carta.slug}>{carta.nome}</option>
+                ))}
+              </select>
+              <button type="button" disabled={!slug} onClick={escolherEstilo}>
+                Confirmar estilo
+              </button>
+            </>
+          )}
+          {status && <p role="status">{status}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function MelhoriaAtributo2024({
     escolha,
     atributos,
@@ -5711,6 +5805,8 @@ useEffect(() => {
             )}
           </>
         )}
+
+        <EstiloDeLutaFicha key={id} ficha={ficha} setFicha={setFicha} />
 
         {abaAtiva === 'habilidades' && secaoHabilidades === 'classe' && !exportandoPDF && (
           <label className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[#b5a78e]">
