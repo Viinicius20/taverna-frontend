@@ -5923,6 +5923,25 @@ useEffect(() => {
                   const nome = typeof f === 'object' ? f.nome : f;
                   return nome && nome.trim() !== '' && !nome.startsWith('**') && !nome.endsWith('**') && !nome.toLowerCase().includes('spellcasting');
                 })
+                .filter(feature => {
+                  if (
+                    String(ficha.ruleset) !== '2024' ||
+                    secaoHabilidades !== 'classe' ||
+                    exportandoPDF
+                  ) return true;
+
+                  const nome = String(
+                    typeof feature === 'string' ? feature : feature?.nome ?? feature?.name ?? ''
+                  ).trim();
+
+                  const estiloEscolhido = feature?.tipo === 'estilo_de_luta' ||
+                    /^(?:fighting style|estilo de luta)\s*\(.+\)$/i.test(nome);
+
+                  const maestriaEscolhida =
+                    /^(?:weapon mastery|maestria em armas)\s*\(.+\)$/i.test(nome);
+
+                  return !estiloEscolhido && !maestriaEscolhida;
+                })
                 .map((f, i) => {
                   const nome = typeof f === 'object' ? f.nome : f;
                   return (
