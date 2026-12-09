@@ -363,6 +363,7 @@ function TalentosFicha({
     const talentoNovo = {
       nome: titulo,
       descricao: descricao.trim(),
+      ...(talentoConsultado?.slug === 'tough' && { pvPorNivel: 2 }),
       ...(edicaoDoTalento && { edicao_fonte: edicaoDoTalento }),
       ...(iniciado2024 && {
         lista_magias: listaIniciado,
@@ -767,6 +768,36 @@ function EstiloDeLutaFicha({ ficha, setFicha, onAbrir }) {
       )}
     </section>
   );
+}
+
+function aplicarPvDeTalaento(ficha, completarPv = false) {
+  const nivel = Number(ficha.total_level ?? ficha.level);
+  const maxAtual = Number(ficha.combat?.hp_max);
+  const pvAtual = Number(ficha.combat?.hp);
+
+  if (
+    !Number.isInteger(nivel) || nivel < 1 ||
+    !Number.isFinite(maxAtual) || maxAtual < 1 || !Number.isFinite(pvAtual)
+  ) return ficha;
+
+  const temDurao = (ficha.feats ?? []).some(talento => talento?.pvPorNivel === 2);
+  const bonusNovo = temDurao ? 2 * nivel : 0;
+  const bonusAnterior = Number(ficha.pvDuraoAplicados ?? 0);
+  const diferenca = bonusNovo - bonusAnterior;
+
+  if (!diferenca) return ficha;
+
+  const maxNovo = Math.max(1, maxAtual + diferenca);
+
+  return {
+    ...ficha,
+    pvDuraoAplicados: bonusNovo,
+    combat: {
+      ...ficha.combat,
+      hp_max: maxNovo,
+      hp: completarPv ? maxNovo : Math.min(pvAtual, maxNovo),
+    },
+  };
 }
 
 function itensMaestriaFicha(ficha) {
@@ -1614,7 +1645,7 @@ function aplicarCuraNaFicha() {
           ? vinculadas[0].id
           : null;
 
-      return {
+      return aplicarPvDeTalaento({
         ...atual,
         feats: restantes,
         ...(origemDoTalento && atual.spellcasting && {
@@ -1632,7 +1663,7 @@ function aplicarCuraNaFicha() {
               : item
           ),
         }),
-      };
+      });
     });
   }
 
@@ -2488,11 +2519,12 @@ async function confirmarLevelUp() {
   setErroRevisao('');
 
   try {
-    const novaFicha = {
+    const novaFicha = aplicarPvDeTalaento({
       ...fichaPreview,
       ataques,
       notas_privadas: notas,
-    };
+      pvDuraoAplicados: ficha.pvDuraoAplicados,
+    }, true);
 
     const niveisAnteriores = new Map(
       (ficha.classes ?? []).map(({ name, level }) => [name, Number(level)])
@@ -5965,7 +5997,7 @@ useEffect(() => {
                   const chave = chaveDoTalento(talento);
                   const jaRegistrado = talentosAtuais.some(entrada => chaveDoTalento(entrada) === chave);
 
-                  return {
+                  return aplicarPvDeTalaento({
                     ...atual,
                     feats: jaRegistrado ? talentosAtuais : [...talentosAtuais, talento],
                     ...(escolhaId && {
@@ -5975,7 +6007,7 @@ useEffect(() => {
                           : item
                       ),
                     }),
-                  };
+                  });
                 })}
               />
             )}
