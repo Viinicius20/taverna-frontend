@@ -5607,9 +5607,30 @@ useEffect(() => {
                     <div key={skill} className="flex items-center justify-between py-1 border-b border-[#c8a84b08]">
                       <span className={`text-sm capitalize ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#8a8070]'}`}>{skill}</span>
                       <div className="flex items-center gap-2">
-                        <span style={cinzel} className={`text-sm ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#9a8e78]'}`}>
-                          {val >= 0 ? '+' : ''}{val}
-                        </span>
+                        <input
+                          key={`${skill}:${val}`}
+                          type="number"
+                          step="1"
+                          defaultValue={val}
+                          aria-label={`Bônus de ${skill}`}
+                          className="w-16 rounded border border-[#c8a84b30] bg-transparent px-1 text-center text-sm text-[#e8e0d0]"
+                          onBlur={e => {
+                            const texto = e.currentTarget.value.trim();
+                            const bonus = Number(texto);
+
+                            if (!texto || !Number.isInteger(bonus)) {
+                              e.currentTarget.value = String(val);
+                              return;
+                            }
+
+                            if (bonus === val) return;
+
+                            setFicha(prev => ({
+                              ...prev,
+                              skills: { ...prev.skills, [skill]: bonus },
+                            }));
+                          }}
+                        />
                         <button onClick={() => rolarPericia(skill, val)}
                           className="text-[#8a7e68] hover:text-[#c8a84b] text-xs transition-colors px-1"
                           title="Rolar">
