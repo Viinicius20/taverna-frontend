@@ -298,6 +298,7 @@ export default function useSimulacaoCombate({
           pvJogador,
           caJogador,
           perfilTreino,
+          salvaguardasTreino,
           mecanicaLamentos,
           usosLamentos: mecanicaLamentos?.usos_por_descanso_longo === 'proficiencia'
             ? Math.max(0, Number(perfilTreino.proficiencia) || 0)

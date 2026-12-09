@@ -28,9 +28,11 @@ export function salvaguardasDaFicha(fichaAtual) {
     ? profSalva
     : 2 + Math.floor((nivel - 1) / 4);
 
-  return Object.fromEntries['str', 'dex', 'con', 'int', 'wis', 'cha'].map(attr => {
-    const valor = Number(fichaAtual.attributes?.[attr] ?? 10);
-    const mod = Math.floor((valor - 10) / 2);
-    return [attr, mod + (proficientes.includes(attr) ? prof : 0)];
-  });
+  return Object.fromEntries(
+    ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(attr => {
+        const valor = Number(fichaAtual.attributes?.[attr] ?? 10);
+        const mod = Math.floor((valor - 10) / 2);
+        return [attr, mod + (proficientes.includes(attr) ? prof : 0)];
+    })
+  );
 }
