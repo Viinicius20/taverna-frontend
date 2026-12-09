@@ -11,6 +11,7 @@ import {
 } from '../utils/habilidadesTreino';
 import { calcularCaTreino } from '../utils/caTreino';
 import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
+import { aplicarResistenciaTreino } from '../utils/danoTreino';
 
 export default function useSimulacaoCombate({
   ficha, id, rascunhoParaTreino, calcularPericias, campanhaId, 
@@ -1534,6 +1535,8 @@ export default function useSimulacaoCombate({
         )
       : [];
 
+    const resistenciasJogador = ficha?.damage_resistances ?? ficha?.resistencias;
+
     const parcelasAdicionais = acertou
       ? (ataque.danosAdicionais ?? []).map(parcela => {
           const dados = Array.from(
@@ -1541,10 +1544,13 @@ export default function useSimulacaoCombate({
             () => rolarDado(parcela.faces)
           );
 
+          const danoRolado = dados.reduce((soma, dado) => soma + dado, 0);
+
           return {
             tipo: parcela.tipo,
             dados,
-            dano: dados.reduce((soma, dado) => soma + dado, 0),
+            danoRolado,
+            dano: aplicarResistenciaTreino(danoRolado, parcela.tipo, resistenciasJogador),
           };
         })
       : [];
@@ -1553,10 +1559,11 @@ export default function useSimulacaoCombate({
       ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, ataque.modificador))
       : 0;
 
-    const dano = danoBase + parcelasAdicionais.reduce(
-      (soma, parcela) => soma + parcela.dano,
-      0
-    );
+    const dano = aplicarResistenciaTreino(
+      danoBase,
+      ataque.tipoDanoBase,
+      resistenciasJogador
+    ) + parcelasAdicionais.reduce((soma, parcela) => soma + parcela.dano, 0);
 
     const atributosJogador = encontro.perfilTreino?.atributos ?? {};
     const destrezaJogador = Number(

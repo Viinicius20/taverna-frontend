@@ -4286,7 +4286,11 @@ useEffect(() => {
                             }`
                           )}
                           {(turno.parcelasAdicionais ?? []).map(parcela =>
-                            ` · ${parcela.tipo}: ${parcela.dados.join(' + ')} = ${parcela.dano}`
+                            ` · ${parcela.tipo}: ${parcela.dados.join(' + ')} = ${parcela.danoRolado}${
+                              parcela.dano < parcela.danoRolado
+                                ? ` → ${parcela.dano} após resistência`
+                                : ''
+                            }`
                           ).join('')}
                           {turno.reacao &&
                             ` · ${turno.reacao.nome}: ${turno.reacao.danoOriginal} → ${turno.reacao.danoFinal} (${turno.reacao.detalhe})`}

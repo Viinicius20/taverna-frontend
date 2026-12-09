@@ -4,6 +4,11 @@ export function interpretarAcoesMonstro(acoes) {
     return acoes.flatMap((acao, indiceAcao) => {
       const texto = String(acao?.description ?? acao?.desc ?? acao?.descricao ?? '');
       const nome = acao?.name ?? acao?.nome ?? '';
+
+      const tipoDanoBase = texto.match(
+        /\d+d\d+(?:\s*[+-]\s*\d+)?\s+(?:dano\s+)?(perfurante|cortante|contundente|fogo|frio|ácido|necrótico|radiante|psíquico|força|trovão|elétrico|veneno)\b/i
+      )?.[1]?.toLowerCase() ?? null;
+
       const danosAdicionais = [...texto.matchAll(
         /\bmais\s+(\d+)d(\d+)\s+(?:de\s+|dano\s+)?(perfurante|cortante|contundente|fogo|frio|ácido|necrótico|radiante|psíquico|força|trovão|elétrico|veneno)\b(?!\s*\()/gi
         )].flatMap(([, quantidade, faces, tipo]) => {
@@ -119,6 +124,7 @@ export function interpretarAcoesMonstro(acoes) {
           ? { quantidade: Number(veneno[1]), faces: Number(veneno[2]), cd: Number(veneno[3]) }
           : null,
         danosAdicionais,
+        tipoDanoBase,
       }];
     });
 }
