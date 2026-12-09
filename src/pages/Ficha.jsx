@@ -4273,6 +4273,7 @@ useEffect(() => {
                           {turno.origemEscolha === 'ia' && ' · Escolhido pela IA'}
                           {' · d20 '}{turno.dadosAtaqueMonstro?.join(' / ') ?? turno.d20}
                           {turno.dadosAtaqueMonstro?.length > 1 && ` → ${turno.d20}`}
+                          {' · Total '}{turno.total}
                           {' · '}{turno.critico ? 'Crítico' : turno.acertou ? 'Acertou' : 'Errou'}
                           {turno.acertou && ` · ${turno.dano} de dano`}
                           {turno.dadosDano?.length > 0 && (

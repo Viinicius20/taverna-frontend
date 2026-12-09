@@ -1572,6 +1572,7 @@ export default function useSimulacaoCombate({
           nome: ataque.nome,
           origemEscolha,
           d20,
+          dadosAtaqueMonstro,
           total,
           acertou,
           critico,
