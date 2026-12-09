@@ -982,6 +982,25 @@ function SinergiasFicha({ ficha }) {
   );
 }
 
+function recuperarMagiasNoDescanso(conjuracao, tipo) {
+  if (!Array.isArray(conjuracao?.spells)) return conjuracao;
+
+  return {
+    ...conjuracao,
+    spells: conjuracao.spells.map(magia => {
+      const usos = magia.usos_gratuitos;
+      const recuperaUso = usos?.recarga === 'Descanso curto' ||
+        (tipo === 'longo' && usos?.recarga === 'Descanso longo');
+
+      return {
+        ...magia,
+        ...(tipo === 'longo' ? { slots_used: 0 } : {}),
+        ...(recuperaUso ? { usos_gratuitos: { ...usos, usados: 0 } } : {}),
+      };
+    }),
+  };
+}
+
 export default function Ficha() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -6125,183 +6144,181 @@ useEffect(() => {
             </button>
         </div>
 
-  <div className="p-6">
-    {!ficha.recursos || ficha.recursos.length === 0 ? (
-      <p className="text-[#8a7e68] text-sm text-center py-4">Nenhum recurso adicionado.</p>
-    ) : (
-      <div className="space-y-3">
-        {ficha.recursos.map((recurso, idx) => (
-          <div key={idx} className="border border-[#c8a84b15] bg-[#0f0e0c] p-3">
-            <div className="flex items-center justify-between mb-2">
-              <span style={cinzel} className="text-[#e8e0d0] text-sm">{recurso.nome}</span>
-              {recurso.recuperacao && (
-                <span style={{ ...cinzel, borderRadius: '2px', borderColor: recurso.recuperacao === 'curto' ? '#6a8aaa40' : '#a86aa840', color: recurso.recuperacao === 'curto' ? '#6a8aaa' : '#a86aa8' }}
-                  className="text-xs border px-1.5 py-0.5 ml-2">
-                  {recurso.recuperacao === 'curto' ? 'CURTO' : 'LONGO'}
-                </span>
-              )}
-              <div className="flex items-center gap-2">
-                <span style={cinzel} className="text-[#8a7e68] text-xs">{recurso.atual}/{recurso.max}</span>
-                <button onClick={() => {
-                  const novos = ficha.recursos.filter((_, i) => i !== idx);
-                  setFicha(prev => ({ ...prev, recursos: novos }));
-                }} className="text-red-600 hover:text-red-600 text-sm transition-colors">×</button>
-              </div>
-            </div>
-            <div className="flex gap-1 flex-wrap">
-              {Array.from({ length: recurso.max }).map((_, i) => (
-                <button key={i}
-                  onClick={() => {
-                    const novos = [...ficha.recursos];
-                    novos[idx] = {
-                      ...novos[idx],
-                      atual: i < novos[idx].atual ? i : i + 1
-                    };
-                    setFicha(prev => ({ ...prev, recursos: novos }));
-                  }}
-                  className="w-6 h-6 border transition-all"
-                  style={{
-                    borderRadius: '2px',
-                    borderColor: i < recurso.atual ? '#c8a84b' : '#c8a84b20',
-                    backgroundColor: i < recurso.atual ? '#c8a84b25' : 'transparent',
-                  }} />
+        <div className="p-6">
+          {!ficha.recursos || ficha.recursos.length === 0 ? (
+            <p className="text-[#8a7e68] text-sm text-center py-4">Nenhum recurso adicionado.</p>
+          ) : (
+            <div className="space-y-3">
+              {ficha.recursos.map((recurso, idx) => (
+                <div key={idx} className="border border-[#c8a84b15] bg-[#0f0e0c] p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span style={cinzel} className="text-[#e8e0d0] text-sm">{recurso.nome}</span>
+                    {recurso.recuperacao && (
+                      <span style={{ ...cinzel, borderRadius: '2px', borderColor: recurso.recuperacao === 'curto' ? '#6a8aaa40' : '#a86aa840', color: recurso.recuperacao === 'curto' ? '#6a8aaa' : '#a86aa8' }}
+                        className="text-xs border px-1.5 py-0.5 ml-2">
+                        {recurso.recuperacao === 'curto' ? 'CURTO' : 'LONGO'}
+                      </span>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <span style={cinzel} className="text-[#8a7e68] text-xs">{recurso.atual}/{recurso.max}</span>
+                      <button onClick={() => {
+                        const novos = ficha.recursos.filter((_, i) => i !== idx);
+                        setFicha(prev => ({ ...prev, recursos: novos }));
+                      }} className="text-red-600 hover:text-red-600 text-sm transition-colors">×</button>
+                    </div>
+                  </div>
+                  <div className="flex gap-1 flex-wrap">
+                    {Array.from({ length: recurso.max }).map((_, i) => (
+                      <button key={i}
+                        onClick={() => {
+                          const novos = [...ficha.recursos];
+                          novos[idx] = {
+                            ...novos[idx],
+                            atual: i < novos[idx].atual ? i : i + 1
+                          };
+                          setFicha(prev => ({ ...prev, recursos: novos }));
+                        }}
+                        className="w-6 h-6 border transition-all"
+                        style={{
+                          borderRadius: '2px',
+                          borderColor: i < recurso.atual ? '#c8a84b' : '#c8a84b20',
+                          backgroundColor: i < recurso.atual ? '#c8a84b25' : 'transparent',
+                        }} />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
+          )}
+        </div>
+      </div>
+      )}
+
+        {/* DESCANSO */}
+        {(abaAtiva === 'inventario' || exportandoPDF) && (
+        <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+          <div className="px-6 py-4 border-b border-[#c8a84b15]">
+            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">DESCANSO</p>
           </div>
-        ))}
-      </div>
-    )}
-  </div>
-</div>
-)}
+          <div className="p-6 flex gap-3">
+            <button onClick={() => {
+              setFicha(prev => ({
+                ...prev,
+                spellcasting: recuperarMagiasNoDescanso(prev.spellcasting, 'curto'),
+                recursos: (prev.recursos ?? []).map(recurso => {
+                  const nome = String(recurso.nome ?? recurso.name ?? '').trim().toLowerCase();
+                  const retomar2024 = String(prev.ruleset) === '2024' &&
+                    ['second wind', 'retomar o fôlego', 'retomar o folego'].includes(nome);
 
-{/* DESCANSO */}
-{(abaAtiva === 'inventario' || exportandoPDF) && (
-<div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-  <div className="px-6 py-4 border-b border-[#c8a84b15]">
-    <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">DESCANSO</p>
-  </div>
-  <div className="p-6 flex gap-3">
-    <button onClick={() => {
-      setFicha(prev => ({
-        ...prev,
-        recursos: (prev.recursos ?? []).map(recurso => {
-          const nome = String(recurso.nome ?? recurso.name ?? '').trim().toLowerCase();
-          const retomar2024 = String(prev.ruleset) === '2024' &&
-            ['second wind', 'retomar o fôlego', 'retomar o folego'].includes(nome);
+                  if (retomar2024 || recurso.recuperacao === 'curto_parcial') {
+                    const max = Number(recurso.max);
+                    const atual = Number(recurso.atual ?? max);
 
-          if (retomar2024 || recurso.recuperacao === 'curto_parcial') {
-            const max = Number(recurso.max);
-            const atual = Number(recurso.atual ?? max);
+                    if (!Number.isInteger(max) || max < 1 || !Number.isInteger(atual)) {
+                      return recurso;
+                    }
 
-            if (!Number.isInteger(max) || max < 1 || !Number.isInteger(atual)) {
-              return recurso;
-            }
+                    return { ...recurso, atual: Math.min(max, Math.max(0, atual) + 1) };
+                  }
 
-            return { ...recurso, atual: Math.min(max, Math.max(0, atual) + 1) };
-          }
+                  return recurso.recuperacao === 'curto'
+                    ? { ...recurso, atual: recurso.max }
+                    : recurso;
+                }),
+              }));
+            }}
+              className="flex-1 border border-[#6a8aaa50] text-[#6a8aaa] py-3 text-xs hover:bg-[#6a8aaa10] transition-colors"
+              style={{ ...cinzel, borderRadius: '2px' }}>
+              🌙 DESCANSO CURTO
+            </button>
+            <button onClick={() => {
+              setFicha(prev => ({
+                ...prev,
+                recursos: (prev.recursos ?? []).map(r => ({ ...r, atual: r.max })),
+                combat: { ...prev.combat, hp: prev.combat?.hp_max },
+                spellcasting: recuperarMagiasNoDescanso(prev.spellcasting, 'longo'),
+                condicoes: [],
+              }));
+            }}
+              className="flex-1 border border-[#a86aa850] text-[#a86aa8] py-3 text-xs hover:bg-[#a86aa810] transition-colors"
+              style={{ ...cinzel, borderRadius: '2px' }}>
+              ☀ DESCANSO LONGO
+            </button>
+          </div>
+        </div>
+        )}
 
-          return recurso.recuperacao === 'curto'
-            ? { ...recurso, atual: recurso.max }
-            : recurso;
-        }),
-      }));
-    }}
-      className="flex-1 border border-[#6a8aaa50] text-[#6a8aaa] py-3 text-xs hover:bg-[#6a8aaa10] transition-colors"
-      style={{ ...cinzel, borderRadius: '2px' }}>
-      🌙 DESCANSO CURTO
-    </button>
-    <button onClick={() => {
-      setFicha(prev => ({
-        ...prev,
-        recursos: (prev.recursos ?? []).map(r => ({ ...r, atual: r.max })),
-        combat: { ...prev.combat, hp: prev.combat?.hp_max },
-        spellcasting: {
-          ...prev.spellcasting,
-          spells: (prev.spellcasting?.spells ?? []).map(s => ({ ...s, slots_used: 0 })),
-        },
-        condicoes: [],
-      }));
-    }}
-      className="flex-1 border border-[#a86aa850] text-[#a86aa8] py-3 text-xs hover:bg-[#a86aa810] transition-colors"
-      style={{ ...cinzel, borderRadius: '2px' }}>
-      ☀ DESCANSO LONGO
-    </button>
-  </div>
-</div>
-)}
-
-{/* MOEDAS */}
-{(abaAtiva === 'inventario' || exportandoPDF) && (
-<div className="border border-[#c8a84b20] bg-[#161410] mb-6">
-  <div className="px-6 py-4 border-b border-[#c8a84b15]">
-    <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">MOEDAS</p>
-  </div>
-  <div className="p-6 grid grid-cols-4 gap-4">
-    {[
-      { label: 'PC', key: 'pc', cor: '#a07050' },
-      { label: 'PP', key: 'pp', cor: '#a0a0b0' },
-      { label: 'PE', key: 'pe', cor: '#6a9a6a' },
-      { label: 'PO', key: 'po', cor: '#c8a84b' },
-    ].map(({ label, key, cor }) => (
-      <div key={key} className="flex flex-col items-center border border-[#c8a84b15] bg-[#0f0e0c] p-3">
-        <label style={{ ...cinzel, color: cor }} className="text-xs tracking-widest mb-2">{label}</label>
-        <input
-          type="number"
-          min={0}
-          value={moedas[key]}
-          onChange={e => {
-            const novo = { ...moedas, [key]: Number(e.target.value) };
-            setMoedas(novo);
-            setFicha(prev => ({ ...prev, moedas: novo }));
-          }}
-          className="bg-transparent text-xl font-light w-full focus:outline-none text-center"
-          style={{ color: cor, ...cinzel }}
-        />
-      </div>
-    ))}
-  </div>
-  {/* Conversões */}
-<div className="px-6 pb-4 flex flex-wrap gap-2">
-  <button
-    onClick={() => {
-      if (moedas.pc < 100) return;
-      const novo = { ...moedas, pc: moedas.pc - 100, pp: moedas.pp + 1 };
-      setMoedas(novo);
-      setFicha(prev => ({ ...prev, moedas: novo }));
-    }}
-    disabled={moedas.pc < 100}
-    className="text-xs border border-[#c8a84b20] text-[#8a7e68] px-3 py-1 hover:border-[#c8a84b50] hover:text-[#c8a84b] transition-colors disabled:opacity-30"
-    style={{ ...cinzel, borderRadius: '2px' }}>
-    100 PC → 1 PP
-  </button>
-  <button
-    onClick={() => {
-      if (moedas.pp < 100) return;
-      const novo = { ...moedas, pp: moedas.pp - 100, pe: moedas.pe + 1 };
-      setMoedas(novo);
-      setFicha(prev => ({ ...prev, moedas: novo }));
-    }}
-    disabled={moedas.pp < 100}
-    className="text-xs border border-[#c8a84b20] text-[#8a7e68] px-3 py-1 hover:border-[#c8a84b50] hover:text-[#c8a84b] transition-colors disabled:opacity-30"
-    style={{ ...cinzel, borderRadius: '2px' }}>
-    100 PP → 1 PE
-  </button>
-  <button
-    onClick={() => {
-      if (moedas.pe < 100) return;
-      const novo = { ...moedas, pe: moedas.pe - 100, po: moedas.po + 1 };
-      setMoedas(novo);
-      setFicha(prev => ({ ...prev, moedas: novo }));
-    }}
-    disabled={moedas.pe < 100}
-    className="text-xs border border-[#c8a84b20] text-[#8a7e68] px-3 py-1 hover:border-[#c8a84b50] hover:text-[#c8a84b] transition-colors disabled:opacity-30"
-    style={{ ...cinzel, borderRadius: '2px' }}>
-    100 PE → 1 PO
-  </button>
-</div>
-</div>
-)}
+        {/* MOEDAS */}
+        {(abaAtiva === 'inventario' || exportandoPDF) && (
+        <div className="border border-[#c8a84b20] bg-[#161410] mb-6">
+          <div className="px-6 py-4 border-b border-[#c8a84b15]">
+            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">MOEDAS</p>
+          </div>
+          <div className="p-6 grid grid-cols-4 gap-4">
+            {[
+              { label: 'PC', key: 'pc', cor: '#a07050' },
+              { label: 'PP', key: 'pp', cor: '#a0a0b0' },
+              { label: 'PE', key: 'pe', cor: '#6a9a6a' },
+              { label: 'PO', key: 'po', cor: '#c8a84b' },
+            ].map(({ label, key, cor }) => (
+              <div key={key} className="flex flex-col items-center border border-[#c8a84b15] bg-[#0f0e0c] p-3">
+                <label style={{ ...cinzel, color: cor }} className="text-xs tracking-widest mb-2">{label}</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={moedas[key]}
+                  onChange={e => {
+                    const novo = { ...moedas, [key]: Number(e.target.value) };
+                    setMoedas(novo);
+                    setFicha(prev => ({ ...prev, moedas: novo }));
+                  }}
+                  className="bg-transparent text-xl font-light w-full focus:outline-none text-center"
+                  style={{ color: cor, ...cinzel }}
+                />
+              </div>
+            ))}
+          </div>
+          {/* Conversões */}
+        <div className="px-6 pb-4 flex flex-wrap gap-2">
+          <button
+            onClick={() => {
+              if (moedas.pc < 100) return;
+              const novo = { ...moedas, pc: moedas.pc - 100, pp: moedas.pp + 1 };
+              setMoedas(novo);
+              setFicha(prev => ({ ...prev, moedas: novo }));
+            }}
+            disabled={moedas.pc < 100}
+            className="text-xs border border-[#c8a84b20] text-[#8a7e68] px-3 py-1 hover:border-[#c8a84b50] hover:text-[#c8a84b] transition-colors disabled:opacity-30"
+            style={{ ...cinzel, borderRadius: '2px' }}>
+            100 PC → 1 PP
+          </button>
+          <button
+            onClick={() => {
+              if (moedas.pp < 100) return;
+              const novo = { ...moedas, pp: moedas.pp - 100, pe: moedas.pe + 1 };
+              setMoedas(novo);
+              setFicha(prev => ({ ...prev, moedas: novo }));
+            }}
+            disabled={moedas.pp < 100}
+            className="text-xs border border-[#c8a84b20] text-[#8a7e68] px-3 py-1 hover:border-[#c8a84b50] hover:text-[#c8a84b] transition-colors disabled:opacity-30"
+            style={{ ...cinzel, borderRadius: '2px' }}>
+            100 PP → 1 PE
+          </button>
+          <button
+            onClick={() => {
+              if (moedas.pe < 100) return;
+              const novo = { ...moedas, pe: moedas.pe - 100, po: moedas.po + 1 };
+              setMoedas(novo);
+              setFicha(prev => ({ ...prev, moedas: novo }));
+            }}
+            disabled={moedas.pe < 100}
+            className="text-xs border border-[#c8a84b20] text-[#8a7e68] px-3 py-1 hover:border-[#c8a84b50] hover:text-[#c8a84b] transition-colors disabled:opacity-30"
+            style={{ ...cinzel, borderRadius: '2px' }}>
+            100 PE → 1 PO
+          </button>
+        </div>
+        </div>
+        )}
 
         {/* INVENTÁRIO */}
         {(abaAtiva === 'inventario' || exportandoPDF) && ficha.inventory && ficha.inventory.length > 0 && (
