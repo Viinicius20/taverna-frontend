@@ -6105,8 +6105,17 @@ useEffect(() => {
               const nome = prompt('Nome do recurso (ex: Imposição de Mãos, Metamagia):');
               if (!nome?.trim()) return;
               const max = Number(prompt('Usos máximos:') || 1);
-              const recuperacao = prompt('Recupera em:\n1 - Descanso Curto\n2 - Descanso Longo');
-              const tipo = recuperacao === '1' ? 'curto' : 'longo';
+              const recuperacao = prompt(
+                'Recuperação:\n1 - Todos os usos no descanso curto\n2 - Todos os usos no descanso longo\n3 - 1 uso no descanso curto e todos no longo'
+              )?.trim();
+
+              const tipo = {
+                '1': 'curto',
+                '2': 'longo',
+                '3': 'curto_parcial',
+              }[recuperacao];
+
+              if (!tipo) return;
               const novos = [...(ficha.recursos || []), { nome, max, atual: max, recuperacao: tipo }];
               setFicha(prev => ({ ...prev, recursos: novos }));
             }}
@@ -6184,14 +6193,28 @@ useEffect(() => {
       🌙 DESCANSO CURTO
     </button>
     <button onClick={() => {
-      const novosRecursos = (ficha.recursos || []).map(r => ({ ...r, atual: r.max }));
-      const novosSpells = (ficha.spellcasting?.spells || []).map(s => ({ ...s, slots_used: 0 }));
       setFicha(prev => ({
         ...prev,
-        recursos: novosRecursos,
-        combat: { ...prev.combat, hp: prev.combat?.hp_max },
-        spellcasting: { ...prev.spellcasting, spells: novosSpells },
-        condicoes: [],
+        recursos: (prev.recursos ?? []).map(recurso => {
+          const nome = String(recurso.nome ?? recurso.name ?? '').trim().toLowerCase();
+          const retomar2024 = String(prev.ruleset) === '2024' &&
+            ['second wind', 'retomar o fôlego', 'retomar o folego'].includes(nome);
+
+          if (retomar2024 || recurso.recuperacao === 'curto_parcial') {
+            const max = Number(recurso.max);
+            const atual = Number(recurso.atual ?? max);
+
+            if (!Number.isInteger(max) || max < 1 || !Number.isInteger(atual)) {
+              return recurso;
+            }
+
+            return { ...recurso, atual: Math.min(max, Math.max(0, atual) + 1) };
+          }
+
+          return recurso.recuperacao === 'curto'
+            ? { ...recurso, atual: recurso.max }
+            : recurso;
+        }),
       }));
     }}
       className="flex-1 border border-[#a86aa850] text-[#a86aa8] py-3 text-xs hover:bg-[#a86aa810] transition-colors"
