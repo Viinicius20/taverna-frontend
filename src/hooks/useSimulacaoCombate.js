@@ -1513,6 +1513,17 @@ export default function useSimulacaoCombate({
     const d20 = desvantagemMonstro
       ? Math.min(...dadosAtaqueMonstro)
       : Math.max(...dadosAtaqueMonstro);
+    console.log('[Ataque do monstro]', {
+      ataque: ataque.nome,
+      distanciaInicial,
+      distanciaFinal,
+      alcanceNormal: ataque.alcance,
+      alcanceLongo: ataque.alcanceLongo,
+      vantagemMonstro,
+      desvantagemMonstro,
+      dadosAtaqueMonstro,
+      d20,
+    });
     const total = d20 + ataque.bonus;
     const critico = d20 === 20;
     const acertou = critico || (d20 !== 1 && total >= encontro.caJogador);
