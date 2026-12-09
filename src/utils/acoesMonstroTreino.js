@@ -46,7 +46,7 @@ export function interpretarAcoesMonstro(acoes) {
         }];
         }
 
-        
+
       const teia = texto.match(
         /alcance\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*m(?:etros?)?\s*,?\s*cd\s*(\d+)\s*des/i
       );
@@ -76,6 +76,9 @@ export function interpretarAcoesMonstro(acoes) {
 
       const emPes = /^(?:p[eé]s|ft)$/i.test(alcance[2]);
       const metros = Number(alcance[1].replace(',', '.')) * (emPes ? 0.3 : 1);
+      const alcanceArremesso = texto.match(
+        /alcance\s*:?\s*\d+(?:[.,]\d+)?\s*m(?:etros?)?\s+ou\s+(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)\s*m(?:etros?)?\b/i
+      );
       const quantidade = Number(dano[1]);
       const faces = Number(dano[2]);
 
@@ -89,7 +92,12 @@ export function interpretarAcoesMonstro(acoes) {
         bonus: Number(acerto[1].replace(/\s/g, '')),
         quantidade,
         faces,
-        alcance: metros,
+        alcance: alcanceArremesso
+            ? Number(alcanceArremesso[1].replace(',', '.'))
+            : metros,
+        alcanceLongo: alcanceArremesso
+            ? Number(alcanceArremesso[2].replace(',', '.'))
+            : null,
         fisico: temTipoFisico(texto),
         modificador: Number(dano[4] ?? 0) * (dano[3] === '-' ? -1 : 1),
         veneno: veneno

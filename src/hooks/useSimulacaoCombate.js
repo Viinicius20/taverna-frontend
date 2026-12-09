@@ -1365,10 +1365,11 @@ export default function useSimulacaoCombate({
     const distanciaInicial = alvoDaVez.distancia;
 
     const ataquesAoAlcance = ataquesValidos.filter(item =>
-      distanciaInicial <= item.alcance + 0.001
+      distanciaInicial <= (item.alcanceLongo ?? item.alcance) + 0.001
     );
+
     const ataquesAposMover = ataquesValidos.filter(item =>
-      distanciaInicial <= item.alcance + deslocamento + 0.001
+      distanciaInicial <= (item.alcanceLongo ?? item.alcance) + deslocamento + 0.001
     );
     const opcoes = (ataquesAoAlcance.length ? ataquesAoAlcance : ataquesAposMover).slice(0, 20);
 
@@ -1501,7 +1502,8 @@ export default function useSimulacaoCombate({
     const vantagemMonstro = Boolean(encontro.teiaAtiva || efeitosJogador.vantagemContra);
     const desvantagemMonstro = efeitosMonstro.desvantagemAoAtacar ||
       alvoDaVez.condicoes?.includes('Envenenado') ||
-      (!levantou && alvoDaVez.condicoes?.includes('Caído'));
+      (!levantou && alvoDaVez.condicoes?.includes('Caído')) ||
+      (ataque.alcanceLongo != null && distanciaFinal > ataque.alcance + 0.001);
     const dadosMonstro = [rolarDado(20)];
 
     if (vantagemMonstro !== desvantagemMonstro) {
