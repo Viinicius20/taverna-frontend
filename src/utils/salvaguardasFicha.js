@@ -17,8 +17,15 @@ export function salvaguardasDaFicha(fichaAtual) {
     wizard: ['int', 'wis'],
   };
 
-  const proficientes = porClasse[fichaAtual?.classeInicialSalvaguardas];
-  if (!proficientes) return salvas;
+  const proficientesDaClasse = porClasse[fichaAtual?.classeInicialSalvaguardas];
+    if (!proficientesDaClasse) return salvas;
+
+    const proficientes = new Set([
+    ...proficientesDaClasse,
+    ...(fichaAtual.feats ?? []).flatMap(talento =>
+        talento?.salvaguardaResiliente ? [talento.salvaguardaResiliente] : []
+    ),
+    ]);
 
   const nivel = Number(fichaAtual.total_level ?? fichaAtual.level);
   if (!Number.isInteger(nivel) || nivel < 1 || nivel > 20) return salvas;
@@ -32,7 +39,7 @@ export function salvaguardasDaFicha(fichaAtual) {
     ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(attr => {
         const valor = Number(fichaAtual.attributes?.[attr] ?? 10);
         const mod = Math.floor((valor - 10) / 2);
-        return [attr, mod + (proficientes.includes(attr) ? prof : 0)];
+        return [attr, mod + (proficientes.has(attr) ? prof : 0)];
     })
   );
 }

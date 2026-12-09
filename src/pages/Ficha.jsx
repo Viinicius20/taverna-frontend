@@ -346,6 +346,7 @@ function TalentosFicha({
   const [edicaoDoTalento, setEdicaoDoTalento] = useState(null);
   const [listaIniciado, setListaIniciado] = useState('');
   const [atributoIniciado, setAtributoIniciado] = useState('');
+  const [atributoResiliente, setAtributoResiliente] = useState('');
 
   const iniciado2024 =
     talentoConsultado?.slug === 'magic-initiate' && edicaoDoTalento === '2024';
@@ -360,9 +361,17 @@ function TalentosFicha({
       return;
     }
 
+    const resiliente = talentoConsultado?.slug === 'resilient';
+
+    if (resiliente && !atributoResiliente) {
+      setMensagem('Escolha a salvaguarda de Resiliente.');
+      return;
+    }
+
     const talentoNovo = {
       nome: titulo,
       descricao: descricao.trim(),
+      ...(resiliente && { salvaguardaResiliente: atributoResiliente }),
       ...(talentoConsultado?.slug === 'tough' && { pvPorNivel: 2 }),
       ...(edicaoDoTalento && { edicao_fonte: edicaoDoTalento }),
       ...(iniciado2024 && {
@@ -912,6 +921,22 @@ function MelhoriaAtributo2024({
 
       {primeiro && segundo && !podeAplicar && (
         <p className="text-xs text-[#e5a078]">Essa distribuição passa de 20.</p>
+      )}
+
+      {talentoConsultado?.slug === 'resilient' && (
+        <label className="flex flex-wrap items-center gap-2 text-xs">
+          Salvaguarda de Resiliente
+          <select
+            value={atributoResiliente}
+            onChange={e => setAtributoResiliente(e.target.value)}
+            className="border border-[#c8a84b30] bg-[#161410] px-2 py-1"
+          >
+            <option value="">Escolher atributo</option>
+            {Object.entries(saveLabel).map(([chave, rotulo]) => (
+              <option key={chave} value={chave}>{rotulo}</option>
+            ))}
+          </select>
+        </label>
       )}
 
       <button
