@@ -21,6 +21,32 @@ export function interpretarAcoesMonstro(acoes) {
           cdEscapar: mecanica.cdEscapar,
         }];
       }
+
+      if (
+        mecanica?.tipo === 'ataque' &&
+        Number.isInteger(mecanica.bonus) &&
+        Number.isInteger(mecanica.quantidade) &&
+        mecanica.quantidade >= 1 && mecanica.quantidade <= 100 &&
+        Number.isInteger(mecanica.faces) &&
+        mecanica.faces >= 2 && mecanica.faces <= 1000 &&
+        Number.isInteger(mecanica.modificador) &&
+        Number.isFinite(mecanica.alcance) && mecanica.alcance > 0
+        ) {
+        return [{
+            indiceAcao,
+            nome: nome || 'Ataque do monstro',
+            tipo: 'ataque',
+            bonus: mecanica.bonus,
+            quantidade: mecanica.quantidade,
+            faces: mecanica.faces,
+            modificador: mecanica.modificador,
+            alcance: mecanica.alcance,
+            fisico: mecanica.fisico ?? temTipoFisico(texto),
+            veneno: mecanica.veneno ?? null,
+        }];
+        }
+
+        
       const teia = texto.match(
         /alcance\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*m(?:etros?)?\s*,?\s*cd\s*(\d+)\s*des/i
       );
