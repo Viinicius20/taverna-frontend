@@ -670,7 +670,7 @@ function TalentosFicha({
   );
 }
 
-function EstiloDeLutaFicha({ ficha, setFicha }) {
+function EstiloDeLutaFicha({ ficha, setFicha, onAbrir }) {
   const [opcoes, setOpcoes] = useState([]);
   const [slug, setSlug] = useState('');
   const [status, setStatus] = useState('');
@@ -783,7 +783,7 @@ function itensMaestriaFicha(ficha) {
   });
 }
 
-function MaestriaEmArmasFicha({ ficha }) {
+function MaestriaEmArmasFicha({ ficha, onAbrir }) {
   const itens = itensMaestriaFicha(ficha);
   if (String(ficha.ruleset) !== '2024' || !itens.length) return null;
 
