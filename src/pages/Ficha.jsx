@@ -671,6 +671,22 @@ function TalentosFicha({
         <textarea className={campo} aria-label="Descrição do talento" placeholder="Descrição ou regra da mesa"
           value={descricao} onChange={e => setDescricao(e.target.value)} rows={3} />
 
+        {talentoConsultado?.slug === 'resilient' && (
+          <label className="flex flex-wrap items-center gap-2 text-xs">
+            Salvaguarda de Resiliente
+            <select
+              value={atributoResiliente}
+              onChange={e => setAtributoResiliente(e.target.value)}
+              className="border border-[#c8a84b30] bg-[#161410] px-2 py-1"
+            >
+              <option value="">Escolher atributo</option>
+              {Object.entries(saveLabel).map(([chave, rotulo]) => (
+                <option key={chave} value={chave}>{rotulo}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <button type="submit" className={botao} disabled={!nome.trim()}>
           Registrar talento
         </button>
@@ -921,22 +937,6 @@ function MelhoriaAtributo2024({
 
       {primeiro && segundo && !podeAplicar && (
         <p className="text-xs text-[#e5a078]">Essa distribuição passa de 20.</p>
-      )}
-
-      {talentoConsultado?.slug === 'resilient' && (
-        <label className="flex flex-wrap items-center gap-2 text-xs">
-          Salvaguarda de Resiliente
-          <select
-            value={atributoResiliente}
-            onChange={e => setAtributoResiliente(e.target.value)}
-            className="border border-[#c8a84b30] bg-[#161410] px-2 py-1"
-          >
-            <option value="">Escolher atributo</option>
-            {Object.entries(saveLabel).map(([chave, rotulo]) => (
-              <option key={chave} value={chave}>{rotulo}</option>
-            ))}
-          </select>
-        </label>
       )}
 
       <button
