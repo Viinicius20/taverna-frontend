@@ -5919,7 +5919,9 @@ useEffect(() => {
           </>
         )}
 
-        {String(ficha.ruleset) === '2024' && secaoHabilidades === 'classe' && (
+        {abaAtiva === 'habilidades' &&
+          secaoHabilidades === 'classe' &&
+          String(ficha.ruleset) === '2024' && (
           <section className="my-4 border border-[#c8a84b20] bg-[#161410]">
             <div className="border-b border-[#c8a84b15] px-6 py-4">
               <h3
