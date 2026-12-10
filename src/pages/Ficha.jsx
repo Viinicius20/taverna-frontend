@@ -1679,6 +1679,12 @@ function aplicarCuraNaFicha() {
       return aplicarPvDeTalaento({
         ...atual,
         feats: restantes,
+        ...(removerAumento && {
+          attributes: {
+            ...atual.attributes,
+            [atributoResiliente]: valorAtual - 1,
+          },
+        }),
         ...(origemDoTalento && atual.spellcasting && {
           spellcasting: {
             ...atual.spellcasting,
