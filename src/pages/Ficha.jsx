@@ -22,7 +22,7 @@ import { PedidosRolagemFicha } from '../components/PedidosRolagem';
 import { useUser } from '../context/UserContext';
 import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
-import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino, distanciaDoEcoAoAlvo } from '../utils/acoesTreino';
 import { CONDICOES } from '../utils/condicoes';
 import useSimulacaoCombate from '../hooks/useSimulacaoCombate';
 import { REGRAS_CA_TREINO } from '../utils/caTreino';
@@ -3408,6 +3408,8 @@ useEffect(() => {
       }
     }
 
+    if (golpe.peloEco) partes.push('Pelo eco');
+
     return partes.join(' · ');
   }
 
@@ -4389,6 +4391,36 @@ useEffect(() => {
                     Manifestar Eco · ação bônus
                   </button>
                 </form>
+                {(() => {
+                  const encontro = simulacaoCombate.encontro;
+                  const distanciaEco = distanciaDoEcoAoAlvo(encontro);
+                  const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) +
+                    (encontro.ataquesAcaoExtras?.length ?? 0);
+
+                  if (
+                    distanciaEco == null ||
+                    encontro.faseIniciativa !== 'jogador' ||
+                    encontro.turnoMonstro || encontro.golpeArdilosoPendente ||
+                    encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
+                    ataquesFeitos >= (encontro.limiteAtaquesAcao ?? 1)
+                  ) return null;
+
+                  return (
+                    <div className="flex flex-wrap gap-2">
+                      {ataques.filter(ataque => ataqueAlcancaNoTreino(ataque, distanciaEco))
+                        .map((ataque, indice) => (
+                          <button
+                            key={indice}
+                            type="button"
+                            onClick={() => atacarNaSimulacao(ataque, false, null, true)}
+                            className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c]"
+                          >
+                            {ataque.nome} pelo eco
+                          </button>
+                        ))}
+                    </div>
+                  );
+                })()}
               </fieldset>
             )}
 

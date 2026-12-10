@@ -35,3 +35,16 @@ export function miraFirmeDisponivel(encontro) {
     nivelNaClasse(encontro.perfilTreino?.classes, 'rogue') >= 3 &&
     !encontro.moveuNesteTurno;
 }
+
+export function distanciaDoEcoAoAlvo(encontro) {
+  const eco = encontro?.ecoCavaleiro;
+
+  if (
+    !eco ||
+    eco.alvoReferenciaId !== encontro.alvoSelecionadoId ||
+    eco.rodadaManifestacao !== encontro.rodada ||
+    eco.distanciaJogadorAoAlvo !== encontro.distancia
+  ) return null;
+
+  return eco.distanciaInicialDoAlvo;
+}

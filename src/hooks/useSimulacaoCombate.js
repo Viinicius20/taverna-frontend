@@ -496,7 +496,9 @@ export default function useSimulacaoCombate({
     });
   }
 
-  function atacarNaSimulacao(ataque, rajada = false, escolhaArdilosa = null) {
+    function atacarNaSimulacao(
+      ataque, rajada = false, escolhaArdilosa = null, peloEco = false
+    ) {
     const encontro = simulacaoCombate?.encontro;
     const pendente = encontro?.golpeArdilosoPendente;
 
@@ -552,7 +554,16 @@ export default function useSimulacaoCombate({
       return;
     }
 
-    if (!ataqueAlcancaNoTreino(ataque, encontro.distancia)) return;
+    const viaEco = pendente?.peloEco ?? peloEco;
+    const distanciaDoAtaque = viaEco
+      ? distanciaDoEcoAoAlvo(encontro)
+      : encontro.distancia;
+
+    if (
+      distanciaDoAtaque == null ||
+      (viaEco && rajada) ||
+      !ataqueAlcancaNoTreino(ataque, distanciaDoAtaque)
+    ) return;
 
     const rolarDado = lados => 1 + Math.floor(Math.random() * lados);
 
@@ -648,7 +659,7 @@ export default function useSimulacaoCombate({
           encontro: {
             ...encontro,
             golpeArdilosoPendente: {
-              ataque, rajada, dadosAtaque, total, opcoes: opcoesArdilosas,
+              ataque, rajada, peloEco: viaEco, dadosAtaque, total, opcoes: opcoesArdilosas, 
             },
           },
         };
@@ -709,6 +720,7 @@ export default function useSimulacaoCombate({
 
     const resultado = {
       nome: ataque.nome,
+      peloEco: viaEco,
       alvoId: encontro.alvoSelecionadoId,
       corpoACorpo: /^(?:corpo a corpo|melee)$/i.test(ataque.alcanceTipo ?? ataque.tipo ?? ''),
       dadosAtaque,
@@ -1179,6 +1191,8 @@ export default function useSimulacaoCombate({
           acaoBonusUsada: 'manifestar-eco',
           ecoCavaleiro: {
             alvoReferenciaId: encontro.alvoSelecionadoId,
+            rodadaManifestacao: encontro.rodada,
+            distanciaJogadorAoAlvo: encontro.distancia,
             distanciaInicialDoJogador: metros,
             distanciaInicialDoAlvo: Math.abs(encontro.distancia - metros),
           },
