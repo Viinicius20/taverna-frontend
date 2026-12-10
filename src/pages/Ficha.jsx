@@ -1704,14 +1704,14 @@ function aplicarCuraNaFicha() {
       return aplicarPvDeTalaento({
         ...atual,
         feats: restantes,
-        ...(removerAumento && {
+        ...(aumentoResiliente > 0 && {
           attributes: {
-            ...(atributoResiliente === 'con' && {
-                  combat: combateAposMudancaDeCon(atual, valorAtual - 1),
-                }),
             ...atual.attributes,
-            [atributoResiliente]: valorAtual - 1,
+            [atributo]: valor + aumentoResiliente,
           },
+          ...(atributo === 'con' && {
+            combat: combateAposMudancaDeCon(atual, valor + aumentoResiliente),
+          }),
         }),
         ...(origemDoTalento && atual.spellcasting && {
           spellcasting: {
@@ -6079,12 +6079,12 @@ useEffect(() => {
                     feats: jaRegistrado ? talentosAtuais : [...talentosAtuais, talentoParaSalvar],
                     ...(aumentoResiliente > 0 && {
                       attributes: {
-                        ...(atributo === 'con' && {
-                              combat: combateAposMudancaDeCon(atual, valor + aumentoResiliente),
-                            }),
                         ...atual.attributes,
                         [atributo]: valor + aumentoResiliente,
                       },
+                      ...(atributo === 'con' && {
+                        combat: combateAposMudancaDeCon(atual, valor + aumentoResiliente),
+                      }),
                     }),
                     ...(escolhaId && {
                       escolhas_level_up: escolhas.map(item =>
