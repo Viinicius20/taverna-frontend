@@ -4351,7 +4351,7 @@ useEffect(() => {
               );
             })()}
 
-            {simulacaoCombate.encontro.usosEncarnacao != null && (
+            {simulacaoCombate?.encontro?.usosEncarnacao != null && (
               <fieldset className="space-y-2 border border-[#c8a84b40] p-3 text-sm">
                 <legend>Cavaleiro do Eco</legend>
                 <p>Liberar Encarnação · {simulacaoCombate.encontro.usosEncarnacao} usos</p>
