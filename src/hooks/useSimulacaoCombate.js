@@ -1,7 +1,7 @@
 import { normalizarClasseParaEN } from '../utils/classTranslation';
 import { useEffect, useRef, useState } from 'react';
 import api from '../services/api';
-import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel, distanciaDoEcoAoAlvo } from '../utils/acoesTreino';
 import { efeitosCondicoesTreino } from '../utils/condicoes';
 import {
   nivelNaClasse, limiteAtaquesPorAcao, furtivoDisponivel, rolarAtaqueFurtivo,
