@@ -3089,6 +3089,7 @@ useEffect(() => {
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
     usarTecnicaMaoAberta,
+    manifestarEcoTreino,
     usarLamentosDoTumulo,
     usarMiraFirmeSimulacao,
     encerrarTurnoJogadorTreino,
