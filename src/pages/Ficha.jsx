@@ -1704,13 +1704,13 @@ function aplicarCuraNaFicha() {
       return aplicarPvDeTalaento({
         ...atual,
         feats: restantes,
-        ...(aumentoResiliente > 0 && {
+        ...(removerAumento && {
           attributes: {
             ...atual.attributes,
-            [atributo]: valor + aumentoResiliente,
+            [atributoResiliente]: valorAtual - 1,
           },
-          ...(atributo === 'con' && {
-            combat: combateAposMudancaDeCon(atual, valor + aumentoResiliente),
+          ...(atributoResiliente === 'con' && {
+            combat: combateAposMudancaDeCon(atual, valorAtual - 1),
           }),
         }),
         ...(origemDoTalento && atual.spellcasting && {
