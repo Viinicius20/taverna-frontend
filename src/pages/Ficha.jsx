@@ -825,6 +825,31 @@ function aplicarPvDeTalaento(ficha, completarPv = false) {
   };
 }
 
+function combateAposMudancaDeCon(ficha, conNova) {
+  const combat = ficha.combat;
+  const nivel = Number(ficha.total_level ?? ficha.level);
+  const conAtual = Number(ficha.attributes?.con);
+  const maxAtual = Number(combat?.hp_max);
+
+  if (
+    !Number.isInteger(nivel) || nivel < 1 ||
+    !Number.isInteger(conAtual) || !Number.isInteger(conNova) ||
+    !Number.isFinite(maxAtual) || maxAtual < 1
+  ) return combat;
+
+  const modAtual = Math.floor((conAtual - 10) / 2);
+  const modNovo = Math.floor((conNova - 10) / 2);
+  if (modAtual === modNovo) return combat;
+
+  const hpMax = Math.max(1, maxAtual + nivel * (modNovo - modAtual));
+
+  return {
+    ...combat,
+    hp_max: hpMax,
+    ...(combat.hp != null && { hp: Math.min(Number(combat.hp), hpMax) }),
+  };
+}
+
 function itensMaestriaFicha(ficha) {
   return (ficha.features ?? []).flatMap(feature => {
     const nome = typeof feature === 'string'
@@ -1681,6 +1706,9 @@ function aplicarCuraNaFicha() {
         feats: restantes,
         ...(removerAumento && {
           attributes: {
+            ...(atributoResiliente === 'con' && {
+                  combat: combateAposMudancaDeCon(atual, valorAtual - 1),
+                }),
             ...atual.attributes,
             [atributoResiliente]: valorAtual - 1,
           },
@@ -6051,6 +6079,9 @@ useEffect(() => {
                     feats: jaRegistrado ? talentosAtuais : [...talentosAtuais, talentoParaSalvar],
                     ...(aumentoResiliente > 0 && {
                       attributes: {
+                        ...(atributo === 'con' && {
+                              combat: combateAposMudancaDeCon(atual, valor + aumentoResiliente),
+                            }),
                         ...atual.attributes,
                         [atributo]: valor + aumentoResiliente,
                       },
