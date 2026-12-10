@@ -3408,10 +3408,15 @@ useEffect(() => {
       }
     }
 
-    if (golpe.peloEco) partes.push('Pelo eco');
+    if (golpe.encarnacao) {
+      partes.push('Liberar Encarnação · Pelo eco');
+    } else if (golpe.peloEco) {
+      partes.push('Pelo eco');
+    }
 
     if (golpe.encarnacao) partes.push('Liberar Encarnação');
-
+    
+    
     return partes.join(' · ');
   }
 

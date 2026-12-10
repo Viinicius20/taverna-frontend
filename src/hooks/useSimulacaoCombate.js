@@ -700,7 +700,6 @@ export default function useSimulacaoCombate({
       const salvaguarda = resolverSalvaguarda({ cd, bonus, rolarDado });
       resultadoArdiloso = {
         efeito: opcaoEscolhida.id,
-        encarnacao: viaEncarnacao,
         cd,
         total: salvaguarda.total,
         afetou: salvaguarda.falhou,
@@ -731,6 +730,7 @@ export default function useSimulacaoCombate({
     const resultado = {
       nome: ataque.nome,
       peloEco: viaEco,
+      encarnacao: viaEncarnacao,
       alvoId: encontro.alvoSelecionadoId,
       corpoACorpo: /^(?:corpo a corpo|melee)$/i.test(ataque.alcanceTipo ?? ataque.tipo ?? ''),
       dadosAtaque,
