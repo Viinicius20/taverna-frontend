@@ -183,59 +183,66 @@ usePolling(async () => {
 
         {/* VAZIO */}
         {!carregando && !erro && personagens.length === 0 && (
-  <div className="flex flex-col gap-4">
-    {escolhendo && todosPersonagens.length > 0 ? (
-      <div>
-        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-4">QUAL É O SEU PERSONAGEM?</p>
-        <div className="flex flex-col gap-px bg-[#c8a84b15] border border-[#c8a84b15]">
-          {todosPersonagens.map(p => (
-            <div key={p.id} className="bg-[#161410] hover:bg-[#1a1814] transition-colors p-4 flex items-center justify-between">
+          <div className="flex flex-col gap-4">
+            {escolhendo && todosPersonagens.length > 0 ? (
               <div>
-                <p style={cinzel} className="text-[#f0e8d8] text-sm">{p.data?.name || p.name}</p>
-                <p className="text-[#8a7e68] text-xs mt-1">
-                  {[
-                    p.data?.race,
-                    p.data?.classes?.length
-                      ? p.data.classes.map(c => `${c.name} ${c.level}`).join(" / ")
-                      : p.data?.class,
-                    `Nível ${p.data?.total_level || p.data?.level || 1}`
-                  ].filter(Boolean).join(' · ')}
-                </p>
+                <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] mb-4">QUAL É O SEU PERSONAGEM?</p>
+                <div className="flex flex-col gap-px bg-[#c8a84b15] border border-[#c8a84b15]">
+                  {todosPersonagens.map(p => (
+                    <div key={p.id} className="bg-[#161410] hover:bg-[#1a1814] transition-colors p-4 flex items-center justify-between">
+                      <div>
+                        <p style={cinzel} className="text-[#f0e8d8] text-sm">{p.data?.name || p.name}</p>
+                        <p className="text-[#8a7e68] text-xs mt-1">
+                          {[
+                            p.data?.race,
+                            p.data?.classes?.length
+                              ? p.data.classes.map(c => `${c.name} ${c.level}`).join(" / ")
+                              : p.data?.class,
+                            `Nível ${p.data?.total_level || p.data?.level || 1}`
+                          ].filter(Boolean).join(' · ')}
+                        </p>
+                      </div>
+                      <button
+                        onClick={async () => {
+                          await api.patch(`/characters/${p.id}`, { user_id: user?.id });
+                          setEscolhendo(false);
+                          buscarPersonagens();
+                        }}
+                        className="bg-[#c8a84b] text-[#0f0e0c] px-4 py-1.5 text-xs font-bold hover:bg-[#e0c060] transition-colors"
+                        style={{ ...cinzel, borderRadius: '2px' }}>
+                        Este é o meu →
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <button
-                onClick={async () => {
-                  await api.patch(`/characters/${p.id}`, { user_id: user?.id });
-                  setEscolhendo(false);
-                  buscarPersonagens();
-                }}
-                className="bg-[#c8a84b] text-[#0f0e0c] px-4 py-1.5 text-xs font-bold hover:bg-[#e0c060] transition-colors"
-                style={{ ...cinzel, borderRadius: '2px' }}>
-                Este é o meu →
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-    ) : (
-      <div className="flex flex-col items-center justify-center py-24 gap-4 border border-[#c8a84b15] bg-[#161410]">
-        <span className="text-4xl opacity-20">⚔</span>
-        <p style={cinzel} className="text-[#8a7e68] text-sm tracking-widest">NENHUM PERSONAGEM AINDA</p>
-        <button onClick={() => navigate('/personagens/criar')}
-          className="bg-[#c8a84b] text-[#0f0e0c] px-6 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors mt-2"
-          style={{ ...cinzel, borderRadius: '2px' }}>
-          Criar Primeiro Personagem
-        </button>
-      </div>
-    )}
-  </div>
-)}
+            ) : (
+              <div className="flex flex-col items-center justify-center py-24 gap-4 border border-[#c8a84b15] bg-[#161410]">
+                <span className="text-4xl opacity-20">⚔</span>
+                <p style={cinzel} className="text-[#8a7e68] text-sm tracking-widest">NENHUM PERSONAGEM AINDA</p>
+                <button onClick={() => navigate('/personagens/criar')}
+                  className="bg-[#c8a84b] text-[#0f0e0c] px-6 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors mt-2"
+                  style={{ ...cinzel, borderRadius: '2px' }}>
+                  Criar Primeiro Personagem
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* LISTA */}
         {!carregando && personagens.length > 0 && (
           <div className="flex flex-col gap-px bg-[#c8a84b15] border border-[#c8a84b15]">
             {personagens.map(p => {
               const d = p.data || {};
-              const attrs = d.attributes || {};
+              const attrs = Object.fromEntries(
+                Object.entries(d.attributes ?? {}).filter(([chave, valor]) =>
+                  chave !== 'combat' &&
+                  (typeof valor === 'number' ||
+                    (typeof valor === 'string' && valor.trim() !== '')) &&
+                  Number.isFinite(Number(valor))
+                )
+              );
               const classesTexto = d.classes?.length
                 ? d.classes.map(c => `${c.name} ${c.level}`).join(" / ")
                 : (d.class || '');
