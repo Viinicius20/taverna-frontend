@@ -48,3 +48,12 @@ export function distanciaDoEcoAoAlvo(encontro) {
 
   return eco.distanciaInicialDoAlvo;
 }
+
+export function ataqueCorpoACorpoNoTreino(ataque) {
+  const tipo = String(ataque?.alcanceTipo ?? ataque?.tipo ?? '').trim().toLowerCase();
+  const nome = String(ataque?.nome ?? '').trim();
+
+  return ['corpo a corpo', 'melee'].includes(tipo) ||
+    /^(?:soco|garras de gato|ataque desarmado|golpe desarmado|desarmado|unarmed strike)$/i
+      .test(nome);
+}

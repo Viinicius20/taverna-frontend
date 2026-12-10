@@ -497,10 +497,11 @@ export default function useSimulacaoCombate({
   }
 
     function atacarNaSimulacao(
-      ataque, rajada = false, escolhaArdilosa = null, peloEco = false
+      ataque, rajada = false, escolhaArdilosa = null, peloEco = false, encarnacao = false
     ) {
     const encontro = simulacaoCombate?.encontro;
     const pendente = encontro?.golpeArdilosoPendente;
+    const viaEncarnacao = pendente?.encarnacao ?? encarnacao;
 
     if (pendente && escolhaArdilosa === null) return;
     if (!pendente && escolhaArdilosa !== null) return;
@@ -521,10 +522,18 @@ export default function useSimulacaoCombate({
     const alvoCaido = alvoSelecionado?.condicoes?.includes('Caído');
 
     const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
-    const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) + ataquesAcaoExtras.length;
+    const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) +
+      ataquesAcaoExtras.filter(golpe => !golpe.encarnacao).length;
     const limite = encontro.limiteAtaquesAcao ?? 1;
 
-    if (
+    if (viaEncarnacao) {
+      if (
+        rajada || !encontro.ataqueAbertura ||
+        encontro.encarnacaoUsadaNaRodada ||
+        !(encontro.usosEncarnacao > 0) ||
+        !ataqueCorpoACorpoNoTreino(ataque)
+      ) return;
+    } else if (
       rajada
         ? !(encontro.golpesRajadaRestantes > 0)
         : encontro.rajadaUsada || ataquesFeitos >= limite
@@ -554,7 +563,7 @@ export default function useSimulacaoCombate({
       return;
     }
 
-    const viaEco = pendente?.peloEco ?? peloEco;
+    const viaEco = viaEncarnacao || (pendente?.peloEco ?? peloEco);
     const distanciaDoAtaque = viaEco
       ? distanciaDoEcoAoAlvo(encontro)
       : encontro.distancia;
@@ -659,7 +668,7 @@ export default function useSimulacaoCombate({
           encontro: {
             ...encontro,
             golpeArdilosoPendente: {
-              ataque, rajada, peloEco: viaEco, dadosAtaque, total, opcoes: opcoesArdilosas, 
+              ataque, rajada, peloEco: viaEco, dadosAtaque, total, opcoes: opcoesArdilosas, encarnacao: viaEncarnacao,
             },
           },
         };
@@ -691,6 +700,7 @@ export default function useSimulacaoCombate({
       const salvaguarda = resolverSalvaguarda({ cd, bonus, rolarDado });
       resultadoArdiloso = {
         efeito: opcaoEscolhida.id,
+        encarnacao: viaEncarnacao,
         cd,
         total: salvaguarda.total,
         afetou: salvaguarda.falhou,
@@ -745,6 +755,10 @@ export default function useSimulacaoCombate({
         erroInicio: null,
         encontro: {
           ...encontro,
+          ...(viaEncarnacao && {
+            usosEncarnacao: encontro.usosEncarnacao - 1,
+            encarnacaoUsadaNaRodada: true,
+          }),
           lamentosPendentes: danoFurtivo > 0 &&
           encontro.usosLamentos > 0 &&
           encontro.alvos.some(alvo =>
@@ -1931,6 +1945,7 @@ export default function useSimulacaoCombate({
           rajadaUsada: false,
           acaoBonusUsada: null,
           furtivoUsadoNaRodada: false,
+          encarnacaoUsadaNaRodada: false,
           golpeAtordoanteUsado: false,
           moveuNesteTurno: false,
           miraFirmePendente: false,

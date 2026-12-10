@@ -22,7 +22,7 @@ import { PedidosRolagemFicha } from '../components/PedidosRolagem';
 import { useUser } from '../context/UserContext';
 import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
-import { acaoBonusDisponivel, ataqueAlcancaNoTreino, distanciaDoEcoAoAlvo } from '../utils/acoesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino, distanciaDoEcoAoAlvo, ataqueCorpoACorpoNoTreino } from '../utils/acoesTreino';
 import { CONDICOES } from '../utils/condicoes';
 import useSimulacaoCombate from '../hooks/useSimulacaoCombate';
 import { REGRAS_CA_TREINO } from '../utils/caTreino';
@@ -3410,6 +3410,8 @@ useEffect(() => {
 
     if (golpe.peloEco) partes.push('Pelo eco');
 
+    if (golpe.encarnacao) partes.push('Liberar Encarnação');
+
     return partes.join(' · ');
   }
 
@@ -4424,6 +4426,38 @@ useEffect(() => {
               </fieldset>
             )}
 
+            {(() => {
+              const encontro = simulacaoCombate.encontro;
+              const distanciaEco = distanciaDoEcoAoAlvo(encontro);
+
+              if (
+                distanciaEco == null ||
+                encontro.faseIniciativa !== 'jogador' ||
+                encontro.turnoMonstro || encontro.golpeArdilosoPendente ||
+                encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
+                !encontro.ataqueAbertura || encontro.encarnacaoUsadaNaRodada ||
+                !(encontro.usosEncarnacao > 0)
+              ) return null;
+
+              return (
+                <div className="flex flex-wrap gap-2">
+                  {ataques.filter(ataque =>
+                    ataqueCorpoACorpoNoTreino(ataque) &&
+                    ataqueAlcancaNoTreino(ataque, distanciaEco)
+                  ).map((ataque, indice) => (
+                    <button
+                      key={indice}
+                      type="button"
+                      onClick={() => atacarNaSimulacao(ataque, false, null, true, true)}
+                      className="rounded-sm border border-[#c8a84b40] px-3 py-1 text-xs text-[#e1c77c]"
+                    >
+                      Liberar Encarnação · {ataque.nome}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+
             {simulacaoCombate?.encontro && (
               <>
                 {!simulacaoCombate.encontro.furtividadePendente &&
@@ -4433,7 +4467,8 @@ useEffect(() => {
                   simulacaoCombate.encontro.pvJogador > 0 &&
                   (
                     Number(Boolean(simulacaoCombate.encontro.ataqueAbertura)) +
-                    (simulacaoCombate.encontro.ataquesAcaoExtras?.length ?? 0)
+                      (simulacaoCombate.encontro.ataquesAcaoExtras ?? [])
+                        .filter(golpe => !golpe.encarnacao).length
                   ) < (simulacaoCombate.encontro.limiteAtaquesAcao ?? 1) && (
                     <div className="space-y-2">
                       <p className="text-xs text-[#b5a78e]">
