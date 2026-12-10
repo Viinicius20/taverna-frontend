@@ -119,6 +119,21 @@ export default function useSimulacaoCombate({
       magias: rascunho?.magiasDoRascunho ?? [],
     };
 
+    const temCavaleiroDoEco = perfilTreino.classes.some(classe => {
+      const subclasse = String(classe.subclasse ?? '').trim().toLowerCase();
+
+      return classe.classeCompendio === 'fighter' &&
+        Number(classe.nivel) >= 3 &&
+        ['echo-knight', 'echo knight', 'cavaleiro do eco'].includes(subclasse);
+    });
+
+    const conEco = Number(
+      perfilTreino.atributos.con ?? perfilTreino.atributos.constitution ?? 10
+    );
+    const usosEncarnação = temCavaleiroDoEco
+      ? Math.max(1, Number.isFinite(conEco) ? Math.floor((conEco - 10) / 2) : 0)
+      : null;
+
     const salvaguardasTreino = salvaguardasDaFicha(rascunho
     ? {
         ...ficha,
@@ -298,6 +313,8 @@ export default function useSimulacaoCombate({
           pvJogador,
           caJogador,
           perfilTreino,
+          usosEncarnacao: usosEncarnação,
+          ecoCavaleiro: null,
           salvaguardasTreino,
           mecanicaLamentos,
           usosLamentos: mecanicaLamentos?.usos_por_descanso_longo === 'proficiencia'
@@ -1141,6 +1158,35 @@ export default function useSimulacaoCombate({
     });
   }
 
+  function manifestarEcoTreino(distancia) {
+    const texto = String(distancia ?? '').trim();
+    const metros = Number(texto.replace(',', '.'));
+
+    if (!texto || !Number.isFinite(metros) || metros < 0 || metros > 4.5) return;
+
+    setSimulacaoCombate(atual => {
+      const encontro = atual?.encontro;
+      if (
+        !acaoBonusDisponivel(encontro) ||
+        encontro.usosEncarnacao == null ||
+        encontro.golpeArdilosoPendente
+      ) return atual;
+
+      return {
+        ...atual,
+        encontro: {
+          ...encontro,
+          acaoBonusUsada: 'manifestar-eco',
+          ecoCavaleiro: {
+            alvoReferenciaId: encontro.alvoSelecionadoId,
+            distanciaInicialDoJogador: metros,
+            distanciaInicialDoAlvo: Math.abs(encontro.distancia - metros),
+          },
+        },
+      };
+    });
+  }
+
   function aplicarDanoComHex(encontro, dano, origem) {
     const pvJogador = Math.max(0, encontro.pvJogador - dano);
 
@@ -1903,6 +1949,7 @@ export default function useSimulacaoCombate({
     ativarRajadaSimulacao,
     usarGolpeAtordoanteSimulacao,
     usarTecnicaMaoAberta,
+    manifestarEcoTreino,
     usarLamentosDoTumulo,
     usarMiraFirmeSimulacao,
     encerrarTurnoJogadorTreino,

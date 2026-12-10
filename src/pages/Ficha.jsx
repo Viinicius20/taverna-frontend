@@ -4349,6 +4349,47 @@ useEffect(() => {
               );
             })()}
 
+            {simulacaoCombate.encontro.usosEncarnacao != null && (
+              <fieldset className="space-y-2 border border-[#c8a84b40] p-3 text-sm">
+                <legend>Cavaleiro do Eco</legend>
+                <p>Liberar Encarnação · {simulacaoCombate.encontro.usosEncarnacao} usos</p>
+
+                {simulacaoCombate.encontro.ecoCavaleiro && (
+                  <p>
+                    Eco manifestado · posição inicial a{' '}
+                    {simulacaoCombate.encontro.ecoCavaleiro.distanciaInicialDoJogador} m de você
+                  </p>
+                )}
+
+                <form onSubmit={e => {
+                  e.preventDefault();
+                  manifestarEcoTreino(new FormData(e.currentTarget).get('distanciaEco'));
+                }}>
+                  <label className="flex flex-wrap items-center gap-2">
+                    Distância na direção do alvo (m)
+                    <input
+                      name="distanciaEco"
+                      type="number"
+                      min="0"
+                      max="4.5"
+                      step="any"
+                      defaultValue="3"
+                      required
+                      className="w-20 border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={!acaoBonusDisponivel(simulacaoCombate.encontro) ||
+                      Boolean(simulacaoCombate.encontro.golpeArdilosoPendente)}
+                    className="mt-2 rounded-sm border border-[#c8a84b40] px-3 py-1 disabled:opacity-50"
+                  >
+                    Manifestar Eco · ação bônus
+                  </button>
+                </form>
+              </fieldset>
+            )}
+
             {simulacaoCombate?.encontro && (
               <>
                 {!simulacaoCombate.encontro.furtividadePendente &&
