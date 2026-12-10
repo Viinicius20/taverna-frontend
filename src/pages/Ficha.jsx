@@ -22,13 +22,14 @@ import { PedidosRolagemFicha } from '../components/PedidosRolagem';
 import { useUser } from '../context/UserContext';
 import PlanejarNiveis from '../components/PlanejarNiveis';
 import AcoesDoTreino from '../components/AcoesDoTreino';
-import { ataqueAlcancaNoTreino } from '../utils/acoesTreino';
+import { acaoBonusDisponivel, ataqueAlcancaNoTreino } from '../utils/acoesTreino';
 import { CONDICOES } from '../utils/condicoes';
 import useSimulacaoCombate from '../hooks/useSimulacaoCombate';
 import { REGRAS_CA_TREINO } from '../utils/caTreino';
 import CondicoesDoTreino from '../components/CondicoesDoTreino';
 import SalvaguardasDoTreino from '../components/SalvaguardasDoTreino';
 import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
+
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
