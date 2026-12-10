@@ -15,12 +15,19 @@ export function acaoBonusDisponivel(encontro) {
 
 export function ataqueAlcancaNoTreino(ataque, distancia) {
   const nome = String(ataque?.nome ?? '').trim().toLowerCase();
+  const alcance = Number(ataque?.alcanceMetros);
+  const tipo = String(ataque?.alcanceTipo ?? ataque?.tipo ?? '')
+    .trim().toLowerCase();
 
-  if (nome === 'garras de gato' || nome === 'ataque desarmado') {
-    return distancia <= 1.5;
+  if (Number.isFinite(alcance) && alcance > 0) {
+    return distancia <= alcance + 0.001;
   }
 
-  return true;
+  const corpoACorpo = ['corpo a corpo', 'melee'].includes(tipo) ||
+    /^(?:soco|garras de gato|ataque desarmado|golpe desarmado|desarmado|unarmed strike)$/i
+      .test(nome);
+
+  return !corpoACorpo || distancia <= 1.5 + 0.001;
 }
 
 export function miraFirmeDisponivel(encontro) {
