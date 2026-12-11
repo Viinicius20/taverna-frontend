@@ -1,4 +1,5 @@
 import { cinzel, crimson } from '../estilos';
+import { ARMAS_PARA_SELECAO } from '../utils/maestriaArmas';
 import { getCampanhaId } from '../utils/campanha';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -1133,7 +1134,7 @@ export default function Ficha() {
   const [arquetipoSelecionado, setArquetipoSelecionado] = useState('');
   const [pendingLevelUp, setPendingLevelUp] = useState(null);
   const [ataques, setAtaques] = useState(ficha?.ataques || []);
-  const [novoAtaque, setNovoAtaque] = useState({ nome: '', bonus: '', dano: '', tipo: '', alcanceTipo: '' });
+  const [novoAtaque, setNovoAtaque] = useState({ nome: '', bonus: '', dano: '', tipo: '', alcanceTipo: '', arma: '' });
   const [adicionandoAtaque, setAdicionandoAtaque] = useState(false);
   const [resultadoRolagem, setResultadoRolagem] = useState(null);
   const [notas, setNotas] = useState(ficha?.notas_privadas || '');
@@ -2800,7 +2801,7 @@ function adicionarAtaque() {
   const novos = [...ataques, novoAtaque];
   setAtaques(novos);
   setFicha(prev => ({ ...prev, ataques: novos }));
-  setNovoAtaque({ nome: '', bonus: '', dano: '', tipo: '', alcanceTipo: '' });
+  setNovoAtaque({ nome: '', bonus: '', dano: '', tipo: '', alcanceTipo: '', arma: '' });
   setAdicionandoAtaque(false);
 }
 
@@ -5009,6 +5010,19 @@ useEffect(() => {
             <option value="">Não informado</option>
             <option value="corpo a corpo">Corpo a corpo</option>
             <option value="à distância">À distância</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-xs text-[#b5a78e]">
+          Tipo da arma
+          <select
+            value={novoAtaque.arma}
+            onChange={e => setNovoAtaque(prev => ({ ...prev, arma: e.target.value }))}
+            className="border border-[#c8a84b20] bg-[#161410] px-2 py-1"
+          >
+            <option value="">Não informado</option>
+            {ARMAS_PARA_SELECAO.map(arma => (
+              <option key={arma.id} value={arma.id}>{arma.rotulo}</option>
+            ))}
           </select>
         </label>
         <div className="flex gap-2">
