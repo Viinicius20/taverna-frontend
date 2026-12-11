@@ -3352,6 +3352,12 @@ useEffect(() => {
 
     const partes = [];
 
+    const rotuloExtra = golpe.extra === 'leve' ? 'ataque extra leve'
+      : golpe.extra === 'nick' ? 'Nick'
+      : golpe.extra === 'bonus' ? 'golpe desarmado bônus'
+      : null;
+    if (rotuloExtra) partes.push(rotuloExtra);
+
     if (golpe.dadosAtaque?.length) {
       partes.push(`d20 ${golpe.dadosAtaque.join(' / ')} → ${golpe.total}`);
     }
