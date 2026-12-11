@@ -10,6 +10,9 @@ import {
   adversarioImuneA, resolverSalvaguarda, limiteRetirada, duracaoVenenoRodadas,
   calcularPvRascunhoTreino, 
 } from '../utils/habilidadesTreino';
+import {
+  maestriasDaFicha, maestriaDoAtaque, vexAtivoContra, proximoEstadoVex,
+} from '../utils/maestriaArmas';
 import { calcularCaTreino } from '../utils/caTreino';
 import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
 import { aplicarResistenciaTreino } from '../utils/danoTreino';
@@ -103,6 +106,7 @@ export default function useSimulacaoCombate({
       proficiencia: rascunho
         ? 2 + Math.floor((nivelRascunho - 1) / 4)
         : Number(combat.proficiency_bonus),
+      maestrias: maestriasDaFicha(ficha),
       classes: rascunho?.classes ?? (
         ficha.classes?.length
           ? ficha.classes
@@ -592,7 +596,8 @@ export default function useSimulacaoCombate({
     const temVantagem = Boolean(
       encontro.escondido || adversarioAtordoado || (alvoCaido && encontro.distancia <= 1.5) ||
       vantagemAssassinar || efeitosAlvo.vantagemContra || encontro.miraFirmePendente ||
-      (efeitoAtivo && efeitoAtordoante.vantagemPendente)
+      (efeitoAtivo && efeitoAtordoante.vantagemPendente) ||
+      vexAtivoContra(encontro.vexPorAlvo, encontro.alvoSelecionadoId, rodada)
     );
     const temDesvantagem = Boolean(
       encontro.teiaAtiva || efeitosJogador.desvantagemAoAtacar ||
@@ -796,6 +801,14 @@ export default function useSimulacaoCombate({
             : encontro.efeitosAtordoante,
           pvAdversario: Math.max(0, encontro.pvAdversario - dano),
           furtivoUsadoNaRodada: Boolean(encontro.furtivoUsadoNaRodada || usaFurtivo),
+          vexPorAlvo: proximoEstadoVex({
+            vexPorAlvo: encontro.vexPorAlvo,
+            alvoId: encontro.alvoSelecionadoId,
+            rodada,
+            acertou,
+            dano,
+            maestria: maestriaDoAtaque(ataque, encontro.perfilTreino?.maestrias),
+          }),
           ataqueAbertura: rajada || encontro.ataqueAbertura
             ? encontro.ataqueAbertura
             : resultado,
