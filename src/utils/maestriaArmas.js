@@ -101,14 +101,31 @@ export function maestriasDaFicha(ficha) {
   });
 }
 
+// Cada item da ficha vem como "Espada Curta [Vex]" (nome + maestria entre
+// colchetes) ou só "Espada Curta".
+function lerItemDeMaestria(item) {
+  const texto = String(item ?? '');
+  const comColchetes = /^(.*?)\s*\[([^\]]+)\]\s*$/.exec(texto);
+
+  return {
+    nome: normalizar(comColchetes ? comColchetes[1] : texto),
+    maestria: comColchetes ? normalizar(comColchetes[2]) : null,
+  };
+}
+
 // A maestria só vale se a arma do ataque estiver entre as escolhidas na ficha.
+// O que está entre colchetes na ficha manda; sem ele, vale a tabela de armas.
 export function maestriaDoAtaque(ataque, maestrias) {
   const escolhidas = Array.isArray(maestrias) ? maestrias : [];
   const arma = armaDoAtaque(ataque);
   if (!arma || !escolhidas.length) return null;
 
-  const temMaestria = escolhidas.some(item => arma.nomes.includes(normalizar(item)));
-  return temMaestria ? arma.maestria : null;
+  for (const item of escolhidas) {
+    const { nome, maestria } = lerItemDeMaestria(item);
+    if (arma.nomes.includes(nome)) return maestria || arma.maestria;
+  }
+
+  return null;
 }
 
 // Vex: acertar causando dano dá vantagem no próximo ataque contra a mesma

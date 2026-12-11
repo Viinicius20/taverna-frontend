@@ -168,3 +168,41 @@ test('o extra leve fica disponível de novo na rodada seguinte', () => {
   expect(enc(hook).rodada).toBe(2);
   expect(enc(hook).ataqueLeveExtraUsado).toBe(false);
 });
+
+test('Vex: acertar com a espada curta dá vantagem no ataque seguinte (maestria no formato da ficha)', () => {
+  const hook = preparar({
+    perfil: { classes: [{ classeCompendio: 'fighter', nivel: 5 }], maestrias: ['Adaga [Nick]', 'Espada Curta [Vex]'] },
+    encontro: { limiteAtaquesAcao: 2 },
+  });
+  const espada = { nome: 'Espada curta', arma: 'shortsword', bonus: 20, dano: '1d6+4' };
+
+  atacar(hook, espada);
+  expect(enc(hook).ataqueAbertura.dadosAtaque).toHaveLength(1);
+  expect(enc(hook).vexPorAlvo.a1).toEqual({ ateRodada: 2 });
+
+  atacar(hook, espada);
+  expect(enc(hook).ataquesAcaoExtras[0].dadosAtaque).toHaveLength(2);
+});
+
+test('Vex: errar o primeiro golpe não dá vantagem', () => {
+  const hook = preparar({
+    perfil: { classes: [{ classeCompendio: 'fighter', nivel: 5 }], maestrias: ['Espada Curta [Vex]'] },
+    encontro: { limiteAtaquesAcao: 2, caAdversario: 40 },
+  });
+  const espada = { nome: 'Espada curta', arma: 'shortsword', bonus: 2, dano: '1d6+4' };
+
+  atacar(hook, espada);
+  expect(enc(hook).ataqueAbertura.acertou).toBe(false);
+  expect(enc(hook).vexPorAlvo).toEqual({});
+
+  atacar(hook, espada);
+  expect(enc(hook).ataquesAcaoExtras[0].dadosAtaque).toHaveLength(1);
+});
+
+test('Nick lê a maestria no formato da ficha', () => {
+  const hook = preparar({ perfil: { maestrias: ['Adaga [Nick]'] } });
+  atacar(hook, adaga);
+  atacar(hook, adaga, 'nick');
+
+  expect(enc(hook).ataquesAcaoExtras[0]).toMatchObject({ extra: 'nick' });
+});

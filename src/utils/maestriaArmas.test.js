@@ -116,3 +116,22 @@ test('a lista do seletor de arma tem id e rótulo únicos', () => {
   expect(ARMAS_PARA_SELECAO.every(arma => arma.rotulo)).toBe(true);
   expect(ids).toContain('shortsword');
 });
+
+test('a ficha guarda a maestria como "Arma [Propriedade]" e isso é lido', () => {
+  const ficha = {
+    features: ['Maestria em Armas (Adaga [Nick], Espada Curta [Vex], Cimitarra [Nick])'],
+  };
+  const maestrias = maestriasDaFicha(ficha);
+
+  expect(maestrias).toEqual(['Adaga [Nick]', 'Espada Curta [Vex]', 'Cimitarra [Nick]']);
+  expect(maestriaDoAtaque({ nome: 'Espada curta' }, maestrias)).toBe('vex');
+  expect(maestriaDoAtaque({ nome: 'Minha lâmina', arma: 'shortsword' }, maestrias)).toBe('vex');
+  expect(maestriaDoAtaque({ nome: 'Adaga', arma: 'dagger' }, maestrias)).toBe('nick');
+  expect(maestriaDoAtaque({ nome: 'Rapieira' }, maestrias)).toBeNull();
+});
+
+test('o valor entre colchetes manda sobre a tabela de armas', () => {
+  expect(maestriaDoAtaque({ nome: 'Adaga' }, ['Adaga [Vex]'])).toBe('vex');
+  expect(maestriaDoAtaque({ nome: 'Adaga' }, ['Adaga'])).toBe('nick');
+  expect(maestriaDoAtaque({ nome: 'Adaga' }, ['Adaga [ ]'])).toBe('nick');
+});
