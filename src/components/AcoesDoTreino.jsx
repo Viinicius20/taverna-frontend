@@ -1,5 +1,6 @@
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
 import { ehGolpeDesarmado, nivelNaClasse, podeUsarGolpeAtordoante, temTecnicaMaoAberta } from '../utils/habilidadesTreino';
+import { podeAtaqueExtra } from '../utils/ataquesExtras';
 
 
 export default function AcoesDoTreino({
@@ -245,6 +246,41 @@ export default function AcoesDoTreino({
                             )}
                         </div>
                         )}
+
+                        {encontro.faseIniciativa === 'jogador' && encontro.pvAdversario > 0 &&
+                          encontro.pvJogador > 0 && !encontro.turnoMonstro &&
+                          !encontro.furtividadePendente && !encontro.golpeArdilosoPendente && (() => {
+                            const rotulos = {
+                              leve: 'Ataque extra com arma leve · ação bônus',
+                              nick: 'Nick · ataque extra com arma leve',
+                              bonus: 'Golpe desarmado bônus',
+                            };
+                            const extras = ataques.flatMap(ataque =>
+                              ['leve', 'nick', 'bonus']
+                                .filter(extra => podeAtaqueExtra({
+                                  encontro, ataque, extra, acaoBonusLivre: podeUsarAcaoBonus,
+                                }))
+                                .map(extra => ({ ataque, extra })));
+
+                            if (extras.length === 0) return null;
+
+                            return (
+                              <div className="flex flex-wrap gap-2">
+                                {extras.map(({ ataque, extra }) => (
+                                  <button
+                                    key={`${extra}-${ataque.nome}`}
+                                    type="button"
+                                    onClick={() => atacarNaSimulacao(ataque, false, null, false, false, extra)}
+                                    disabled={!ataqueAlcancaNoTreino(ataque, encontro.distancia)}
+                                    className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs
+                                            text-[#e1c77c] disabled:opacity-50"
+                                  >
+                                    {rotulos[extra]} · {ataque.nome}
+                                  </button>
+                                ))}
+                              </div>
+                            );
+                          })()}
 
                         {acoes.length > 0 && (
                           <div className="flex flex-wrap gap-2">

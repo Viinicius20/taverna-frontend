@@ -11,8 +11,9 @@ import {
   calcularPvRascunhoTreino, 
 } from '../utils/habilidadesTreino';
 import {
-  maestriasDaFicha, maestriaDoAtaque, vexAtivoContra, proximoEstadoVex,
+  maestriasDaFicha, maestriaDoAtaque, vexAtivoContra, proximoEstadoVex, ataqueEhLeve,
 } from '../utils/maestriaArmas';
+import { podeAtaqueExtra, modificadorDanoDoExtra, temEstiloDuasArmas } from '../utils/ataquesExtras';
 import { calcularCaTreino } from '../utils/caTreino';
 import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
 import { aplicarResistenciaTreino } from '../utils/danoTreino';
@@ -107,6 +108,7 @@ export default function useSimulacaoCombate({
         ? 2 + Math.floor((nivelRascunho - 1) / 4)
         : Number(combat.proficiency_bonus),
       maestrias: maestriasDaFicha(ficha),
+      estiloDuasArmas: temEstiloDuasArmas(ficha),
       classes: rascunho?.classes ?? (
         ficha.classes?.length
           ? ficha.classes
@@ -501,11 +503,13 @@ export default function useSimulacaoCombate({
   }
 
     function atacarNaSimulacao(
-      ataque, rajada = false, escolhaArdilosa = null, peloEco = false, encarnacao = false
+      ataque, rajada = false, escolhaArdilosa = null, peloEco = false, encarnacao = false,
+      extra = null
     ) {
     const encontro = simulacaoCombate?.encontro;
     const pendente = encontro?.golpeArdilosoPendente;
     const viaEncarnacao = pendente?.encarnacao ?? encarnacao;
+    const viaExtra = pendente ? (pendente.extra ?? null) : extra;
 
     if (pendente && escolhaArdilosa === null) return;
     if (!pendente && escolhaArdilosa !== null) return;
@@ -527,10 +531,18 @@ export default function useSimulacaoCombate({
 
     const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
     const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) +
-      ataquesAcaoExtras.filter(golpe => !golpe.encarnacao).length;
+      ataquesAcaoExtras.filter(golpe => !golpe.encarnacao && !golpe.extra).length;
     const limite = encontro.limiteAtaquesAcao ?? 1;
 
-    if (viaEncarnacao) {
+    if (viaExtra) {
+      if (
+        rajada || viaEncarnacao || (pendente?.peloEco ?? peloEco) ||
+        !podeAtaqueExtra({
+          encontro, ataque, extra: viaExtra,
+          acaoBonusLivre: acaoBonusDisponivel(encontro),
+        })
+      ) return;
+    } else if (viaEncarnacao) {
       if (
         rajada || !encontro.ataqueAbertura ||
         encontro.encarnacaoUsadaNaRodada ||
@@ -558,6 +570,14 @@ export default function useSimulacaoCombate({
     const quantidade = Number(partes[1]);
     const faces = Number(partes[2]);
     const modificador = Number(partes[3] ?? 0);
+    const modificadorUsado = viaExtra === 'leve' || viaExtra === 'nick'
+      ? modificadorDanoDoExtra({
+          modificadorDigitado: modificador,
+          ataque,
+          atributos: encontro.perfilTreino?.atributos,
+          estiloDuasArmas: encontro.perfilTreino?.estiloDuasArmas,
+        })
+      : modificador;
 
     if (quantidade < 1 || quantidade > 100 || faces < 2 || faces > 1000) {
       setSimulacaoCombate(atual => ({
@@ -634,7 +654,7 @@ export default function useSimulacaoCombate({
       : [];
 
     const danoBase = acertou
-      ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificador))
+      ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, modificadorUsado))
       : 0;
 
     const dadosHex = acertou && encontro.hexAtivo &&
@@ -674,6 +694,7 @@ export default function useSimulacaoCombate({
             ...encontro,
             golpeArdilosoPendente: {
               ataque, rajada, peloEco: viaEco, dadosAtaque, total, opcoes: opcoesArdilosas, encarnacao: viaEncarnacao,
+              extra: viaExtra,
             },
           },
         };
@@ -736,11 +757,13 @@ export default function useSimulacaoCombate({
       nome: ataque.nome,
       peloEco: viaEco,
       encarnacao: viaEncarnacao,
+      extra: viaExtra,
+      leve: ataqueEhLeve(ataque),
       alvoId: encontro.alvoSelecionadoId,
       corpoACorpo: /^(?:corpo a corpo|melee)$/i.test(ataque.alcanceTipo ?? ataque.tipo ?? ''),
       dadosAtaque,
       dadosDano,
-      modificadorDano: modificador,
+      modificadorDano: modificadorUsado,
       dadosHex,
       total,
       acertou,
@@ -764,6 +787,9 @@ export default function useSimulacaoCombate({
             usosEncarnacao: encontro.usosEncarnacao - 1,
             encarnacaoUsadaNaRodada: true,
           }),
+          ...(viaExtra === 'leve' && { acaoBonusUsada: 'ataque-leve', ataqueLeveExtraUsado: true }),
+          ...(viaExtra === 'nick' && { ataqueLeveExtraUsado: true }),
+          ...(viaExtra === 'bonus' && { acaoBonusUsada: 'golpe-bonus' }),
           lamentosPendentes: danoFurtivo > 0 &&
           encontro.usosLamentos > 0 &&
           encontro.alvos.some(alvo =>
@@ -809,10 +835,10 @@ export default function useSimulacaoCombate({
             dano,
             maestria: maestriaDoAtaque(ataque, encontro.perfilTreino?.maestrias),
           }),
-          ataqueAbertura: rajada || encontro.ataqueAbertura
+          ataqueAbertura: rajada || encontro.ataqueAbertura || viaExtra
             ? encontro.ataqueAbertura
             : resultado,
-          ataquesAcaoExtras: !rajada && encontro.ataqueAbertura
+          ataquesAcaoExtras: !rajada && (encontro.ataqueAbertura || viaExtra)
             ? [...ataquesAcaoExtras, resultado]
             : ataquesAcaoExtras,
           golpesRajada: rajada
@@ -1959,6 +1985,7 @@ export default function useSimulacaoCombate({
           acaoBonusUsada: null,
           furtivoUsadoNaRodada: false,
           encarnacaoUsadaNaRodada: false,
+          ataqueLeveExtraUsado: false,
           golpeAtordoanteUsado: false,
           moveuNesteTurno: false,
           miraFirmePendente: false,

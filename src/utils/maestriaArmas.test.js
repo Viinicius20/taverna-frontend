@@ -1,5 +1,6 @@
 import {
   maestriasDaFicha, maestriaDoAtaque, vexAtivoContra, proximoEstadoVex,
+  armaDoAtaque, ataqueEhLeve, ARMAS_PARA_SELECAO,
 } from './maestriaArmas';
 
 test('lê a maestria em português e inglês, de texto ou objeto', () => {
@@ -81,4 +82,37 @@ test('não altera o objeto original', () => {
   proximoEstadoVex({ vexPorAlvo: vex, alvoId: 'a1', rodada: 4, acertou: false, dano: 0, maestria: null });
 
   expect(vex).toEqual({ a1: { ateRodada: 4 } });
+});
+
+test('o campo arma do ataque manda; sem ele vale o nome', () => {
+  expect(armaDoAtaque({ nome: 'Minha lâmina', arma: 'rapier' }).id).toBe('rapier');
+  expect(armaDoAtaque({ nome: 'Rapieira +1' }).id).toBe('rapier');
+  expect(armaDoAtaque({ nome: 'Lança de Montaria' }).id).toBe('lance');
+  expect(armaDoAtaque({ nome: 'Lança' }).id).toBe('spear');
+  expect(armaDoAtaque({ nome: 'Balance' })).toBeNull();
+  expect(armaDoAtaque({ nome: 'Minha lâmina', arma: 'inexistente' })).toBeNull();
+  expect(armaDoAtaque({})).toBeNull();
+});
+
+test('a maestria usa o tipo da arma escolhido no ataque', () => {
+  expect(maestriaDoAtaque({ nome: 'Minha lâmina', arma: 'rapier' }, ['Rapieira'])).toBe('vex');
+  expect(maestriaDoAtaque({ nome: 'Minha lâmina', arma: 'rapier' }, ['Adaga'])).toBeNull();
+  expect(maestriaDoAtaque({ nome: 'Rapieira', arma: 'dagger' }, ['Rapieira'])).toBeNull();
+});
+
+test('leve vem da arma e pode ser forçado no ataque', () => {
+  expect(ataqueEhLeve({ nome: 'Adaga' })).toBe(true);
+  expect(ataqueEhLeve({ nome: 'Rapieira' })).toBe(false);
+  expect(ataqueEhLeve({ nome: 'Minha faca', arma: 'dagger' })).toBe(true);
+  expect(ataqueEhLeve({ nome: 'Adaga', leve: false })).toBe(false);
+  expect(ataqueEhLeve({ nome: 'Faca', leve: true })).toBe(true);
+  expect(ataqueEhLeve({ nome: 'Garras de Gato' })).toBe(false);
+});
+
+test('a lista do seletor de arma tem id e rótulo únicos', () => {
+  const ids = ARMAS_PARA_SELECAO.map(arma => arma.id);
+
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ARMAS_PARA_SELECAO.every(arma => arma.rotulo)).toBe(true);
+  expect(ids).toContain('shortsword');
 });
