@@ -1,6 +1,10 @@
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
 import { ehGolpeDesarmado, nivelNaClasse, podeUsarGolpeAtordoante, temTecnicaMaoAberta } from '../utils/habilidadesTreino';
 import { podeAtaqueExtra } from '../utils/ataquesExtras';
+import {
+  podeSurtoDeAcao, podeSegundoFolego, aplicarSurtoDeAcao,
+  aplicarSegundoFolego, aplicarMovimentoTatico,
+} from '../utils/guerreiro';
 
 
 export default function AcoesDoTreino({
@@ -24,6 +28,13 @@ export default function AcoesDoTreino({
     const recurso = encontro.recursoRajada;
 
     const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));
+    const nivelGuerreiro = nivelNaClasse(encontro.perfilTreino?.classes, 'fighter');
+
+    // Aplica uma transformação pura do encontro (ver utils/guerreiro.js).
+    const atualizarEncontro = transformar => setSimulacaoCombate(atual => {
+      const proximo = atual?.encontro ? transformar(atual.encontro) : null;
+      return proximo ? { ...atual, encontro: proximo } : atual;
+    });
 
     const golpeRajada = encontro.golpesRajada?.at(-1);
     const podeUsarMaoAberta = encontro.faseIniciativa === 'jogador' &&
@@ -79,6 +90,22 @@ export default function AcoesDoTreino({
         disponivel: podeTeleportar,
         executar: () => conjurarPassoNebulosoSimulacao('afastar', distanciaPedida),
     },
+    {
+        id: 'surto-de-acao',
+        rotulo: `Surto de Ação · ${encontro.usosSurto ?? 0} uso(s)`,
+        visivel: nivelGuerreiro >= 2,
+        disponivel: podeSurtoDeAcao(encontro),
+        executar: () => atualizarEncontro(aplicarSurtoDeAcao),
+    },
+    {
+        id: 'segundo-folego',
+        rotulo: `Segundo Fôlego · ${encontro.usosSegundoFolego ?? 0} uso(s) · ação bônus`,
+        visivel: nivelGuerreiro >= 1,
+        disponivel: podeSegundoFolego(encontro),
+        executar: () => atualizarEncontro(atual => aplicarSegundoFolego(
+          atual, faces => 1 + Math.floor(Math.random() * faces)
+        )),
+    },
     ].filter(acao => acao.visivel);
 
   return (
@@ -86,6 +113,59 @@ export default function AcoesDoTreino({
       {encontro.miraFirmePendente && (
         <p role="status">Mira Firme · vantagem no próximo ataque</p>
       )}
+      {encontro.surtoNoTurno && (
+        <p role="status">Surto de Ação · segunda ação neste turno</p>
+      )}
+      {encontro.acaoBonusUsada === 'segundo-folego' && encontro.registroSegundoFolego && (
+        <p role="status">
+          Segundo Fôlego · 1d10 ({encontro.registroSegundoFolego.dado}) + {encontro.registroSegundoFolego.nivel}
+          {' = '}{encontro.registroSegundoFolego.cura} PV
+          {' · '}{encontro.registroSegundoFolego.antes} → {encontro.registroSegundoFolego.depois}
+        </p>
+      )}
+      {encontro.movimentoTaticoPendente && (() => {
+        const limiteTatico = encontro.movimentoTaticoPendente.metros;
+        const valorTatico = simulacaoCombate.distanciaMovimentoTatico ?? String(limiteTatico);
+
+        return (
+          <fieldset className="space-y-2 border border-[#c8a84b40] p-3">
+            <legend>Movimento Tático</legend>
+            <p>Mova-se até {limiteTatico} m sem provocar ataques de oportunidade.</p>
+            <label className="flex items-center gap-2">
+              Distância (m)
+              <input
+                type="number"
+                min="0.1"
+                max={limiteTatico}
+                step="any"
+                value={valorTatico}
+                onChange={e => {
+                  const distanciaMovimentoTatico = e.target.value;
+                  setSimulacaoCombate(atual => ({ ...atual, distanciaMovimentoTatico }));
+                }}
+                className="w-20 rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1"
+              />
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => atualizarEncontro(
+                atual => aplicarMovimentoTatico(atual, 'aproximar', valorTatico)
+              )}>
+                Aproximar
+              </button>
+              <button type="button" onClick={() => atualizarEncontro(
+                atual => aplicarMovimentoTatico(atual, 'afastar', valorTatico)
+              )}>
+                Afastar
+              </button>
+              <button type="button" onClick={() => atualizarEncontro(
+                atual => aplicarMovimentoTatico(atual, 'ficar')
+              )}>
+                Ficar onde está
+              </button>
+            </div>
+          </fieldset>
+        );
+      })()}
       {simulacaoCombate?.encontro && (() => {
         const encontro = simulacaoCombate.encontro;
         const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));

@@ -15,6 +15,10 @@ import {
 } from '../utils/maestriaArmas';
 import { podeAtaqueExtra, modificadorDanoDoExtra, temEstiloDuasArmas } from '../utils/ataquesExtras';
 import { calcularCaTreino } from '../utils/caTreino';
+import {
+  usosDoSurtoDeAcao, usosDoSegundoFolego, limiteAtaquesDoTurno,
+  podeLiberarEncarnacao, acoesDeAtaqueNoTurno, encarnacoesNaRodada,
+} from '../utils/guerreiro';
 import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
 import { aplicarResistenciaTreino } from '../utils/danoTreino';
 import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
@@ -237,6 +241,21 @@ export default function useSimulacaoCombate({
               .catch(() => null)
           : null;
 
+      const nivelGuerreiro = nivelNaClasse(perfilTreino.classes, 'fighter');
+      const buscarMecanicaDoCompendio = slug =>
+        Promise.resolve(api.get('/compendio', {
+          params: { edicao: edicao2024 ? '2024' : '2014', slug },
+        }))
+          .then(resposta => resposta?.data?.data?.[0]?.mecanica ?? null)
+          .catch(() => null);
+
+      const mecanicaSurtoDeAcao = nivelGuerreiro >= 2
+        ? await buscarMecanicaDoCompendio('action-surge')
+        : null;
+      const mecanicaSegundoFolego = nivelGuerreiro >= 1
+        ? await buscarMecanicaDoCompendio('fighter-second-wind')
+        : null;
+
       const temFantasma = perfilTreino.classes.some(classe => {
       const subclasse = String(classe.subclasse ?? '').trim().toLowerCase();
 
@@ -321,6 +340,11 @@ export default function useSimulacaoCombate({
           perfilTreino,
           usosEncarnacao: usosEncarnação,
           ecoCavaleiro: null,
+          usosSurto: usosDoSurtoDeAcao({ nivelGuerreiro, mecanica: mecanicaSurtoDeAcao }),
+          usosSegundoFolego: usosDoSegundoFolego({
+            nivelGuerreiro, edicao2024, mecanica: mecanicaSegundoFolego,
+          }),
+          pvJogadorInicial: pvJogador,
           salvaguardasTreino,
           mecanicaLamentos,
           usosLamentos: mecanicaLamentos?.usos_por_descanso_longo === 'proficiencia'
@@ -532,7 +556,7 @@ export default function useSimulacaoCombate({
     const ataquesAcaoExtras = encontro.ataquesAcaoExtras ?? [];
     const ataquesFeitos = Number(Boolean(encontro.ataqueAbertura)) +
       ataquesAcaoExtras.filter(golpe => !golpe.encarnacao && !golpe.extra).length;
-    const limite = encontro.limiteAtaquesAcao ?? 1;
+    const limite = limiteAtaquesDoTurno(encontro);
 
     if (viaExtra) {
       if (
@@ -544,15 +568,13 @@ export default function useSimulacaoCombate({
       ) return;
     } else if (viaEncarnacao) {
       if (
-        rajada || !encontro.ataqueAbertura ||
-        encontro.encarnacaoUsadaNaRodada ||
-        !(encontro.usosEncarnacao > 0) ||
+        rajada || !podeLiberarEncarnacao(encontro) ||
         !ataqueCorpoACorpoNoTreino(ataque)
       ) return;
     } else if (
       rajada
         ? !(encontro.golpesRajadaRestantes > 0)
-        : encontro.rajadaUsada || ataquesFeitos >= limite
+        : (encontro.rajadaUsada && !encontro.surtoNoTurno) || ataquesFeitos >= limite
     ) return;
 
     const bonus = Number(ataque.bonus || 0);
@@ -785,7 +807,9 @@ export default function useSimulacaoCombate({
           ...encontro,
           ...(viaEncarnacao && {
             usosEncarnacao: encontro.usosEncarnacao - 1,
-            encarnacaoUsadaNaRodada: true,
+            encarnacoesNaRodada: encarnacoesNaRodada(encontro) + 1,
+            encarnacaoUsadaNaRodada:
+              encarnacoesNaRodada(encontro) + 1 >= acoesDeAtaqueNoTurno(encontro),
           }),
           ...(viaExtra === 'leve' && { acaoBonusUsada: 'ataque-leve', ataqueLeveExtraUsado: true }),
           ...(viaExtra === 'nick' && { ataqueLeveExtraUsado: true }),
@@ -1281,7 +1305,13 @@ export default function useSimulacaoCombate({
 
       return {
         ...atual,
-        encontro: { ...encontro, faseIniciativa: 'depois', retiradaArdilosaPendente: null, lamentosPendentes: null },
+        encontro: {
+          ...encontro,
+          faseIniciativa: 'depois',
+          retiradaArdilosaPendente: null,
+          lamentosPendentes: null,
+          movimentoTaticoPendente: null,
+        },
       };
     });
   }
@@ -1985,6 +2015,9 @@ export default function useSimulacaoCombate({
           acaoBonusUsada: null,
           furtivoUsadoNaRodada: false,
           encarnacaoUsadaNaRodada: false,
+          encarnacoesNaRodada: 0,
+          surtoNoTurno: false,
+          movimentoTaticoPendente: null,
           ataqueLeveExtraUsado: false,
           golpeAtordoanteUsado: false,
           moveuNesteTurno: false,
