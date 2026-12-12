@@ -94,14 +94,14 @@ test('Nick faz o extra dentro da ação Atacar, sem gastar ação bônus nem vag
   expect(e.ataqueLeveExtraUsado).toBe(true);
   expect(e.ataquesAcaoExtras[0].extra).toBe('nick');
 
-  atacar(hook, adaga); // segundo ataque normal do Ataque Extra
+  atacar(hook, adaga); 
   e = enc(hook);
   expect(e.ataquesAcaoExtras).toHaveLength(2);
 
-  atacar(hook, adaga); // já usou os 2 ataques normais
+  atacar(hook, adaga); 
   expect(enc(hook).ataquesAcaoExtras).toHaveLength(2);
 
-  atacar(hook, adaga, 'leve'); // o extra leve já foi gasto no Nick
+  atacar(hook, adaga, 'leve'); 
   expect(enc(hook).ataquesAcaoExtras).toHaveLength(2);
 });
 

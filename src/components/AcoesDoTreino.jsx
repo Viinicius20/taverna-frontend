@@ -299,5 +299,5 @@ export default function AcoesDoTreino({
         </div>
         )}
     </div>
-);
+  );
 }

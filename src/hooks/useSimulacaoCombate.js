@@ -624,16 +624,6 @@ export default function useSimulacaoCombate({
       (alvoCaido && encontro.distancia > 1.5)
     );
 
-    console.log('[Vex]', {
-      ataque: ataque.nome,
-      arma: ataque.arma,
-      maestrias: encontro.perfilTreino?.maestrias,
-      maestria: maestriaDoAtaque(ataque, encontro.perfilTreino?.maestrias),
-      vexPorAlvo: encontro.vexPorAlvo,
-      rodada,
-      temVantagem,
-      temDesvantagem,
-    });
     const dadosAtaque = pendente?.dadosAtaque ?? [rolarDado(20)];
 
     if (!pendente && temVantagem !== temDesvantagem) {
