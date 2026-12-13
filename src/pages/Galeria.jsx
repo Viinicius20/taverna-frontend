@@ -490,13 +490,17 @@ const handleResizeEnd = async () => {
               <div className="border border-[#c8a84b30] bg-[#161410] p-4 mb-6 flex items-center gap-4">
                 <img src={imagemRevelada.url} alt={imagemRevelada.name}
                   className="w-16 h-16 object-cover" style={{ borderRadius: '2px' }} />
-                <div className="flex-1">
+                <div className="min-w-0">
                   <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px]">REVELADA AGORA</p>
-                  <p className="text-[#e8e0d0] text-sm mt-1">{imagemRevelada.name}</p>
+                  <p className="text-[#e8e0d0] text-sm mt-1 [overflow-wrap:anywhere]">
+                    {imagemRevelada.name}
+                  </p>
                 </div>
-                <button onClick={() => esconderImagem(imagemRevelada.id)}
-                  className="border border-[#c8a84b30] text-[#8a7e68] px-4 py-2 text-xs hover:border-[#c8a84b60] hover:text-[#c8a84b] transition-colors"
-                  style={{ ...cinzel, borderRadius: '2px' }}>
+                <button
+                  onClick={() => esconderImagem(imagemRevelada.id)}
+                  className="col-span-full justify-self-start sm:col-span-1 border border-[#c8a84b30] text-[#8a7e68] px-4 py-2 text-xs hover:border-[#c8a84b60] hover:text-[#c8a84b] transition-colors"
+                  style={{ ...cinzel, borderRadius: '2px' }}
+                >
                   Esconder
                 </button>
               </div>
@@ -609,205 +613,205 @@ const handleResizeEnd = async () => {
 
       {/* ABA HANDOUTS */}
       {aba === 'handouts' && (
-  <div>
-    {/* Gerar com IA */}
-    <div className="border border-[#c8a84b30] bg-[#161410] mb-6 p-6">
-      <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] block mb-2">GERAR DOCUMENTO COM IA</label>
-      <div className="flex flex-wrap gap-2 mb-3">
-  {Object.entries(TIPOS_DOC).map(([id, t]) => (
-    <button key={id} type="button" onClick={() => setTipoHandout(id)}
-      className="px-3 py-1 text-xs border transition-colors"
-      style={{
-        ...cinzel, borderRadius: '2px',
-        borderColor: tipoHandout === id ? t.cor : '#c8a84b20',
-        color: tipoHandout === id ? t.cor : '#6a6050',
-        backgroundColor: tipoHandout === id ? `${t.cor}18` : 'transparent',
-        }}>
-        {t.label}
-        </button>
-      ))}
-      </div>
-      <input value={remetente} onChange={e => setRemetente(e.target.value)} maxLength={80}
-       placeholder="Remetente (opcional): ex: Capitão da Guarda, Culto da Estigma" aria-label="Remetente (opcional): ex: Capitão da Guarda, Culto da Estigma"
-        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full mb-3 focus:outline-none focus:border-[#c8a84b50] text-sm"
-        style={{ borderRadius: '2px' }} />
-      <textarea value={descricaoHandout} onChange={e => setDescricaoHandout(e.target.value)}
-        placeholder="Ex: uma carta de amor nunca entregue, escondida há 20 anos..." aria-label="Ex: uma carta de amor nunca entregue, escondida há 20 anos..."
-        rows={2}
-        className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full mb-3 focus:outline-none focus:border-[#c8a84b50] resize-none text-sm"
-        style={{ borderRadius: '2px' }} />
-      <button onClick={gerarHandout} disabled={!descricaoHandout.trim() || gerandoHandout}
-        className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
-        style={{ ...cinzel, borderRadius: '2px' }}>
-        {gerandoHandout ? 'Gerando...' : 'Gerar →'}
-      </button>
-    </div>
-
-    {/* Lista */}
-    <div className="space-y-2">
-      {handouts.length === 0 ? (
-        <p className="text-[#8a7e68] text-sm text-center py-8">Nenhum handout ainda.</p>
-      ) : (
-        handouts.map(h => (
-          <div key={h.id} className="border border-[#c8a84b15] bg-[#161410] p-4"
-            style={{ borderRadius: '2px', borderLeft: `4px solid ${tipoDoc(h.category).cor}` }}>
-             <div className="flex items-center justify-between mb-2">
-            <span className="text-xs border px-2 py-0.5"
-             style={{ borderRadius: '2px', ...cinzel, borderColor: `${tipoDoc(h.category).cor}60`, color: tipoDoc(h.category).cor }}>
-             {tipoDoc(h.category).label}
-            </span>
-              <div className="flex gap-2">
-                {h.revealed && (
-                  <p style={cinzel} className="text-[#4a8a4a] text-xs tracking-[2px] mb-2">VISÍVEL PARA TODOS</p>
-                )}
-                <EnviarHandout handoutId={h.id} personagens={personagens} onEnviado={buscarImagens} /> <CofreHandout handout={h} onMudou={buscarImagens} />
-                <button onClick={() => deletarHandout(h.id)}
-                  className="text-xs border border-red-600 text-red-600 px-2 py-0.5 hover:bg-red-600 hover:text-white transition-colors"
-                  style={{ borderRadius: '2px', ...cinzel }}>
-                  DELETAR
-                </button>
-              </div>
+        <div>
+          {/* Gerar com IA */}
+          <div className="border border-[#c8a84b30] bg-[#161410] mb-6 p-6">
+            <label style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px] block mb-2">GERAR DOCUMENTO COM IA</label>
+            <div className="flex flex-wrap gap-2 mb-3">
+        {Object.entries(TIPOS_DOC).map(([id, t]) => (
+          <button key={id} type="button" onClick={() => setTipoHandout(id)}
+            className="px-3 py-1 text-xs border transition-colors"
+            style={{
+              ...cinzel, borderRadius: '2px',
+              borderColor: tipoHandout === id ? t.cor : '#c8a84b20',
+              color: tipoHandout === id ? t.cor : '#6a6050',
+              backgroundColor: tipoHandout === id ? `${t.cor}18` : 'transparent',
+              }}>
+              {t.label}
+              </button>
+            ))}
             </div>
-            {isMestre && <VincularPistaHandout handoutId={h.id} />}
-            {h.url ? (
-              <img src={h.url} alt="handout" className="w-full rounded" />
+            <input value={remetente} onChange={e => setRemetente(e.target.value)} maxLength={80}
+            placeholder="Remetente (opcional): ex: Capitão da Guarda, Culto da Estigma" aria-label="Remetente (opcional): ex: Capitão da Guarda, Culto da Estigma"
+              className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full mb-3 focus:outline-none focus:border-[#c8a84b50] text-sm"
+              style={{ borderRadius: '2px' }} />
+            <textarea value={descricaoHandout} onChange={e => setDescricaoHandout(e.target.value)}
+              placeholder="Ex: uma carta de amor nunca entregue, escondida há 20 anos..." aria-label="Ex: uma carta de amor nunca entregue, escondida há 20 anos..."
+              rows={2}
+              className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 w-full mb-3 focus:outline-none focus:border-[#c8a84b50] resize-none text-sm"
+              style={{ borderRadius: '2px' }} />
+            <button onClick={gerarHandout} disabled={!descricaoHandout.trim() || gerandoHandout}
+              className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30"
+              style={{ ...cinzel, borderRadius: '2px' }}>
+              {gerandoHandout ? 'Gerando...' : 'Gerar →'}
+            </button>
+          </div>
+
+          {/* Lista */}
+          <div className="space-y-2">
+            {handouts.length === 0 ? (
+              <p className="text-[#8a7e68] text-sm text-center py-8">Nenhum handout ainda.</p>
             ) : (
-                 <p className="text-[#a09880] text-sm whitespace-pre-wrap leading-relaxed">{limparTexto(h.text_content)}</p>
+              handouts.map(h => (
+                <div key={h.id} className="border border-[#c8a84b15] bg-[#161410] p-4"
+                  style={{ borderRadius: '2px', borderLeft: `4px solid ${tipoDoc(h.category).cor}` }}>
+                  <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs border px-2 py-0.5"
+                  style={{ borderRadius: '2px', ...cinzel, borderColor: `${tipoDoc(h.category).cor}60`, color: tipoDoc(h.category).cor }}>
+                  {tipoDoc(h.category).label}
+                  </span>
+                    <div className="flex gap-2">
+                      {h.revealed && (
+                        <p style={cinzel} className="text-[#4a8a4a] text-xs tracking-[2px] mb-2">VISÍVEL PARA TODOS</p>
+                      )}
+                      <EnviarHandout handoutId={h.id} personagens={personagens} onEnviado={buscarImagens} /> <CofreHandout handout={h} onMudou={buscarImagens} />
+                      <button onClick={() => deletarHandout(h.id)}
+                        className="text-xs border border-red-600 text-red-600 px-2 py-0.5 hover:bg-red-600 hover:text-white transition-colors"
+                        style={{ borderRadius: '2px', ...cinzel }}>
+                        DELETAR
+                      </button>
+                    </div>
+                  </div>
+                  {isMestre && <VincularPistaHandout handoutId={h.id} />}
+                  {h.url ? (
+                    <img src={h.url} alt="handout" className="w-full rounded" />
+                  ) : (
+                      <p className="text-[#a09880] text-sm whitespace-pre-wrap leading-relaxed">{limparTexto(h.text_content)}</p>
+                  )}
+                </div>
+              ))
             )}
           </div>
-        ))
+        </div>
       )}
-    </div>
-  </div>
-)}
 
       {/* MODO MAPA */}
-{modoMapa && mapaAtivo && (
-  <div className="fixed inset-0 bg-[#0f0e0c] z-50 flex flex-col">
-    {/* Header */}
-    <div className="flex items-center justify-between px-4 py-3 border-b border-[#c8a84b20] bg-[#161410]">
-      <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">🎯 MODO MAPA — {mapaAtivo.name}</p>
-      <button onClick={() => setModoMapa(false)}
-        className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">✕</button>
-    </div>
+      {modoMapa && mapaAtivo && (
+        <div className="fixed inset-0 bg-[#0f0e0c] z-50 flex flex-col">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[#c8a84b20] bg-[#161410]">
+            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">🎯 MODO MAPA — {mapaAtivo.name}</p>
+            <button onClick={() => setModoMapa(false)}
+              className="text-[#8a7e68] hover:text-[#c8a84b] text-xl transition-colors">✕</button>
+          </div>
 
-    <div className="flex flex-1 overflow-hidden">
+        <div className="flex flex-1 overflow-hidden">
       {/* Mapa */}
-<div className="flex-1 relative overflow-hidden flex items-center justify-center bg-black"
-  onDragOver={e => e.preventDefault()}
-  onDrop={async e => {
-    e.preventDefault();
-    const tokenId = e.dataTransfer.getData('tokenId');
-    const tokenUrl = e.dataTransfer.getData('tokenUrl');
-    const container = document.getElementById('mapa-container');
-    const rect = container.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    try {
-      const res = await api.post('/map-tokens', {
-        campaign_id: CAMPANHA_ID,
-        map_id: mapaAtivo.id,
-        token_id: tokenId,
-        token_url: tokenUrl,
-        x: Math.round(x),
-        y: Math.round(y),
-        label: '',
-        scale: 1.0,
-        rotation: 0
-      });
-      setTokensNoMapa(prev => [...prev, res.data.data]);
-    } catch (error) {
-      console.error("Erro ao adicionar token:", error);
-    }
-  }}>
-  <div className="relative" id="mapa-container">
-    <img 
-      src={mapaAtivo.url} 
-      alt={mapaAtivo.name} 
-      className="block max-w-full"
-      style={{ maxHeight: 'calc(100vh - 60px)' }}
-    />
-    {tokensNoMapa.map(t => (
-      <div
-        key={t.id}
-        data-token-id={t.id}
-        style={{
-          position: 'absolute',
-          left: `${t.x}%`,
-          top: `${t.y}%`,
-          transform: `translate(-50%, -50%) scale(${t.scale || 1}) rotate(${t.rotation || 0}deg)`,
-          transformOrigin: 'center',
-          cursor: 'grab',
-          pointerEvents: 'auto'
-        }}
-        draggable
-        onDragEnd={async e => {
-          const container = document.getElementById('mapa-container');
-          const rect = container.getBoundingClientRect();
-          const x = ((e.clientX - rect.left) / rect.width) * 100;
-          const y = ((e.clientY - rect.top) / rect.height) * 100;
-          await api.patch(`/map-tokens/${t.id}/position`, { x, y });
-          setTokensNoMapa(prev => prev.map(tk => tk.id === t.id ? { ...tk, x, y } : tk));
-        }}
-      >
-        <div className="relative">
-          <img src={t.token_url} alt="" className="w-10 h-10 rounded-full border-2 border-[#c8a84b]" />
-          <div
-            className="absolute -top-6 left-1/2 -translate-x-1/2 w-6 h-6 bg-blue-500 hover:bg-blue-600 rounded-full border-2 border-white cursor-pointer flex items-center justify-center text-sm shadow-lg z-20 select-none"
-            onMouseDown={(e) => handleRotationStart(e, t.id)}>
-            ↻
+        <div className="flex-1 relative overflow-hidden flex items-center justify-center bg-black"
+          onDragOver={e => e.preventDefault()}
+          onDrop={async e => {
+            e.preventDefault();
+            const tokenId = e.dataTransfer.getData('tokenId');
+            const tokenUrl = e.dataTransfer.getData('tokenUrl');
+            const container = document.getElementById('mapa-container');
+            const rect = container.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            try {
+              const res = await api.post('/map-tokens', {
+                campaign_id: CAMPANHA_ID,
+                map_id: mapaAtivo.id,
+                token_id: tokenId,
+                token_url: tokenUrl,
+                x: Math.round(x),
+                y: Math.round(y),
+                label: '',
+                scale: 1.0,
+                rotation: 0
+              });
+              setTokensNoMapa(prev => [...prev, res.data.data]);
+            } catch (error) {
+              console.error("Erro ao adicionar token:", error);
+            }
+          }}>
+          <div className="relative" id="mapa-container">
+            <img 
+              src={mapaAtivo.url} 
+              alt={mapaAtivo.name} 
+              className="block max-w-full"
+              style={{ maxHeight: 'calc(100vh - 60px)' }}
+            />
+            {tokensNoMapa.map(t => (
+              <div
+                key={t.id}
+                data-token-id={t.id}
+                style={{
+                  position: 'absolute',
+                  left: `${t.x}%`,
+                  top: `${t.y}%`,
+                  transform: `translate(-50%, -50%) scale(${t.scale || 1}) rotate(${t.rotation || 0}deg)`,
+                  transformOrigin: 'center',
+                  cursor: 'grab',
+                  pointerEvents: 'auto'
+                }}
+                draggable
+                onDragEnd={async e => {
+                  const container = document.getElementById('mapa-container');
+                  const rect = container.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * 100;
+                  const y = ((e.clientY - rect.top) / rect.height) * 100;
+                  await api.patch(`/map-tokens/${t.id}/position`, { x, y });
+                  setTokensNoMapa(prev => prev.map(tk => tk.id === t.id ? { ...tk, x, y } : tk));
+                }}
+              >
+                <div className="relative">
+                  <img src={t.token_url} alt="" className="w-10 h-10 rounded-full border-2 border-[#c8a84b]" />
+                  <div
+                    className="absolute -top-6 left-1/2 -translate-x-1/2 w-6 h-6 bg-blue-500 hover:bg-blue-600 rounded-full border-2 border-white cursor-pointer flex items-center justify-center text-sm shadow-lg z-20 select-none"
+                    onMouseDown={(e) => handleRotationStart(e, t.id)}>
+                    ↻
+                  </div>
+                  <div
+                    className="absolute bottom-[-8px] right-[-8px] w-5 h-5 bg-green-500 hover:bg-green-600 rounded-full border-2 border-white cursor-nwse-resize shadow-lg z-20"
+                    onMouseDown={(e) => handleResizeStart(e, t.id)}>
+                    ⤢
+                  </div>
+                  {t.label && (
+                    <p style={cinzel} className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-white text-xs whitespace-nowrap bg-black bg-opacity-70 px-1">
+                      {t.label}
+                    </p>
+                  )}
+                  <button
+                    onClick={() => api.delete(`/map-tokens/${t.id}`).then(() => setTokensNoMapa(prev => prev.filter(tk => tk.id !== t.id)))}
+                    className="absolute -top-1 -right-1 w-4 h-4 bg-red-900 text-white text-xs rounded-full flex items-center justify-center">
+                    ×
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-          <div
-            className="absolute bottom-[-8px] right-[-8px] w-5 h-5 bg-green-500 hover:bg-green-600 rounded-full border-2 border-white cursor-nwse-resize shadow-lg z-20"
-            onMouseDown={(e) => handleResizeStart(e, t.id)}>
-            ⤢
-          </div>
-          {t.label && (
-            <p style={cinzel} className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-white text-xs whitespace-nowrap bg-black bg-opacity-70 px-1">
-              {t.label}
-            </p>
-          )}
-          <button
-            onClick={() => api.delete(`/map-tokens/${t.id}`).then(() => setTokensNoMapa(prev => prev.filter(tk => tk.id !== t.id)))}
-            className="absolute -top-1 -right-1 w-4 h-4 bg-red-900 text-white text-xs rounded-full flex items-center justify-center">
-            ×
-          </button>
         </div>
-      </div>
-    ))}
-  </div>
-</div>
 
       {/* Sidebar tokens */}
-<div className="w-48 bg-[#161410] border-l border-[#c8a84b20] overflow-y-auto p-3">
-  <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-3">TOKENS</p>
-  <input
-    placeholder="Buscar..." aria-label="Buscar..."
-    onChange={e => setBuscaToken(e.target.value)}
-    className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-2 py-1 text-xs w-full focus:outline-none focus:border-[#c8a84b50] mb-3 placeholder-[#3a3020]"
-    style={{ borderRadius: '2px' }}
-  />
-  <div className="grid grid-cols-2 gap-2">
-    {tokens
-      .filter(t => !buscaToken || t.category?.toLowerCase().includes(buscaToken.toLowerCase()) || t.name?.toLowerCase().includes(buscaToken.toLowerCase()))
-      .map(token => (
-            <div key={token.id}
-              draggable
-              onDragStart={e => {
-                e.dataTransfer.setData('tokenId', token.id);
-                e.dataTransfer.setData('tokenUrl', token.url);
-              }}
-              className="flex flex-col items-center gap-1 cursor-grab">
-              <img src={token.url} alt={token.name}
-                className="w-12 h-12 rounded-full object-cover border border-[#c8a84b20]" />
-              <p style={cinzel} className="text-[#8a7e68] text-xs text-center truncate w-full">{token.category}</p>
+      <div className="w-48 bg-[#161410] border-l border-[#c8a84b20] overflow-y-auto p-3">
+        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-3">TOKENS</p>
+        <input
+          placeholder="Buscar..." aria-label="Buscar..."
+          onChange={e => setBuscaToken(e.target.value)}
+          className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-2 py-1 text-xs w-full focus:outline-none focus:border-[#c8a84b50] mb-3 placeholder-[#3a3020]"
+          style={{ borderRadius: '2px' }}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          {tokens
+            .filter(t => !buscaToken || t.category?.toLowerCase().includes(buscaToken.toLowerCase()) || t.name?.toLowerCase().includes(buscaToken.toLowerCase()))
+            .map(token => (
+                  <div key={token.id}
+                    draggable
+                    onDragStart={e => {
+                      e.dataTransfer.setData('tokenId', token.id);
+                      e.dataTransfer.setData('tokenUrl', token.url);
+                    }}
+                    className="flex flex-col items-center gap-1 cursor-grab">
+                    <img src={token.url} alt={token.name}
+                      className="w-12 h-12 rounded-full object-cover border border-[#c8a84b20]" />
+                    <p style={cinzel} className="text-[#8a7e68] text-xs text-center truncate w-full">{token.category}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
-)}
+      )}
 
       {imagemAberta && (
         <div className="fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-50"

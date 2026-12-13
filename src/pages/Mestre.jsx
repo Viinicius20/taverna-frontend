@@ -1846,7 +1846,7 @@ useEffect(() => {
                       <div>
                         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-2">RELAÇÃO COM OS JOGADORES</p>
                         <PainelReputacao tipo="npc" id={npc.id} pontos={npc.relation_score || 0} onMudou={recarregarNpcsSilencioso} />
-                      </div>~
+                      </div>
 
                       <div>
                         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-2">📖 APRESENTAR NO DIÁRIO</p>

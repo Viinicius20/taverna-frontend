@@ -109,6 +109,7 @@ export default function NesteLocal() {
   const hrefAtlas = `/atlas?local=${encodeURIComponent(localId || '')}`;
   const npcs = local?.npcs || [];
   const lendas = local?.lendas || [];
+  const favoresPendentes = atual?.favores ?? [];
 
   return (
     <section className="mb-4 rounded-sm border border-[#c8a84b30] bg-[#161410] p-4">
@@ -153,9 +154,9 @@ export default function NesteLocal() {
         <p className="text-sm text-[#9a8e78]">O local atual não foi encontrado no Atlas.</p>
       )}
 
-      {atual.favores.length > 0 && (
+      {favoresPendentes.length > 0 && (
         <ListaLocal titulo="Favores pendentes">
-          {atual.favores.map(favor => (
+          {favoresPendentes.map(favor => (
             <li key={favor.id}>
               <Link to={`/relacoes#vinculo-${favor.id}`} className={link}>
                 {favor.titulo}

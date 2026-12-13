@@ -3617,20 +3617,6 @@ useEffect(() => {
           <PedidosRolagemFicha key={id} personagemId={id} />
         )}
 
-        {!exportandoPDF && (
-          <select
-            aria-label="Aba da ficha"
-            value={abaAtiva}
-            onChange={e => setAbaAtiva(e.target.value)}
-            className="mb-4 w-full rounded-sm border border-[#c8a84b30] bg-[#161410] px-3 py-2 text-sm text-[#e8e0d0] sm:hidden"
-            style={cinzel}
-          >
-            {abasDaFicha.map(aba => (
-              <option key={aba.id} value={aba.id}>{aba.label}</option>
-            ))}
-          </select>
-        )}
-
         {/* NAVEGAÇÃO DE ABAS */}
         {!exportandoPDF && (
           <select

@@ -86,7 +86,7 @@ export default function Locais() {
       </nav>
 
       <div className="max-w-3xl mx-auto px-6 py-10">
-        <div className="flex items-center justify-between mb-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[4px] mb-2 opacity-70">MUNDO</p>
             <h1 style={cinzel} className="text-2xl text-[#f0e8d8] font-semibold">Locais</h1>
@@ -96,12 +96,15 @@ export default function Locais() {
             style={{ ...cinzel, borderRadius: '2px' }}>
             + Novo Local
           </button>
-          <div className="flex flex-wrap items-center gap-2 mb-6">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <span style={cinzel} className="text-[#8a7e68] text-xs tracking-[2px]">MODELOS:</span>
             {MODELOS.local.map(m => (
-              <button key={m.id} onClick={() => aplicarModeloLocal(m)}
+              <button
+                key={m.id}
+                onClick={() => aplicarModeloLocal(m)}
                 className="border border-[#c8a84b30] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b10] transition-colors"
-                style={{ ...cinzel, borderRadius: '2px' }}>
+                style={{ ...cinzel, borderRadius: '2px' }}
+              >
                 {m.emoji} {m.label}
               </button>
             ))}

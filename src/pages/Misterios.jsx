@@ -99,20 +99,20 @@ const visiveis = lista.filter(m =>
             placeholder="O que os jogadores sabem até agora (opcional)" aria-label="O que os jogadores sabem até agora (opcional)"
             className="bg-[#0f0e0c] border border-[#c8a84b20] px-3 py-2 text-sm focus:outline-none focus:border-[#c8a84b50] resize-none"
             style={{ borderRadius: '2px' }} />
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <label style={cinzel} className="text-[#9a8e78] text-xs">PISTAS NO TOTAL</label>
             <input type="number" min={1} max={50} value={total} onChange={e => setTotal(e.target.value)}
               className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#c8a84b] w-16 px-2 py-1 text-center text-sm focus:outline-none"
               style={{ borderRadius: '2px' }} />
-            <div className="flex flex-wrap gap-2">
+            <div className="grid w-full min-w-0 gap-2 sm:flex sm:w-auto sm:flex-1 sm:flex-wrap">
                 <select value={npcId} onChange={e => setNpcId(e.target.value)}
-                    className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm flex-1 min-w-40"
+                    className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm w-full min-w-0 sm:w-auto sm:flex-1"
                     style={{ borderRadius: '2px' }}>
                     <option value="">👤 Sem NPC ligado</option>
                     {npcs.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}
                 </select>
                 <select value={localId} onChange={e => setLocalId(e.target.value)}
-                    className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm flex-1 min-w-40"
+                    className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm w-full min-w-0 sm:w-auto sm:flex-1"
                     style={{ borderRadius: '2px' }}>
                     <option value="">📍 Sem local ligado</option>
                     {locais.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}

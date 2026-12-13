@@ -373,10 +373,14 @@ function iconeRelogio(nome) {
       </nav>
 
       <div className="max-w-3xl mx-auto px-6 py-10">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[4px] mb-2 opacity-70">MUNDO</p>
-            <h1 style={cinzel} className="text-2xl text-[#f0e8d8] font-semibold">Mundo Vivo</h1>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full sm:w-auto">
+            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[4px] mb-2 opacity-70">
+              MUNDO
+            </p>
+            <h1 style={cinzel} className="text-2xl text-[#f0e8d8] font-semibold">
+              Mundo Vivo
+            </h1>
           </div>
           {MODELOS.quest.map(m => (
             <button key={m.id} onClick={() => aplicarModeloQuest(m)}

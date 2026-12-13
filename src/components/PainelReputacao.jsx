@@ -73,36 +73,36 @@ async function apagarLog(logId) {
           style={{ left: `calc(${pos}% - 6px)`, backgroundColor: faixa.cor }} />
       </div>
 
-      <div className="flex gap-2">
+      <div className="grid grid-cols-[4rem_minmax(0,1fr)] gap-2 sm:grid-cols-[5rem_minmax(0,1fr)_auto]">
         <input type="number" value={delta} onChange={e => setDelta(e.target.value)}
           title="Pontos (negativo para perder)"
-          className="w-20 bg-[#0f0e0c] border border-[#c8a84b20] text-[#c8a84b] text-center px-2 py-2 text-sm focus:outline-none"
+          className="w-full min-w-0 bg-[#0f0e0c] border border-[#c8a84b20] text-[#c8a84b] text-center px-2 py-2 text-sm focus:outline-none"
           style={{ borderRadius: '2px' }} />
         <input value={motivo} onChange={e => setMotivo(e.target.value)} maxLength={300}
           placeholder="Motivo (ex: Salvou o capitão)" aria-label="Motivo (ex: Salvou o capitão)"
-          className="flex-1 bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm focus:outline-none focus:border-[#c8a84b50]"
+          className="w-full min-w-0 bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm focus:outline-none focus:border-[#c8a84b50]"
           style={{ borderRadius: '2px' }} />
         <button onClick={aplicar} disabled={!motivo.trim() || !Number(delta)}
-          className="bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs font-bold disabled:opacity-30"
+          className="bg-[#c8a84b] text-[#0f0e0c] px-4 py-2 text-xs font-bold disabled:opacity-30 col-span-full sm:col-span-1"
           style={{ ...cinzel, borderRadius: '2px' }}>Aplicar</button>
       </div>
       {erro && <p className="text-red-400 text-xs">{erro}</p>}
 
       {log.length > 0 && (
-  <div className="flex flex-col gap-1">
-    {log.map(h => (
-      <div key={h.id} className="flex items-start justify-between gap-2">
-        <p className="text-xs text-[#8a7e68]">
-          <span style={{ color: h.delta > 0 ? COR.aliada : COR.hostil }}>{h.delta > 0 ? '+' : ''}{h.delta}</span>
-          {' · '}{h.reason}
-          <span className="text-[#8a7e68]"> · {new Date(h.created_at).toLocaleDateString('pt-BR')}{h.source === 'evento' ? ' · evento' : ''}</span>
-        </p>
-        <button onClick={() => apagarLog(h.id)}
-          className="text-red-600 hover:text-red-600 text-xs transition-colors flex-shrink-0">×</button>
-      </div>
-    ))}
-  </div>
-)}
+        <div className="flex flex-col gap-1">
+          {log.map(h => (
+            <div key={h.id} className="flex items-start justify-between gap-2">
+              <p className="text-xs text-[#8a7e68]">
+                <span style={{ color: h.delta > 0 ? COR.aliada : COR.hostil }}>{h.delta > 0 ? '+' : ''}{h.delta}</span>
+                {' · '}{h.reason}
+                <span className="text-[#8a7e68]"> · {new Date(h.created_at).toLocaleDateString('pt-BR')}{h.source === 'evento' ? ' · evento' : ''}</span>
+              </p>
+              <button onClick={() => apagarLog(h.id)}
+                className="text-red-600 hover:text-red-600 text-xs transition-colors flex-shrink-0">×</button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
