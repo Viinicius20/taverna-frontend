@@ -3427,6 +3427,24 @@ useEffect(() => {
     return partes.join(' · ');
   }
 
+  const abasDaFicha =
+  [
+    { id: 'principal', label: 'PRINCIPAL' },
+    ...(ficha.spellcasting ? [{ id: 'magias', label: 'MAGIAS' }] : []),
+    { id: 'atributos', label: 'ATRIBUTOS' },
+    { id: 'habilidades', label: 'HABILIDADES' },
+    { id: 'inventario', label: 'INVENTÁRIO' },
+    { id: 'personagem', label: 'PERSONAGEM' },
+    { id: 'notas', label: 'NOTAS' },
+    { id: 'downtime', label: 'DOWNTIME' },
+    { id: 'momentos', label: 'CRÔNICA' },
+    { id: 'documentos', label: 'DOCUMENTOS' },
+    { id: 'diario', label: 'DIÁRIO' },
+    { id: 'wiki', label: 'WIKI' },
+    { id: 'historico', label: 'HISTÓRICO' },
+    { id: 'sessaozero', label: 'SESSÃO ZERO' }
+  ]
+
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
 
@@ -3599,24 +3617,36 @@ useEffect(() => {
           <PedidosRolagemFicha key={id} personagemId={id} />
         )}
 
+        {!exportandoPDF && (
+          <select
+            aria-label="Aba da ficha"
+            value={abaAtiva}
+            onChange={e => setAbaAtiva(e.target.value)}
+            className="mb-4 w-full rounded-sm border border-[#c8a84b30] bg-[#161410] px-3 py-2 text-sm text-[#e8e0d0] sm:hidden"
+            style={cinzel}
+          >
+            {abasDaFicha.map(aba => (
+              <option key={aba.id} value={aba.id}>{aba.label}</option>
+            ))}
+          </select>
+        )}
+
         {/* NAVEGAÇÃO DE ABAS */}
-          <div className="flex gap-1 border-b border-[#c8a84b20] mb-6 overflow-x-auto scroll-tema">
-            {[
-              { id: 'principal', label: 'PRINCIPAL' },
-              ...(ficha.spellcasting ? [{ id: 'magias', label: 'MAGIAS' }] : []),
-              { id: 'atributos', label: 'ATRIBUTOS' },
-              { id: 'habilidades', label: 'HABILIDADES' },
-              { id: 'inventario', label: 'INVENTÁRIO' },
-              { id: 'personagem', label: 'PERSONAGEM' },
-              { id: 'notas', label: 'NOTAS' },
-              { id: 'downtime', label: 'DOWNTIME' },
-              { id: 'momentos', label: 'CRÔNICA' },
-              { id: 'documentos', label: 'DOCUMENTOS' },
-              { id: 'diario', label: 'DIÁRIO' },
-              { id: 'wiki', label: 'WIKI' },
-              { id: 'historico', label: 'HISTÓRICO' },
-              { id: 'sessaozero', label: 'SESSÃO ZERO' }
-            ].map(({ id, label }) => (
+        {!exportandoPDF && (
+          <select
+            aria-label="Aba da ficha"
+            value={abaAtiva}
+            onChange={e => setAbaAtiva(e.target.value)}
+            className="mb-4 w-full rounded-sm border border-[#c8a84b30] bg-[#161410] px-3 py-2 text-sm text-[#e8e0d0] sm:hidden"
+            style={cinzel}
+          >
+            {abasDaFicha.map(({ id, label }) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
+        )}
+          <div className="hidden sm:flex gap-1 border-b border-[#c8a84b20] mb-6 overflow-x-auto scroll-tema">
+            {abasDaFicha.map(({ id, label }) => (
               <button key={id} onClick={() => setAbaAtiva(id)}
                 className="px-4 py-3 text-xs tracking-widest whitespace-nowrap transition-colors border-b-2"
                 style={{
@@ -6065,12 +6095,12 @@ useEffect(() => {
               <div className="px-6 py-4 border-b border-[#c8a84b15]">
                 <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">PERÍCIAS</p>
               </div>
-              <div className="p-6 grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 p-3 sm:p-6 md:grid-cols-2">
                 {Object.entries(calcularPericias()).map(([skill, val]) => {
                   const treino = ficha.treinamentoPericias?.[skill];
                   const temProficiencia = ficha.skills && ficha.skills[skill] !== undefined && ficha.skills[skill] !== Math.floor(((ficha.attributes[PERICIAS_ATTRS[skill]] || 10) - 10) / 2);
                   return (
-                    <div key={skill} className="flex items-center justify-between py-1 border-b border-[#c8a84b08]">
+                    <div key={skill} className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-[#c8a84b08] py-2">
                       <span className={`text-sm capitalize ${temProficiencia ? 'text-[#c8a84b]' : 'text-[#8a8070]'}`}>{skill}</span>
                       <div className="flex items-center gap-2">
                         {!exportandoPDF && (
@@ -6829,6 +6859,13 @@ useEffect(() => {
             </div>
           </div>
           )}
+
+        {abaAtiva === 'momentos' && (
+          <Momentos
+            momentos={ficha.momentos || []}
+            onChange={lista => setFicha(f => ({ ...f, momentos: lista }))}
+          />
+        )}
         
         {/* NOTAS PRIVADAS */}
           {(abaAtiva === 'notas' || exportandoPDF) && (
@@ -6839,9 +6876,8 @@ useEffect(() => {
                 <p style={cinzel} className="text-[#8a7e68]text-xs mt-1">Só você vê isso</p>
               </div>
               <span className="text-[#8a7e68] text-xs">🔒</span>
-              <div className="border border-[#c8a84b20] bg-[#161410] mb-6" data-pdf-hide></div>
             </div>
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <textarea
                 value={notas}
                 onChange={e => {
@@ -7378,13 +7414,6 @@ useEffect(() => {
             </div>
           </div>
         </div>
-      )}
-
-      {abaAtiva === 'momentos' && (
-        <Momentos
-          momentos={ficha.momentos || []}
-          onChange={lista => setFicha(f => ({ ...f, momentos: lista }))}
-        />
       )}
 
       {abaAtiva === 'sessaozero' && <SessaoZeroFicha personagemId={id} />}

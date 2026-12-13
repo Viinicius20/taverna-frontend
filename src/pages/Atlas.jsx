@@ -223,7 +223,9 @@ export default function Atlas() {
   const [pins, setPins] = useState([]);
   const [descobertas, setDescobertas] = useState([]);
   const [carregado, setCarregado] = useState(false);
-  const [inclinado, setInclinado] = useState(true);
+  const [inclinado, setInclinado] = useState(
+    () => window.matchMedia('(min-width: 640px)').matches
+  );
   const [hoverId, setHoverId] = useState(null);
   const [regiaoAberta, setRegiaoAberta] = useState(null);
   const [localAberto, setLocalAberto] = useState(null);
@@ -747,8 +749,16 @@ useEffect(() => {
 
             {terras.length > 0 && (
                 <div className="overflow-auto" style={{ maxHeight: '80vh' }}>
-                  <div style={{ width: `${zoom * 100}%`, perspective: '1400px',
-                                padding: tilt ? '2rem 0 3rem' : 0, transition: 'padding 0.6s ease' }}>
+                  <div
+                    className="w-[max(var(--atlas-largura),var(--atlas-largura-mobile))] sm:w-[var(--atlas-largura)]"
+                    style={{
+                      '--atlas-largura': `${zoom * 100}%`,
+                      '--atlas-largura-mobile': `${zoom * 640}px`,
+                      perspective: '1400px',
+                      padding: tilt ? '2rem 0 3rem' : 0,
+                      transition: 'padding 0.6s ease',
+                    }}
+                  >
                 <div className="relative w-full border border-[#c8a84b30]"
                   style={{
                     ...radius,

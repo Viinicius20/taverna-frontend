@@ -39,12 +39,12 @@ export default function TV() {
   
 
   return (
-    <div className="h-screen bg-[#0f0e0c] text-[#e8e0d0] flex overflow-hidden" style={crimson}>
+    <div className="flex min-h-screen flex-col bg-[#0f0e0c] text-[#e8e0d0] lg:h-screen lg:flex-row lg:overflow-hidden" style={crimson}>
       <div className="flex-1 min-w-0 flex items-center justify-center p-4">
   {imagem?.url ? (
-    <div className="relative inline-block max-h-full max-w-full">
+    <div className="flex min-h-[42vh] min-w-0 items-center justify-center p-3 lg:min-h-0 lg:flex-1 lg:p-4">
         <img src={imagem.url} alt={imagem.name}
-            className="block max-h-[calc(100vh-2rem)] max-w-full object-contain" />
+            className="block max-h-[70vh] max-w-full object-contain lg:max-h-[calc(100vh-2rem)]" />
         {tokensNoMapa.map(token => (
             <img key={token.id} src={token.token_url} alt="token"
             style={{
@@ -65,7 +65,7 @@ export default function TV() {
     )}
     </div>
 
-      <div className="w-[26rem] shrink-0 border-l border-[#c8a84b20] bg-[#161410] flex flex-col p-5 gap-3 overflow-y-auto">
+      <div className="flex w-full min-w-0 shrink-0 flex-col gap-3 border-t border-[#c8a84b20] bg-[#161410] p-4 lg:w-[26rem] lg:overflow-y-auto lg:border-l lg:border-t-0 lg:p-5">
         {dados?.calendario && (
           <p style={cinzel} className="text-[#c8a84b] text-lg tracking-[2px] mb-2">📅 {dados.calendario}</p>
         )}
