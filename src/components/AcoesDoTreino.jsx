@@ -1,6 +1,7 @@
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from '../utils/acoesTreino';
 import { ehGolpeDesarmado, nivelNaClasse, podeUsarGolpeAtordoante, temTecnicaMaoAberta } from '../utils/habilidadesTreino';
 import { podeAtaqueExtra } from '../utils/ataquesExtras';
+import { simularLutas } from '../utils/simuladorLote';
 import {
   podeSurtoDeAcao, podeSegundoFolego, aplicarSurtoDeAcao,
   aplicarSegundoFolego, aplicarMovimentoTatico,
@@ -29,6 +30,22 @@ export default function AcoesDoTreino({
 
     const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));
     const nivelGuerreiro = nivelNaClasse(encontro.perfilTreino?.classes, 'fighter');
+
+    // Lutas em lote a partir do começo do treino (utils/simuladorLote.js).
+    const quantidadeDeLutas = 30;
+    const podeSimularLote = Boolean(simulacaoCombate.encontroBase && ataques?.length);
+    const simularEmLote = () => {
+      if (!podeSimularLote) return;
+
+      const resultado = simularLutas({
+        encontroBase: simulacaoCombate.encontroBase, ataques, quantidade: quantidadeDeLutas,
+      });
+
+      setSimulacaoCombate(atual => ({
+        ...atual,
+        comparacoes: [...(atual?.comparacoes ?? []), { ...resultado, id: Date.now() + Math.random() }].slice(-6),
+      }));
+    };
 
     // Aplica uma transformação pura do encontro (ver utils/guerreiro.js).
     const atualizarEncontro = transformar => setSimulacaoCombate(atual => {
@@ -378,6 +395,73 @@ export default function AcoesDoTreino({
           ))}
         </div>
         )}
+
+        <section className="space-y-2 border-t border-[#c8a84b20] pt-3 text-sm text-[#b5a78e]">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={simularEmLote}
+              disabled={!podeSimularLote}
+              className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs
+                      text-[#e1c77c] disabled:opacity-50"
+            >
+              Simular {quantidadeDeLutas} lutas deste build
+            </button>
+            {(simulacaoCombate.comparacoes ?? []).length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSimulacaoCombate(atual => ({ ...atual, comparacoes: [] }))}
+                className="text-xs text-[#e1c77c] hover:underline"
+              >
+                Limpar comparação
+              </button>
+            )}
+          </div>
+
+          {!podeSimularLote && (
+            <p className="text-xs">Cadastre ao menos um ataque para simular em lote.</p>
+          )}
+
+          {(simulacaoCombate.comparacoes ?? []).length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr>
+                    <th className="pr-3">Build</th>
+                    <th className="pr-3">Adversário</th>
+                    <th className="pr-3">Vitórias</th>
+                    <th className="pr-3">Rodadas</th>
+                    <th className="pr-3">DPR</th>
+                    <th className="pr-3">Dano recebido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {simulacaoCombate.comparacoes.map(linha => (
+                    <tr key={linha.id}>
+                      <td className="pr-3">{linha.rotulo}</td>
+                      <td className="pr-3">{linha.adversario}</td>
+                      <td className="pr-3">{Math.round(linha.resumo.taxaDeVitoria * 100)}%</td>
+                      <td className="pr-3">{linha.resumo.rodadasMedias.toFixed(1)}</td>
+                      <td className="pr-3">{linha.resumo.dprMedio.toFixed(1)}</td>
+                      <td className="pr-3">{linha.resumo.danoRecebidoMedio.toFixed(1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="pt-1 text-xs">
+                Política fixa do jogador e adversário sem IA; {quantidadeDeLutas} lutas é amostra
+                pequena, então o DPR varia alguns pontos entre execuções.
+              </p>
+              {[...new Set(simulacaoCombate.comparacoes.flatMap(linha => linha.avisos ?? []))].length > 0 && (
+                <p className="text-xs">
+                  Não simulado no lote: {[...new Set(
+                    simulacaoCombate.comparacoes.flatMap(linha => linha.avisos ?? [])
+                  )].join(', ')}.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
     </div>
   );
 }

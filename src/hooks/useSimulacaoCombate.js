@@ -1,25 +1,24 @@
 import { normalizarClasseParaEN } from '../utils/classTranslation';
 import { useEffect, useRef, useState } from 'react';
 import api from '../services/api';
-import { acaoBonusDisponivel, miraFirmeDisponivel } from '../utils/acoesTreino';
+import { acaoBonusDisponivel } from '../utils/acoesTreino';
 import { efeitosCondicoesTreino } from '../utils/condicoes';
 import {
   nivelNaClasse,
   limiteAtaquesPorAcao,
-  escolherReacaoDefensiva,
-  podeUsarGolpeAtordoante,
   temTecnicaMaoAberta,
-  bonusSalvaguardaAdversario,
-  resolverSalvaguarda,
   calcularPvRascunhoTreino
 } from '../utils/habilidadesTreino';
 import { maestriasDaFicha } from '../utils/maestriaArmas';
 import { temEstiloDuasArmas } from '../utils/ataquesExtras';
 import { calcularCaTreino } from '../utils/caTreino';
-import { resolverAtaqueJogador } from '../utils/motorCombate';
+import {
+  resolverAtaqueJogador, resolverTurnoDoMonstro, resolverVeneno,
+  proximoAdversarioDaRodada, rolarIniciativa, selecionarAlvo, moverJogador,
+  encerrarTurnoJogador, comecarTurnoJogador, avancarRodada,
+  ativarRajada, usarMiraFirme, usarGolpeAtordoante,
+} from '../utils/motorCombate';
 import { usosDoSurtoDeAcao, usosDoSegundoFolego } from '../utils/guerreiro';
-import { interpretarAcoesMonstro } from '../utils/acoesMonstroTreino';
-import { aplicarResistenciaTreino } from '../utils/danoTreino';
 import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
 
 export default function useSimulacaoCombate({
@@ -324,49 +323,53 @@ export default function useSimulacaoCombate({
         return;
       }
 
+      const encontroInicial = {
+        adversario,
+        alvos,
+        pvIniciaisAdversarios: alvos.reduce((total, alvo) => total + alvo.pvAdversario, 0),
+        alvoSelecionadoId: alvos[0].id,
+        pvAdversario,
+        caAdversario,
+        pvJogador,
+        caJogador,
+        perfilTreino,
+        usosEncarnacao: usosEncarnação,
+        ecoCavaleiro: null,
+        usosSurto: usosDoSurtoDeAcao({ nivelGuerreiro, mecanica: mecanicaSurtoDeAcao }),
+        usosSegundoFolego: usosDoSegundoFolego({
+          nivelGuerreiro, edicao2024, mecanica: mecanicaSegundoFolego,
+        }),
+        pvJogadorInicial: pvJogador,
+        salvaguardasTreino,
+        mecanicaLamentos,
+        usosLamentos: mecanicaLamentos?.usos_por_descanso_longo === 'proficiencia'
+          ? Math.max(0, Number(perfilTreino.proficiencia) || 0)
+          : 0,
+        mecanicaDefletirAtaques,
+        mecanicaMaoAberta,
+        mecanicaGolpeArdiloso,
+        limiteAtaquesAcao: limiteAtaquesPorAcao(perfilTreino.classes),
+        ataquesAcaoExtras: [],
+        recursoRajada,
+        edicao2024,
+        adversarioSurpreso: !edicao2024 && Boolean(simulacaoCombate.adversarioSurpreso),
+        assassino2014: !edicao2024 && perfilTreino.classes.some(classe =>
+          classe.classeCompendio === 'rogue' &&
+          classe.nivel >= 3 &&
+          classe.subclasse === 'assassin'
+        ),
+        distancia: metros,
+        deslocamentoJogador,
+        movimentoRestante: deslocamentoJogador,
+        furtividadePendente: temOndeSeEsconder && tentarFurtividade,
+        resistenciasFicha: ficha?.damage_resistances ?? ficha?.resistencias,
+      };
+
       setSimulacaoCombate(atual => ({
         ...atual,
         iniciando: false,
-        encontro: {
-          adversario,
-          alvos,
-          pvIniciaisAdversarios: alvos.reduce((total, alvo) => total + alvo.pvAdversario, 0),
-          alvoSelecionadoId: alvos[0].id,
-          pvAdversario,
-          caAdversario,
-          pvJogador,
-          caJogador,
-          perfilTreino,
-          usosEncarnacao: usosEncarnação,
-          ecoCavaleiro: null,
-          usosSurto: usosDoSurtoDeAcao({ nivelGuerreiro, mecanica: mecanicaSurtoDeAcao }),
-          usosSegundoFolego: usosDoSegundoFolego({
-            nivelGuerreiro, edicao2024, mecanica: mecanicaSegundoFolego,
-          }),
-          pvJogadorInicial: pvJogador,
-          salvaguardasTreino,
-          mecanicaLamentos,
-          usosLamentos: mecanicaLamentos?.usos_por_descanso_longo === 'proficiencia'
-            ? Math.max(0, Number(perfilTreino.proficiencia) || 0)
-            : 0,
-          mecanicaDefletirAtaques,
-          mecanicaMaoAberta,
-          mecanicaGolpeArdiloso,
-          limiteAtaquesAcao: limiteAtaquesPorAcao(perfilTreino.classes),
-          ataquesAcaoExtras: [],
-          recursoRajada,
-          edicao2024,
-          adversarioSurpreso: !edicao2024 && Boolean(simulacaoCombate.adversarioSurpreso),
-          assassino2014: !edicao2024 && perfilTreino.classes.some(classe =>
-            classe.classeCompendio === 'rogue' &&
-            classe.nivel >= 3 &&
-            classe.subclasse === 'assassin'
-          ),
-          distancia: metros,
-          deslocamentoJogador,
-          movimentoRestante: deslocamentoJogador,
-          furtividadePendente: temOndeSeEsconder && tentarFurtividade,
-        },
+        encontro: encontroInicial,
+        encontroBase: encontroInicial,
       }));
     } catch {
       setSimulacaoCombate(atual => ({
@@ -577,76 +580,19 @@ export default function useSimulacaoCombate({
 
   function selecionarAlvoTreino(alvoId) {
     setSimulacaoCombate(atual => {
-      const encontro = atual?.encontro;
-      if (!encontro || encontro.turnoMonstro || encontro.furtividadePendente ||
-          encontro.pvJogador <= 0 || encontro.alvoSelecionadoId === alvoId) return atual;
-
-      const alvo = encontro.alvos.find(item => item.id === alvoId);
-      if (!alvo || alvo.pvAdversario <= 0) return atual;
-
-      const alvos = encontro.alvos.map(item =>
-        item.id === encontro.alvoSelecionadoId
-          ? {
-              ...item,
-              pvAdversario: encontro.pvAdversario,
-              distancia: encontro.distancia,
-              atordoadoAteRodada: encontro.atordoadoAteRodada ?? 0,
-            }
-          : item
-      );
-
-      return {
-        ...atual,
-        erroInicio: null,
-        encontro: {
-          ...encontro,
-          alvos,
-          alvoSelecionadoId: alvo.id,
-          adversario: alvo.adversario,
-          pvAdversario: alvo.pvAdversario,
-          caAdversario: alvo.caAdversario,
-          distancia: alvo.distancia,
-          atordoadoAteRodada: alvo.atordoadoAteRodada,
-        },
-      };
+      const proximo = selecionarAlvo(atual?.encontro, alvoId);
+      return proximo ? { ...atual, erroInicio: null, encontro: proximo } : atual;
     });
   }
+
 
   function moverJogadorNoTreino(direcao, valor) {
-    const texto = String(valor ?? '').trim();
-    const metros = Number(texto.replace(',', '.'));
-
-    if (!texto || !Number.isFinite(metros) || metros <= 0 ||
-        !['aproximar', 'afastar'].includes(direcao)) return;
-
     setSimulacaoCombate(atual => {
-      const encontro = atual?.encontro;
-      if (!encontro || encontro.turnoMonstro || encontro.furtividadePendente ||
-          encontro.pvJogador <= 0 || encontro.pvAdversario <= 0 ||
-          metros > encontro.movimentoRestante || encontro.acaoBonusUsada === 'mira-firme') return atual;
-
-      if (
-        encontro?.faseIniciativa !== 'jogador' ||
-        encontro.teiaAtiva ||
-        efeitosCondicoesTreino(encontro.condicoesJogador).impedeMovimento
-      ) return atual;
-
-      const avancar = direcao === 'aproximar';
-      const espacoAteAlvo = Math.max(0, encontro.distancia - 1.5);
-      if (avancar && metros > espacoAteAlvo) return atual;
-
-      return {
-        ...atual,
-        erroInicio: null,
-        encontro: {
-          ...encontro,
-          distancia: Number((encontro.distancia + (avancar ? -metros : metros)).toFixed(3)),
-          movimentoRestante: Number((encontro.movimentoRestante - metros).toFixed(3)),
-          moveuNesteTurno: true,
-        },
-      };
+      const proximo = moverJogador(atual?.encontro, direcao, valor);
+      return proximo ? { ...atual, erroInicio: null, encontro: proximo } : atual;
     });
   }
+
 
   // Retirar-se (Golpe Ardiloso): anda sem gastar o movimento do turno.
   // `valor` null = ficar onde está.
@@ -675,131 +621,34 @@ export default function useSimulacaoCombate({
 
   function ativarRajadaSimulacao() {
     setSimulacaoCombate(atual => {
-      const encontro = atual?.encontro;
-      if (
-        !acaoBonusDisponivel(encontro) ||
-        !encontro.recursoRajada?.saldo ||
-        (!encontro.edicao2024 && !encontro.ataqueAbertura)
-      ) return atual;
-
-      return {
-        ...atual,
-        encontro: {
-          ...encontro,
-          recursoRajada: {
-            ...encontro.recursoRajada,
-            saldo: encontro.recursoRajada.saldo - 1,
-          },
-          rajadaUsada: true,
-          golpesRajadaRestantes: 2,
-          acaoBonusUsada: 'rajada',
-        },
-      };
+      const proximo = ativarRajada(atual?.encontro);
+      return proximo ? { ...atual, encontro: proximo } : atual;
     });
   }
+
 
   function usarMiraFirmeSimulacao() {
     setSimulacaoCombate(atual => {
-      const encontro = atual?.encontro;
-      if (!miraFirmeDisponivel(encontro)) return atual;
-
-      return {
-        ...atual,
-        encontro: {
-          ...encontro,
-          acaoBonusUsada: 'mira-firme',
-          miraFirmePendente: true,
-          movimentoRestante: 0,
-        },
-      };
+      const proximo = usarMiraFirme(atual?.encontro);
+      return proximo ? { ...atual, encontro: proximo } : atual;
     });
   }
+
 
   function usarGolpeAtordoanteSimulacao() {
     const encontro = simulacaoCombate?.encontro;
-    if (!encontro) return;
+    const resultado = usarGolpeAtordoante({ encontro });
 
-    if (efeitosCondicoesTreino(encontro.condicoesJogador).impedeAcoes) return;
-
-    const veioDaRajada = Boolean(encontro.golpesRajada?.length);
-    const veioDoAtaqueExtra = !veioDaRajada && Boolean(encontro.ataquesAcaoExtras?.length);
-
-    const ultimoGolpe = encontro.golpesRajada?.at(-1) ??
-      encontro.ataquesAcaoExtras?.at(-1) ??
-      encontro.ataqueAbertura;
-
-    if (!podeUsarGolpeAtordoante(encontro, ultimoGolpe)) return;
-
-    const atributosTreino = encontro.perfilTreino.atributos;
-    const sabedoria = Number(
-      atributosTreino.wis ?? atributosTreino.wisdom ?? atributosTreino.sab
-    );
-    const proficiencia = encontro.perfilTreino.proficiencia;
-    const salvaguardas = encontro.adversario.saving_throws ?? {};
-    const atributos = encontro.adversario.attributes ?? {};
-    const conMonstro = Number(atributos.con ?? atributos.constitution);
-    const bonusCon = Number(
-      salvaguardas.con ?? salvaguardas.constitution ??
-      Math.floor((conMonstro - 10) / 2)
-    );
-
-    if (!Number.isFinite(sabedoria) || !Number.isInteger(proficiencia) ||
-        proficiencia < 2 || !Number.isInteger(bonusCon)) {
-      setSimulacaoCombate(atual => ({
-        ...atual,
-        erroInicio: 'Confira a Sabedoria e a proficiência da ficha e a Constituição do adversário.',
-      }));
-      return;
-    }
-
-    const cd = 8 + proficiencia + Math.floor((sabedoria - 10) / 2);
-    const d20 = 1 + Math.floor(Math.random() * 20);
-    const total = d20 + bonusCon;
-    const atordoou = total < cd;
-    const rodada = encontro.rodada ?? 1;
-    const resultado = { d20, total, cd, atordoou };
-    const golpeMarcado = { ...ultimoGolpe, golpeAtordoante: resultado };
+    if (resultado.tipo === 'ignorar') return;
 
     setSimulacaoCombate(atual => {
+      if (resultado.tipo === 'erro') return { ...atual, erroInicio: resultado.mensagem };
       if (atual?.encontro !== encontro) return atual;
 
-      const veioDaRajada = Boolean(encontro.golpesRajada?.length);
-
-      return {
-        ...atual,
-        erroInicio: null,
-        encontro: {
-          ...encontro,
-          recursoRajada: {
-            ...encontro.recursoRajada,
-            saldo: encontro.recursoRajada.saldo - 1,
-          },
-          ataqueAbertura: veioDaRajada || veioDoAtaqueExtra
-            ? encontro.ataqueAbertura
-            : golpeMarcado,
-          ataquesAcaoExtras: veioDoAtaqueExtra
-            ? [...encontro.ataquesAcaoExtras.slice(0, -1), golpeMarcado]
-            : encontro.ataquesAcaoExtras,
-          golpesRajada: veioDaRajada
-            ? [...encontro.golpesRajada.slice(0, -1), golpeMarcado]
-            : encontro.golpesRajada,
-          atordoadoAteRodada: atordoou && !encontro.edicao2024
-            ? rodada + 1
-            : encontro.atordoadoAteRodada,
-          golpeAtordoanteUsado: true,
-          efeitosAtordoante: encontro.edicao2024
-            ? {
-                ...encontro.efeitosAtordoante,
-                [encontro.alvoSelecionadoId]: {
-                  rodada, atordoou, vantagemPendente: !atordoou,
-                },
-              }
-            : encontro.efeitosAtordoante,
-          ultimoAtordoamento: resultado,
-        },
-      };
+      return { ...atual, erroInicio: null, encontro: resultado.encontro };
     });
   }
+
 
   function usarTecnicaMaoAberta(efeito, empurrao = 4.5) {
     const encontro = simulacaoCombate?.encontro;
@@ -950,550 +799,100 @@ export default function useSimulacaoCombate({
     });
   }
 
-  function aplicarDanoComHex(encontro, dano, origem) {
-    const pvJogador = Math.max(0, encontro.pvJogador - dano);
 
-    return {
-      pvJogador,
-      hexAtivo: Boolean(encontro.hexAtivo && pvJogador > 0),
-      testesHexPendentes: !encontro.hexAtivo || pvJogador === 0
-        ? []
-        : [
-            ...(encontro.testesHexPendentes ?? []),
-            ...(dano > 0 ? [{ origem, cd: Math.max(10, Math.floor(dano / 2)) }] : []),
-          ],
-    };
-  }
 
   function encerrarTurnoJogadorTreino() {
     setSimulacaoCombate(atual => {
-      const encontro = atual?.encontro;
-      if (
-        encontro?.faseIniciativa !== 'jogador' ||
-        encontro.pvJogador <= 0 ||
-        encontro.furtividadePendente ||
-        encontro.golpeArdilosoPendente
-      ) return atual;
-
-      return {
-        ...atual,
-        encontro: {
-          ...encontro,
-          faseIniciativa: 'depois',
-          retiradaArdilosaPendente: null,
-          lamentosPendentes: null,
-          movimentoTaticoPendente: null,
-        },
-      };
+      const proximo = encerrarTurnoJogador(atual?.encontro);
+      return proximo ? { ...atual, encontro: proximo } : atual;
     });
   }
+
 
   function comecarTurnoJogadorTreino() {
     setSimulacaoCombate(atual => {
-      const encontro = atual?.encontro;
-
-      if (encontro?.faseIniciativa !== 'antes' || encontro.pvJogador <= 0 ||
-          proximoAdversarioDaRodada(encontro) ||
-          encontro.turnoMonstro?.venenoPendente ||
-          encontro.turnoMonstro?.teiaPendente ||
-          (encontro.hexAtivo && encontro.testesHexPendentes?.length)) return atual;
-
-      return {
-        ...atual,
-        encontro: {
-          ...encontro,
-          faseIniciativa: 'jogador',
-          reacaoUsada: false,
-          turnosMonstros: [
-            ...(encontro.turnosMonstros ?? []),
-            ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
-          ],
-          turnoMonstro: null,
-        },
-      };
+      const proximo = comecarTurnoJogador(atual?.encontro);
+      return proximo ? { ...atual, encontro: proximo } : atual;
     });
   }
 
-  function proximoAdversarioDaRodada(encontro) {
-    if (!encontro?.iniciativa ||
-      !['antes', 'depois'].includes(encontro.faseIniciativa)) return null;
 
-    const turnos = [
-      ...(encontro.turnosMonstros ?? []),
-      ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
-    ];
 
-    const posicaoJogador = encontro.iniciativa.findIndex(item => item.id === 'jogador');
-    const ordemDaFase = encontro.faseIniciativa === 'antes'
-      ? encontro.iniciativa.slice(0, posicaoJogador)
-      : encontro.iniciativa.slice(posicaoJogador + 1);
-
-    const alvo = ordemDaFase
-      .map(item => encontro.alvos.find(a => a.id === item.id))
-      .find(item => {
-        if (!item) return false;
-
-        const pv = item.id === encontro.alvoSelecionadoId
-          ? encontro.pvAdversario
-          : item.pvAdversario;
-
-        return pv > 0 && !turnos.some(turno => turno.alvoId === item.id);
-      });
-
-    if (!alvo) return null;
-
-    return alvo.id === encontro.alvoSelecionadoId
-      ? {
-          ...alvo,
-          distancia: encontro.distancia,
-          atordoadoAteRodada: encontro.atordoadoAteRodada ?? 0,
-        }
-      : alvo;
-  }
 
   function rolarIniciativaTreino(bonusJogador) {
     const encontro = simulacaoCombate?.encontro;
-    if (!encontro || encontro.iniciativa || encontro.furtividadePendente) return;
-
-    const rolarD20 = () => 1 + Math.floor(Math.random() * 20);
-    const d20Jogador = rolarD20();
-
-    const iniciativa = [
-      {
-        id: 'jogador',
-        nome: 'Você',
-        total: d20Jogador + (Number(bonusJogador) || 0),
-      },
-      ...encontro.alvos.map(alvo => {
-        const atributos = alvo.adversario.attributes ?? {};
-        const destreza = Number(
-          atributos.dex ?? atributos.dexterity ?? atributos.des ?? atributos.destreza ?? 10
-        );
-        const bonus = Number.isFinite(destreza) ? Math.floor((destreza - 10) / 2) : 0;
-
-        return { id: alvo.id, nome: alvo.nome, total: rolarD20() + bonus };
-      }),
-    ].sort((a, b) => b.total - a.total);
+    const proximo = rolarIniciativa({ encontro, bonusJogador });
+    if (!proximo) return;
 
     setSimulacaoCombate(atual => {
       if (atual?.encontro !== encontro) return atual;
 
-      return {
-        ...atual,
-        encontro: {
-          ...encontro,
-          iniciativa,
-          faseIniciativa: iniciativa[0].id === 'jogador' ? 'jogador' : 'antes',
-        },
-      };
+      return { ...atual, encontro: proximo };
     });
   }
+
 
   async function resolverTurnoMonstro() {
     const encontro = simulacaoCombate?.encontro;
     if (escolhendoAtaqueMonstroRef.current) return;
 
-    if (
-      !encontro ||
-      encontro.furtividadePendente ||
-      encontro.pvJogador <= 0 ||
-      encontro.turnoMonstro?.venenoPendente ||
-      encontro.turnoMonstro?.teiaPendente ||
-      (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0)
-    ) return;
-
-    const alvoDaVez = proximoAdversarioDaRodada(encontro);
-    if (!alvoDaVez) return;
-
-    const efeitosMonstro = efeitosCondicoesTreino(alvoDaVez.condicoes);
-    const efeitosJogador = efeitosCondicoesTreino(encontro.condicoesJogador);
-
-    const turnosMonstros = [
-      ...(encontro.turnosMonstros ?? []),
-      ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
-    ];
-
-    let registroFimVeneno = null;
-
-    const registrarTurno = resultado => ({
-      alvoId: alvoDaVez.id,
-      nomeAdversario: alvoDaVez.nome,
-      ...(registroFimVeneno ? { venenoArdiloso: registroFimVeneno } : {}),
-      ...resultado,
-    });
-
-    if ((encontro.rodada ?? 1) === 1 && encontro.adversarioSurpreso) {
-      setSimulacaoCombate(atual => {
-        if (atual?.encontro !== encontro) return atual;
-
-        return {
-          ...atual,
-          encontro: {
-            ...encontro,
-            turnosMonstros,
-            turnoMonstro: registrarTurno({
-              mensagem: 'O adversário perdeu o primeiro turno por surpresa.',
-            }),
-          },
-        };
-      });
-      return;
-    }
-
-
-    const efeitoAtordoante = encontro.efeitosAtordoante?.[alvoDaVez.id];
-    const rodadaDoEfeito = (encontro.rodada ?? 1) -
-      (encontro.faseIniciativa === 'antes' ? 1 : 0);
-    const efeitoAtivo = efeitoAtordoante?.rodada === rodadaDoEfeito;
-
-    if (
-      efeitosMonstro.impedeAcoes || (efeitoAtivo && efeitoAtordoante.atordoou) ||
-      (alvoDaVez.atordoadoAteRodada ?? 0) > (encontro.rodada ?? 1)
-    ) {
-      setSimulacaoCombate(atual => {
-        if (atual?.encontro !== encontro) return atual;
-
-        return {
-          ...atual,
-          encontro: {
-            ...encontro,
-            turnosMonstros,
-            turnoMonstro: registrarTurno({
-              mensagem: 'O adversário perdeu o turno por estar atordoado.',
-            }),
-          },
-        };
-      });
-      return;
-    }
-
-    const acoes = Array.isArray(alvoDaVez.adversario.actions)
-      ? alvoDaVez.adversario.actions
-      : [];
-
-    const ataquesValidos = interpretarAcoesMonstro(acoes).filter(
-      ataque => ataque.tipo !== 'teia' || !encontro.teiaAtiva
-    );
-
-    const velocidade = String(alvoDaVez.adversario.speed ?? '').match(
-      /^\s*(?:(?:caminhada|walk(?:ing)?)\s*:?\s*)?(\d+(?:[.,]\d+)?)\s*(metros?|m\b|p[eé]s|ft\b)/i
-    );
-
-    const velocidadeEmMetros = velocidade && !efeitosMonstro.impedeMovimento
-      ? Number(velocidade[1].replace(',', '.')) *
-        (/^(?:p[eé]s|ft)$/i.test(velocidade[2]) ? 0.3 : 1) * (efeitoAtivo ? 0.5 : 1)
-      : 0;
-
-    const levantou = velocidadeEmMetros > 0 && alvoDaVez.condicoes?.includes('Caído');
-    const deslocamento = levantou ? velocidadeEmMetros / 2 : velocidadeEmMetros;
-    const distanciaInicial = alvoDaVez.distancia;
-
-    const ataquesAoAlcance = ataquesValidos.filter(item =>
-      distanciaInicial <= (item.alcanceLongo ?? item.alcance) + 0.001
-    );
-
-    const ataquesAposMover = ataquesValidos.filter(item =>
-      distanciaInicial <= (item.alcanceLongo ?? item.alcance) + deslocamento + 0.001
-    );
-    const opcoes = (ataquesAoAlcance.length ? ataquesAoAlcance : ataquesAposMover).slice(0, 20);
-
-    let ataque = opcoes[0];
-    let origemEscolha = opcoes.length === 1 ? 'unica-opcao' : 'padrao';
-
-    if (opcoes.length > 1) {
-      escolhendoAtaqueMonstroRef.current = true;
-
-      try {
-        const { data } = await api.post(
-          '/simulacao-combate/escolher-ataque',
-          {
-            monstro_id: String(alvoDaVez.adversario.id),
-            indices: opcoes.map(item => item.indiceAcao),
-          },
-          { timeout: 6000 }
-        );
-
-        const escolhida = opcoes.find(item => item.indiceAcao === data.indice);
-        if (escolhida) {
-          ataque = escolhida;
-          origemEscolha = data.origem;
-        }
-      } catch {
-        // O primeiro ataque válido já está selecionado.
-      } finally {
-        escolhendoAtaqueMonstroRef.current = false;
-      }
-    }
-
-    const ataqueDeReferencia = ataque ?? ataquesValidos[0];
-    const movimento = ataqueDeReferencia
-      ? Number(Math.min(
-          deslocamento,
-          Math.max(0, distanciaInicial - ataqueDeReferencia.alcance)
-        ).toFixed(3))
-      : 0;
-
-    const distanciaFinal = Number((distanciaInicial - movimento).toFixed(3));
-
-    const venenoArdiloso = encontro.venenosArdilosos?.[alvoDaVez.id];
-
-    if (venenoArdiloso && alvoDaVez.condicoes?.includes('Envenenado')) {
-      const bonusCon = bonusSalvaguardaAdversario(alvoDaVez.adversario, 'con');
-      const expirou = (encontro.rodada ?? 1) >= venenoArdiloso.ateRodada;
-      const teste = !expirou && bonusCon !== null
-        ? resolverSalvaguarda({
-            cd: venenoArdiloso.cd,
-            bonus: bonusCon,
-            rolarDado: faces => 1 + Math.floor(Math.random() * faces),
-          })
-        : null;
-
-      registroFimVeneno = {
-        cd: venenoArdiloso.cd,
-        total: teste?.total ?? null,
-        expirou,
-        terminou: expirou || Boolean(teste && !teste.falhou),
-      };
-    }
-
-    const posicaoDepoisDoTurno = {
-      venenosArdilosos: registroFimVeneno?.terminou
-        ? Object.fromEntries(
-            Object.entries(encontro.venenosArdilosos ?? {}).filter(([id]) => id !== alvoDaVez.id)
-          )
-        : encontro.venenosArdilosos,
-      distancia: alvoDaVez.id === encontro.alvoSelecionadoId
-        ? distanciaFinal
-        : encontro.distancia,
-      alvos: encontro.alvos.map(alvo =>
-        alvo.id === alvoDaVez.id ? {
-          ...alvo,
-          distancia: distanciaFinal,
-          condicoes: (levantou
-            ? alvo.condicoes.filter(condicao => condicao !== 'Caído')
-            : (alvo.condicoes ?? []))
-            .filter(condicao => !(registroFimVeneno?.terminou && condicao === 'Envenenado')),
-        } : alvo
-      ),
-    };
-
-    if (!ataque) {
-      setSimulacaoCombate(atual => {
-        if (atual?.encontro !== encontro) return atual;
-
-        return {
-          ...atual,
-          encontro: {
-            ...encontro,
-            ...posicaoDepoisDoTurno,
-            turnosMonstros,
-            turnoMonstro: registrarTurno({
-              movimento,
-              mensagem: movimento > 0
-                ? 'Ainda ficou fora do alcance.'
-                : 'Nenhum ataque simples disponível ao alcance.',
-            }),
-          },
-        };
-      });
-      return;
-    }
-
-    if (ataque.tipo === 'teia') {
-      setSimulacaoCombate(atual => {
-        if (atual?.encontro !== encontro) return atual;
-
-        return {
-          ...atual,
-          encontro: {
-            ...encontro,
-            ...posicaoDepoisDoTurno,
-            turnosMonstros,
-            turnoMonstro: registrarTurno({
-              nome: ataque.nome,
-              origemEscolha,
-              movimento,
-              mensagem: `${ataque.nome} · Salvaguarda de DES CD ${ataque.cd}`,
-              teiaPendente: { cd: ataque.cd, cdEscapar: ataque.cdEscapar },
-            }),
-          },
-        };
-      });
-      return;
-    }
-
-    const rolarDado = faces => 1 + Math.floor(Math.random() * faces);
-    const vantagemMonstro = Boolean(encontro.teiaAtiva || efeitosJogador.vantagemContra);
-    const desvantagemMonstro = efeitosMonstro.desvantagemAoAtacar ||
-      alvoDaVez.condicoes?.includes('Envenenado') ||
-      (!levantou && alvoDaVez.condicoes?.includes('Caído')) ||
-      (ataque.alcanceLongo != null && distanciaFinal > ataque.alcance + 0.001);
-    const dadosAtaqueMonstro = [rolarDado(20)];
-
-    if (Boolean(vantagemMonstro) !== Boolean(desvantagemMonstro)) {
-      dadosAtaqueMonstro.push(rolarDado(20));
-    }
-
-    const d20 = desvantagemMonstro
-      ? Math.min(...dadosAtaqueMonstro)
-      : Math.max(...dadosAtaqueMonstro);
-    console.log('[Ataque do monstro]', {
-      ataque: ataque.nome,
-      distanciaInicial,
-      distanciaFinal,
-      alcanceNormal: ataque.alcance,
-      alcanceLongo: ataque.alcanceLongo,
-      vantagemMonstro,
-      desvantagemMonstro,
-      dadosAtaqueMonstro,
-      d20,
-    });
-    const total = d20 + ataque.bonus;
-    const critico = d20 === 20;
-    const acertou = critico || (d20 !== 1 && total >= encontro.caJogador);
-    const dadosDano = acertou
-      ? Array.from(
-          { length: ataque.quantidade * (critico ? 2 : 1) },
-          () => rolarDado(ataque.faces)
-        )
-      : [];
-
     const resistenciasFicha = ficha?.damage_resistances ?? ficha?.resistencias;
-    const resistenciasJogador = [
-      ...(Array.isArray(resistenciasFicha)
-        ? resistenciasFicha
-        : typeof resistenciasFicha === 'string'
-          ? resistenciasFicha.split(/[,;]+/)
-          : []),
-      ...(encontro.perfilTreino?.resistencias ?? []),
-    ];
+    const plano = resolverTurnoDoMonstro({ encontro, planejar: true, resistenciasFicha });
+    if (plano.tipo === 'ignorar') return;
 
-    const parcelasAdicionais = acertou
-      ? (ataque.danosAdicionais ?? []).map(parcela => {
-          const dados = Array.from(
-            { length: parcela.quantidade * (critico ? 2 : 1) },
-            () => rolarDado(parcela.faces)
+    let resultado = plano;
+
+    if (plano.tipo === 'planejamento') {
+      let escolha = null;
+
+      if (plano.opcoes.length > 1) {
+        escolhendoAtaqueMonstroRef.current = true;
+
+        try {
+          const { data } = await api.post(
+            '/simulacao-combate/escolher-ataque',
+            {
+              monstro_id: String(plano.alvoDaVez.adversario.id),
+              indices: plano.opcoes.map(item => item.indiceAcao),
+            },
+            { timeout: 6000 }
           );
 
-          const danoRolado = dados.reduce((soma, dado) => soma + dado, 0);
+          escolha = { indiceAcao: data.indice, origem: data.origem };
+        } catch {
+          // O primeiro ataque válido já está selecionado.
+        } finally {
+          escolhendoAtaqueMonstroRef.current = false;
+        }
+      }
 
-          return {
-            tipo: parcela.tipo,
-            dados,
-            danoRolado,
-            dano: aplicarResistenciaTreino(danoRolado, parcela.tipo, resistenciasJogador),
-          };
-        })
-      : [];
-
-    const danoBase = acertou
-      ? Math.max(0, dadosDano.reduce((soma, dado) => soma + dado, ataque.modificador))
-      : 0;
-
-    const dano = aplicarResistenciaTreino(
-      danoBase,
-      ataque.tipoDanoBase,
-      resistenciasJogador
-    ) + parcelasAdicionais.reduce((soma, parcela) => soma + parcela.dano, 0);
-
-    const atributosJogador = encontro.perfilTreino?.atributos ?? {};
-    const destrezaJogador = Number(
-      atributosJogador.dex ?? atributosJogador.dexterity ?? atributosJogador.des
-    );
-    const reacao = acertou && !encontro.reacaoUsada
-      ? escolherReacaoDefensiva({
-          dano,
-          nivelLadino: nivelNaClasse(encontro.perfilTreino?.classes, 'rogue'),
-          nivelMonge: nivelNaClasse(encontro.perfilTreino?.classes, 'monk'),
-          modDes: Number.isFinite(destrezaJogador)
-            ? Math.floor((destrezaJogador - 10) / 2)
-            : 0,
-          edicao2024: encontro.edicao2024,
-          fisico: ataque.fisico,
-          rolarDado,
-        })
-      : null;
-    const danoRecebido = reacao ? reacao.danoFinal : dano;
+      resultado = resolverTurnoDoMonstro({ encontro, escolha, resistenciasFicha });
+    }
 
     setSimulacaoCombate(atual => {
       if (atual?.encontro !== encontro) return atual;
 
-      return {
-        ...atual,
-        encontro: {
-        ...encontro,
-        ...posicaoDepoisDoTurno,
-        ...aplicarDanoComHex(encontro, danoRecebido, ataque.nome),
-        reacaoUsada: Boolean(encontro.reacaoUsada || reacao),
-        turnosMonstros,
-        turnoMonstro: registrarTurno({
-          nome: ataque.nome,
-          origemEscolha,
-          d20,
-          dadosAtaqueMonstro,
-          total,
-          acertou,
-          critico,
-          dano: danoRecebido,
-          dadosDano,
-          parcelasAdicionais,
-          modificadorDano: ataque.modificador,
-          reacao,
-          movimento,
-          venenoPendente: acertou ? ataque.veneno : null,
-        }),
-      },
-      };
+      return { ...atual, encontro: resultado.encontro };
     });
   }
+
 
   function rolarVenenoSimulacao() {
     const encontro = simulacaoCombate?.encontro;
-    const veneno = encontro?.turnoMonstro?.venenoPendente;
-    if (!veneno || encontro.pvJogador <= 0) return;
+    const resultado = resolverVeneno({
+      encontro, salvaguardasFallback: combat.saving_throws,
+    });
 
-    const salvaguardas = encontro.salvaguardasTreino ?? combat.saving_throws ?? {};
-    const con = salvaguardas.con ?? salvaguardas.constitution;
-
-    if (con == null || String(con).trim() === '' || !Number.isInteger(Number(con))) {
-      setSimulacaoCombate(atual => ({
-        ...atual,
-        erroInicio: 'Preencha o bônus da salvaguarda de CON na ficha.',
-      }));
-      return;
-    }
-
-    const bonus = Number(con);
-    const d20 = 1 + Math.floor(Math.random() * 20);
-    const total = d20 + bonus;
-    const passou = total >= veneno.cd;
-
-    const dadosVeneno = Array.from(
-      { length: veneno.quantidade * (encontro.turnoMonstro.critico ? 2 : 1) },
-      () => 1 + Math.floor(Math.random() * veneno.faces)
-    );
-    const danoRolado = dadosVeneno.reduce((soma, dado) => soma + dado, 0);
-
-    const dano = passou ? Math.floor(danoRolado / 2) : danoRolado;
+    if (resultado.tipo === 'ignorar') return;
 
     setSimulacaoCombate(atual => {
+      if (resultado.tipo === 'erro') return { ...atual, erroInicio: resultado.mensagem };
       if (atual?.encontro !== encontro) return atual;
 
-      return {
-        ...atual,
-        erroInicio: null,
-        encontro: {
-          ...encontro,
-          ...aplicarDanoComHex(encontro, dano, 'Veneno'),
-          turnoMonstro: {
-            ...encontro.turnoMonstro,
-            venenoPendente: null,
-            resultadoVeneno: { d20, bonus, total, cd: veneno.cd, passou, danoRolado, dano, dadosVeneno, },
-          },
-        },
-      };
+      return { ...atual, erroInicio: null, encontro: resultado.encontro };
     });
   }
+
 
   function rolarSalvaguardaTeiaTreino() {
     const encontro = simulacaoCombate?.encontro;
@@ -1636,75 +1035,11 @@ export default function useSimulacaoCombate({
 
   function avancarRodadaSimulacao() {
     setSimulacaoCombate(atual => {
-      const encontro = atual?.encontro;
-      if (
-        encontro?.faseIniciativa !== 'depois' ||
-        encontro.turnoMonstro?.venenoPendente ||
-        (encontro.hexAtivo && encontro.testesHexPendentes?.length > 0) ||
-        proximoAdversarioDaRodada(encontro) ||
-        encontro.pvJogador <= 0 ||
-        encontro.turnoMonstro?.teiaPendente ||
-        !encontro.alvos.some(alvo =>
-          (alvo.id === encontro.alvoSelecionadoId
-            ? encontro.pvAdversario
-            : alvo.pvAdversario) > 0
-        )
-      ) return atual;
-
-      const rodada = encontro.rodada ?? 1;
-
-      return {
-        ...atual,
-        erroInicio: null,
-        encontro: {
-          ...encontro,
-          rodada: rodada + 1,
-          faseIniciativa: encontro.iniciativa[0].id === 'jogador' ? 'jogador' : 'antes',
-          historicoRodadas: [
-            ...(encontro.historicoRodadas ?? []),
-            {
-              rodada,
-              ataque: encontro.ataqueAbertura,
-              golpesRajada: encontro.golpesRajada ?? [],
-              turnoMonstro: encontro.turnoMonstro,
-              pvJogador: encontro.pvJogador,
-              pvAdversario: encontro.pvAdversario,
-              ataquesAcaoExtras: encontro.ataquesAcaoExtras ?? [],
-              turnosMonstros: [
-                ...(encontro.turnosMonstros ?? []),
-                ...(encontro.turnoMonstro ? [encontro.turnoMonstro] : []),
-              ],
-            },
-          ],
-          ataqueAbertura: null,
-          movimentoRestante: encontro.teiaAtiva ? 0 : encontro.deslocamentoJogador,
-          acaoGastaNaTeia: false,
-          resultadoEscapeTeia: null,
-          ataquesAcaoExtras: [],
-          turnoMonstro: null,
-          turnosMonstros: [],
-          rajadaUsada: false,
-          acaoBonusUsada: null,
-          furtivoUsadoNaRodada: false,
-          encarnacaoUsadaNaRodada: false,
-          encarnacoesNaRodada: 0,
-          surtoNoTurno: false,
-          movimentoTaticoPendente: null,
-          ataqueLeveExtraUsado: false,
-          golpeAtordoanteUsado: false,
-          moveuNesteTurno: false,
-          miraFirmePendente: false,
-          reacaoUsada: encontro.iniciativa[0].id === 'jogador' ? false : encontro.reacaoUsada,
-          passoNebulosoNestaRodada: false,
-          registroPassoNebuloso: null,
-          golpesRajada: [],
-          golpesRajadaRestantes: 0,
-          ultimoAtordoamento: null,
-          hexNestaRodada: false,
-        },
-      };
+      const proximo = avancarRodada(atual?.encontro);
+      return proximo ? { ...atual, erroInicio: null, encontro: proximo } : atual;
     });
   }
+
 
   return {
     simulacaoCombate,
