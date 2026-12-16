@@ -136,6 +136,8 @@ export default function Mestre() {
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState('');
   const [npcExpandido, setNpcExpandido] = useState(null);
+  const { state, hash, pathname } = useLocation();
+  const aba = pathname.startsWith('/sessao') ? 'sessao' : 'npcs';
   const [abasNpc, setAbasNpc] = useState({});
   const [mostrarForm, setMostrarForm] = useState(false);
   const [abaForm, setAbaForm] = useState('ia');
@@ -238,7 +240,6 @@ export default function Mestre() {
   const [criandoFato, setCriandoFato] = useState(false);
   const [perspectivaFiltro, setPerspectivaFiltro] = useState('todos'); 
   const [params, setParams] = useSearchParams();
-  const { state, hash, pathname } = useLocation();
   const ganchoNpc = aba === 'npcs' ? state?.gancho : undefined;
   const [ganchoNpcEmUso, setGanchoNpcEmUso] = useState(false);
   const processado = useRef(false);
@@ -246,7 +247,6 @@ export default function Mestre() {
   const [gerandoEse, setGerandoEse] = useState(false);
   const changelogsJaMostrados = useRef(new Set());
   const [abaVozes, setAbaVozes] = useState('sussurros');
-  const aba = pathname.startsWith('/sessao') ? 'sessao' : 'npcs';
   
 
   const combate = useCombate({
