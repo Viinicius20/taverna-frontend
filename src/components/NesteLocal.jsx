@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { cinzel } from '../estilos';
 import { getCampanhaId } from '../utils/campanha';
 import { registrosDoGancho } from '../utils/ganchosSessaoZero';
 import usePolling from '../utils/usePolling';
-import { notificar } from '../utils/notificar'
+import { notificar } from '../utils/notificar';
 
 const link = 'text-sm text-[#c8a84b] hover:underline';
 const CENAS_SOM = ['Tavern', 'Forest', 'Cave', 'Dungeon', 'Alchemist Lab', 'Fey World'];
