@@ -427,6 +427,7 @@ export default function AcoesDoTreino({
                   <tr>
                     <th className="pr-3">Build</th>
                     <th className="pr-3">Adversário</th>
+                    <th className="pr-3">Cenário</th>
                     <th className="pr-3">Vitórias</th>
                     <th className="pr-3">Rodadas</th>
                     <th className="pr-3">DPR</th>
@@ -438,6 +439,11 @@ export default function AcoesDoTreino({
                     <tr key={linha.id}>
                       <td className="pr-3">{linha.rotulo}</td>
                       <td className="pr-3">{linha.adversario}</td>
+                      <td className="pr-3">
+                        {linha.cenario
+                          ? `${linha.cenario.distancia} m · mov. ${linha.cenario.deslocamento} m · CA ${linha.cenario.ca}`
+                          : ''}
+                      </td>
                       <td className="pr-3">{Math.round(linha.resumo.taxaDeVitoria * 100)}%</td>
                       <td className="pr-3">{linha.resumo.rodadasMedias.toFixed(1)}</td>
                       <td className="pr-3">{linha.resumo.dprMedio.toFixed(1)}</td>
@@ -447,8 +453,8 @@ export default function AcoesDoTreino({
                 </tbody>
               </table>
               <p className="pt-1 text-xs">
-                Política fixa do jogador e adversário sem IA; {quantidadeDeLutas} lutas é amostra
-                pequena, então o DPR varia alguns pontos entre execuções.
+                Política fixa do jogador e adversário sem IA; resultado de {quantidadeDeLutas} lutas
+                (DPR = dano causado, limitado aos PV do adversário, dividido pelas rodadas).
               </p>
               {[...new Set(simulacaoCombate.comparacoes.flatMap(linha => linha.avisos ?? []))].length > 0 && (
                 <p className="text-xs">

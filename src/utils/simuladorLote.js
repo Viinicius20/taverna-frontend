@@ -317,6 +317,11 @@ export function simularLutas({
   return {
     rotulo: rotuloDoBuild(encontroBase),
     adversario: encontroBase.alvos.map(alvo => alvo.nome).join(', '),
+    cenario: {
+      distancia: encontroBase.distancia,
+      deslocamento: encontroBase.deslocamentoJogador,
+      ca: encontroBase.caJogador,
+    },
     resumo: resumirLutas(lutas),
     avisos: habilidadesForaDoLote(encontroBase),
   };
