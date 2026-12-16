@@ -2,7 +2,7 @@ import { cinzel, crimson } from '../estilos';
 import { getCampanhaId } from '../utils/campanha';
 import { confirmar } from '../utils/notificar';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import Dados from '../components/Dados';
 import { createPortal } from 'react-dom';
@@ -238,16 +238,15 @@ export default function Mestre() {
   const [criandoFato, setCriandoFato] = useState(false);
   const [perspectivaFiltro, setPerspectivaFiltro] = useState('todos'); 
   const [params, setParams] = useSearchParams();
-  const { state, hash } = useLocation();
-  const ganchoNpc = params.get('aba') === 'npcs' ? state?.gancho : undefined;
+  const { state, hash, pathname } = useLocation();
+  const ganchoNpc = aba === 'npcs' ? state?.gancho : undefined;
   const [ganchoNpcEmUso, setGanchoNpcEmUso] = useState(false);
   const processado = useRef(false);
-  const abaUrl = params.get('aba');
-  const [aba, setAba] = useState(!abaUrl || abaUrl === 'painel' ? 'sessao' : abaUrl);
   const [opcoesEse, setOpcoesEse] = useState([]);
   const [gerandoEse, setGerandoEse] = useState(false);
   const changelogsJaMostrados = useRef(new Set());
   const [abaVozes, setAbaVozes] = useState('sussurros');
+  const aba = pathname.startsWith('/sessao') ? 'sessao' : 'npcs';
   
 
   const combate = useCombate({
@@ -373,10 +372,6 @@ const planejadorCombate = (
 useEffect(() => {
   api.get(`/fatos-mundo/${CAMPANHA_ID}`).then(res => setFatosMundo(res.data.data || [])).catch(() => setFatosMundo([]));
 }, []);
-
-useEffect(() => {
-  setAba(!abaUrl || abaUrl === 'painel' ? 'sessao' : abaUrl);
-}, [abaUrl]);
 
 useEffect(() => {
   setGanchoNpcEmUso(Boolean(ganchoNpc));
@@ -990,7 +985,6 @@ useEffect(() => {
 useEffect(() => {
   if (!encontroDaUrl) return;
   let ativo = true;
-  setAba('sessao');
   setAbrindoEncontro(true);
   setErroEncontro('');
 
@@ -1292,7 +1286,7 @@ const menuItemsMestre = [
   { label: 'Mistérios', rota: '/misterios' },
   { label: 'Vínculos', rota: '/relacoes' },
   { label: 'Sessão zero', rota: '/sessao-zero' },
-  { label: 'Modo Sessão', rota: '/mestre?aba=sessao' },
+  { label: 'Modo Sessão', rota: '/sessao' },
   { label: 'Lendas e Boatos', rota: '/lendas' },
 ];
 
@@ -1480,7 +1474,9 @@ useEffect(() => {
         <div className="flex items-start justify-between mb-2">
           <div>
             <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[4px] mb-2 opacity-70">ÁREA RESTRITA</p>
-            <h1 style={cinzel} className="text-3xl text-[#f0e8d8] font-bold mb-2">Área do Mestre</h1>
+            <h1 style={cinzel} className="text-3xl text-[#f0e8d8] font-bold mb-2">
+              {aba === 'sessao' ? 'Sessão' : 'Área do Mestre'}
+            </h1>
             <p className="text-[#7a7060] font-light">Informações secretas visíveis apenas para você.</p>
           </div>
           <div className="border border-[#c8a84b20] bg-[#c8a84b08] px-4 py-2 text-right">
@@ -1489,20 +1485,15 @@ useEffect(() => {
           </div>
         </div>
 
-        <div className="flex gap-1 border-b border-[#c8a84b20] mb-6 overflow-x-auto scroll-tema">
-        {[
-          { id: 'sessao', label: 'Sessão' },
-          { id: 'npcs', label: `NPCs (${npcs.length})` },
-        ].map(a => (
-          <button key={a.id} onClick={() => setAba(a.id)}
+        <div className="mb-6 flex justify-end border-b border-[#c8a84b20] pb-3">
+          <Link
+            to={aba === 'sessao' ? '/mestre' : '/sessao'}
             style={cinzel}
-            className={`px-4 py-3 text-xs tracking-[2px] uppercase whitespace-nowrap border-b-2 transition-colors ${
-              aba === a.id ? 'border-[#c8a84b] text-[#c8a84b]' : 'border-transparent text-[#8a7e68] hover:text-[#a09880]'
-            }`}>
-            {a.label}
-          </button>
-        ))}
-      </div>
+            className="text-xs uppercase tracking-[2px] text-[#c8a84b] hover:underline"
+          >
+            {aba === 'sessao' ? `NPCs (${npcs.length}) →` : 'Sessão →'}
+          </Link>
+        </div>
 
         {/* DRAWER */}
         {drawerAberto && (
@@ -3737,6 +3728,7 @@ useEffect(() => {
   </div>
 </div>
 
+
 <div className="mt-12">
   <p style={cinzel} className="text-[#6a8aaa] text-xs tracking-[4px] mb-2 opacity-70">PERSPECTIVAS DO MUNDO</p>
   <h2 style={cinzel} className="text-xl text-[#c8a84b] font-semibold mb-6">🧠 Memória Individual</h2>
@@ -3849,7 +3841,7 @@ useEffect(() => {
         </div>
       )}
       </>
-    )}
+    )}  
   </div>
 </div>
 );
