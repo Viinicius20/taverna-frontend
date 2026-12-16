@@ -13,8 +13,8 @@ const radius = { borderRadius: '2px' };
 
 export default function SessaoMestre({ combate, onCondicoes, personagens, planejador }) {
   const {
-    combatentes, turnoAtual, combateAtivo, setCombateAtivo,
-    proximoTurno, atualizarCombatente, removerCombatente,
+    combatentes, turnoAtual, combateAtivo, proximoTurno, 
+    atualizarCombatente, removerCombatente,
   } = combate;
   const atual = combatentes[turnoAtual];
   const { key, state, hash } = useLocation();

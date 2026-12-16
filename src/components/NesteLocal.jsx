@@ -8,9 +8,7 @@ import usePolling from '../utils/usePolling';
 import { notificar } from '../utils/notificar';
 
 const link = 'text-sm text-[#c8a84b] hover:underline';
-const CENAS_SOM = ['Tavern', 'Forest', 'Cave', 'Dungeon', 'Alchemist Lab', 'Fey World'];
-const CLIMAS_SOM = ['Relaxed', 'Action', 'Suspense'];
-const selectSom = 'rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-xs text-[#e1c77c] focus:outline-none focus:border-[#c8a84b60]';
+const inputSom = 'w-full rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-xs text-[#e1c77c] placeholder:text-[#8a7e68] focus:outline-none focus:border-[#c8a84b60]';
 
 function ListaLocal({ titulo, vazia, children }) {
   return (
@@ -103,8 +101,8 @@ export default function NesteLocal({ combateAtivo = false }) {
         ? (favores.value.data.data || []).filter(favor => idsNpcs.has(String(favor.npc_id)))
         : [],
         som: {
-          cena: registro?.sound_scene || '',
-          clima: registro?.sound_mood || '',
+          exploracao: registro?.sound_explore || '',
+          combate: registro?.sound_combat || '',
         },
       });
     }
@@ -114,18 +112,11 @@ export default function NesteLocal({ combateAtivo = false }) {
   }, [campanha, localId, revisao]);
 
   const [fimCombate, setFimCombate] = useState(false);
-  const [climaAntes, setClimaAntes] = useState('');
   const estavaEmCombate = useRef(false);
-  const dadosRef = useRef(null);
-  dadosRef.current = dados;
 
   useEffect(() => {
-    if (combateAtivo && !estavaEmCombate.current) {
-      const c = dadosRef.current?.som?.clima || '';
-      setClimaAntes(c === 'Action' ? '' : c);
-      setFimCombate(false);
-    }
-    if (!combateAtivo && estavaEmCombate.current) setFimCombate(true);
+    if (estavaEmCombate.current && !combateAtivo) setFimCombate(true);
+    if (combateAtivo) setFimCombate(false);
     estavaEmCombate.current = combateAtivo;
   }, [combateAtivo]);
 
@@ -139,12 +130,13 @@ export default function NesteLocal({ combateAtivo = false }) {
   const lendas = local?.lendas || [];
   const favoresPendentes = atual?.favores ?? [];
 
-  async function salvarSom(campo, valor) {
-    const chave = campo === 'sound_scene' ? 'cena' : 'clima';
+  async function salvarSom(campo, chave, valor) {
+    const limpo = valor.trim();
+    if (limpo === (atual?.som?.[chave] || '')) return;
     const anterior = dados?.som;
-    setDados(d => d && ({ ...d, som: { ...d.som, [chave]: valor } }));
+    setDados(d => d && ({ ...d, som: { ...d.som, [chave]: limpo } }));
     try {
-      await api.patch(`/locations/${localId}`, { [campo]: valor || null });
+      await api.patch(`/locations/${localId}`, { [campo]: limpo || null });
       notificar('Som salvo.', 'sucesso');
     } catch (e) {
       setDados(d => d && ({ ...d, som: anterior }));
@@ -161,50 +153,42 @@ export default function NesteLocal({ combateAtivo = false }) {
             <h2 style={cinzel} className="mt-1 text-lg text-[#e8e0d0]">{local.nome}</h2>
           )}
           {atual && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span aria-hidden="true">🎵</span>
-              <select
-                value={atual.som?.cena || ''}
-                onChange={e => salvarSom('sound_scene', e.target.value)}
-                aria-label="Cena de som"
-                className={selectSom}
-              >
-                <option value="">Sem cena</option>
-                {CENAS_SOM.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-              <select
-                value={atual.som?.clima || ''}
-                onChange={e => salvarSom('sound_mood', e.target.value)}
-                aria-label="Clima do som"
-                className={selectSom}
-              >
-                <option value="">Sem clima</option>
-                {CLIMAS_SOM.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+            <div key={localId} className="mt-2 grid gap-2 sm:grid-cols-2">
+              <label className="flex items-center gap-2">
+                <span aria-hidden="true">🎵</span>
+                <input
+                  defaultValue={atual.som?.exploracao || ''}
+                  placeholder="Preset de sons: exploração (nome no TableTone)"
+                  maxLength={60}
+                  onBlur={e => salvarSom('sound_explore', 'exploracao', e.target.value)}
+                  className={inputSom}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <span aria-hidden="true">⚔</span>
+                <input
+                  defaultValue={atual.som?.combate || ''}
+                  placeholder="Preset de sons: combate (nome no TableTone)"
+                  maxLength={60}
+                  onBlur={e => salvarSom('sound_combat', 'combate', e.target.value)}
+                  className={inputSom}
+                />
+              </label>
             </div>
           )}
         </div>
-        {atual && combateAtivo && atual.som?.clima !== 'Action' && (
+        {atual && combateAtivo && (
           <p role="status" className="mt-2 rounded-sm border border-[#b0705060] bg-[#b0705015] px-3 py-1.5 text-xs text-[#e5a078]">
-            ⚔ Combate: troque o clima para <strong>Action</strong>
-            {atual.som?.clima ? ` (o local está em ${atual.som.clima})` : ''}
+            ⚔ Combate: abra a cena <strong>{atual.som?.combate || 'de combate'}</strong> no TableTone
           </p>
         )}
         {atual && fimCombate && (
           <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] px-3 py-1.5 text-xs text-[#e1c77c]">
             <span>
-              Combate encerrado
-              {climaAntes ? <>: volte para <strong>{climaAntes}</strong></> : ': volte ao clima de exploração'}
+              Combate encerrado: tire o clima de Action
+              {atual.som?.exploracao ? <> e carregue o preset <strong>{atual.som.exploracao}</strong></> : ''}
             </span>
-            <span className="flex items-center gap-3">
-              {climaAntes && atual.som?.clima !== climaAntes && (
-                <button type="button" className="text-[#c8a84b] hover:underline"
-                  onClick={() => { salvarSom('sound_mood', climaAntes); setFimCombate(false); }}>
-                  Restaurar
-                </button>
-              )}
-              <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
-            </span>
+            <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
           </p>
         )}
         <div className="flex items-center gap-3">
