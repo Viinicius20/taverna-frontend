@@ -33,7 +33,12 @@ export default function SessaoMestre({ combate, onCondicoes, personagens, planej
             <p style={cinzel} className="text-[#8a7e68] text-xs tracking-[3px]">
               {combateAtivo ? 'TURNO DE' : 'COMBATE'}
             </p>
-            {planejador && (
+            <p style={cinzel} className="text-[#c8a84b] text-lg">
+              {combateAtivo ? (atual?.nome ?? '—') : 'Não iniciado'}
+            </p>
+          </div>
+
+          {planejador && (
               <details
                 key={combateAtivo ? 'em-combate' : 'montando'}
                 open={!combateAtivo}
@@ -46,24 +51,14 @@ export default function SessaoMestre({ combate, onCondicoes, personagens, planej
                 <div className="border-t border-[#c8a84b20] p-3">{planejador}</div>
               </details>
             )}
-            <p style={cinzel} className="text-[#c8a84b] text-lg">
-              {combateAtivo ? (atual?.nome ?? '—') : 'Não iniciado'}
-            </p>
-          </div>
 
-          {combatentes.length > 0 && (combateAtivo ? (
+          {combateAtivo && combatentes.length > 0 && (
             <button onClick={proximoTurno}
               className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-3 text-xs font-bold hover:bg-[#e0c060] transition-colors"
               style={{ ...cinzel, ...radius }}>
               PRÓXIMO →
             </button>
-          ) : (
-            <button onClick={() => setCombateAtivo(true)}
-              className="bg-[#b07050] text-[#f0e8d8] px-5 py-3 text-xs font-bold hover:bg-[#c08060] transition-colors"
-              style={{ ...cinzel, ...radius }}>
-              ⚔ INICIAR
-            </button>
-          ))}
+          )}
         </div>
 
         {combatentes.length === 0 ? (

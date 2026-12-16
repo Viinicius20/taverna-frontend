@@ -31,8 +31,6 @@ export default function NesteLocal({ combateAtivo = false }) {
   const [dados, setDados] = useState(null);
   const [revisao, setRevisao] = useState(0);
   const [erroLocal, setErroLocal] = useState(false);
-  const [fimCombate, setFimCombate] = useState(false);
-  const estavaEmCombate = useRef(false);
 
   usePolling(() => {
     api.get(`/campanha-local/${campanha}`)
@@ -115,9 +113,19 @@ export default function NesteLocal({ combateAtivo = false }) {
     return () => { ativo = false; };
   }, [campanha, localId, revisao]);
 
+  const [fimCombate, setFimCombate] = useState(false);
+  const [climaAntes, setClimaAntes] = useState('');
+  const estavaEmCombate = useRef(false);
+  const dadosRef = useRef(null);
+  dadosRef.current = dados;
+
   useEffect(() => {
-    if (estavaEmCombate.current && !combateAtivo) setFimCombate(true);
-    if (combateAtivo) setFimCombate(false);
+    if (combateAtivo && !estavaEmCombate.current) {
+      const c = dadosRef.current?.som?.clima || '';
+      setClimaAntes(c === 'Action' ? '' : c);
+      setFimCombate(false);
+    }
+    if (!combateAtivo && estavaEmCombate.current) setFimCombate(true);
     estavaEmCombate.current = combateAtivo;
   }, [combateAtivo]);
 
@@ -184,8 +192,19 @@ export default function NesteLocal({ combateAtivo = false }) {
         )}
         {atual && fimCombate && (
           <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] px-3 py-1.5 text-xs text-[#e1c77c]">
-            <span>Combate encerrado: volte para <strong>{atual.som?.clima || 'o clima do local'}</strong></span>
-            <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
+            <span>
+              Combate encerrado
+              {climaAntes ? <>: volte para <strong>{climaAntes}</strong></> : ': volte ao clima de exploração'}
+            </span>
+            <span className="flex items-center gap-3">
+              {climaAntes && atual.som?.clima !== climaAntes && (
+                <button type="button" className="text-[#c8a84b] hover:underline"
+                  onClick={() => { salvarSom('sound_mood', climaAntes); setFimCombate(false); }}>
+                  Restaurar
+                </button>
+              )}
+              <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
+            </span>
           </p>
         )}
         <div className="flex items-center gap-3">
