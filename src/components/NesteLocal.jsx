@@ -5,8 +5,12 @@ import { cinzel } from '../estilos';
 import { getCampanhaId } from '../utils/campanha';
 import { registrosDoGancho } from '../utils/ganchosSessaoZero';
 import usePolling from '../utils/usePolling';
+import { notificar } from '../utils/notificar'
 
 const link = 'text-sm text-[#c8a84b] hover:underline';
+const CENAS_SOM = ['Tavern', 'Forest', 'Cave', 'Dungeon', 'Alchemist Lab', 'Fey World'];
+const CLIMAS_SOM = ['Relaxed', 'Action', 'Suspense'];
+const selectSom = 'rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-xs text-[#e1c77c] focus:outline-none focus:border-[#c8a84b60]';
 
 function ListaLocal({ titulo, vazia, children }) {
   return (
@@ -98,9 +102,10 @@ export default function NesteLocal() {
         favores: favores.status === 'fulfilled'
         ? (favores.value.data.data || []).filter(favor => idsNpcs.has(String(favor.npc_id)))
         : [],
-        som: registro?.sound_scene
-        ? { cena: registro.sound_scene, clima: registro.sound_mood }
-        : null,
+        som: {
+          cena: registro?.sound_scene || '',
+          clima: registro?.sound_mood || '',
+        },
       });
     }
 
@@ -118,6 +123,19 @@ export default function NesteLocal() {
   const lendas = local?.lendas || [];
   const favoresPendentes = atual?.favores ?? [];
 
+  async function salvarSom(campo, valor) {
+    const chave = campo === 'sound_scene' ? 'cena' : 'clima';
+    const anterior = dados?.som;
+    setDados(d => d && ({ ...d, som: { ...d.som, [chave]: valor } }));
+    try {
+      await api.patch(`/locations/${localId}`, { [campo]: valor || null });
+      notificar('Som salvo.', 'sucesso');
+    } catch (e) {
+      setDados(d => d && ({ ...d, som: anterior }));
+      notificar(e.response?.data?.detail || 'Erro ao salvar o som.', 'erro');
+    }
+  }
+
   return (
     <section className="mb-4 rounded-sm border border-[#c8a84b30] bg-[#161410] p-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
@@ -126,10 +144,28 @@ export default function NesteLocal() {
           {local && (
             <h2 style={cinzel} className="mt-1 text-lg text-[#e8e0d0]">{local.nome}</h2>
           )}
-          {atual?.som && (
-            <p className="mt-1 text-xs text-[#e1c77c]">
-              🎵 Som: {atual.som.cena}{atual.som.clima ? ` · ${atual.som.clima}` : ''}
-            </p>
+          {atual && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span aria-hidden="true">🎵</span>
+              <select
+                value={atual.som?.cena || ''}
+                onChange={e => salvarSom('sound_scene', e.target.value)}
+                aria-label="Cena de som"
+                className={selectSom}
+              >
+                <option value="">Sem cena</option>
+                {CENAS_SOM.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <select
+                value={atual.som?.clima || ''}
+                onChange={e => salvarSom('sound_mood', e.target.value)}
+                aria-label="Clima do som"
+                className={selectSom}
+              >
+                <option value="">Sem clima</option>
+                {CLIMAS_SOM.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
           )}
         </div>
         <div className="flex items-center gap-3">
