@@ -5,7 +5,6 @@ import { cinzel } from '../estilos';
 import { getCampanhaId } from '../utils/campanha';
 import { registrosDoGancho } from '../utils/ganchosSessaoZero';
 import usePolling from '../utils/usePolling';
-import { notificar } from '../utils/notificar';
 
 const link = 'text-sm text-[#c8a84b] hover:underline';
 
@@ -43,7 +42,7 @@ export default function NesteLocal() {
     let ativo = true;
 
     async function carregar() {
-      const [atlas, encontros, mural, respostas, favores, locais] = await Promise.allSettled([
+      const [atlas, encontros, mural, respostas, favores] = await Promise.allSettled([
         api.get(`/atlas-mestre/${campanha}`),
         api.get('/encontros-preparados', { params: { local_id: localId } }),
         api.get('/rumores/mural'),
