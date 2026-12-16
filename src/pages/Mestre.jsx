@@ -7,14 +7,11 @@ import api from '../services/api';
 import Dados from '../components/Dados';
 import { createPortal } from 'react-dom';
 import PainelReputacao from "../components/PainelReputacao";
-import RolagemRapida from "../components/RolagemRapida";
 import { MODELOS } from '../utils/modelos';
 import usePolling from '../utils/usePolling';
 import { notificar } from '../utils/notificar';
-import MesaFeed from '../components/MesaFeed'
 import UploadFotoNpc from "../components/UploadFotoNpc";
 import FalaNpcModal from "../components/FalaNpcModal";
-import CombatenteCard from '../components/combate/CombatenteCard';
 import useCombate from '../hooks/useCombate';
 import { limparMarkdown } from '../utils/texto';
 import ControlesCombate from '../components/combate/ControlesCombate';
@@ -259,8 +256,7 @@ export default function Mestre() {
 const {
   combatentes, turnoAtual, combateAtivo, setCombateAtivo,
   proximoTurno, adicionarPersonagem, ordenarIniciativa,
-  atualizarCombatente, removerCombatente, resetarCombate,
-  toggleCondicao, adicionarMonstros,
+  resetarCombate, toggleCondicao, adicionarMonstros,
 } = combate;
 
 const planejadorCombate = (
