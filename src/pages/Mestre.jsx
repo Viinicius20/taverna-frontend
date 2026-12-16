@@ -263,6 +263,34 @@ const {
   toggleCondicao, adicionarMonstros,
 } = combate;
 
+const planejadorCombate = (
+  <div id="painel-combate" className="space-y-3">
+    <ControlesCombate
+      temCombatentes={combatentes.length > 0}
+      combateAtivo={combateAtivo}
+      onOrdenar={ordenarIniciativa}
+      onIniciar={() => setCombateAtivo(true)}
+      onProximo={proximoTurno}
+      onResetar={resetarCombate}
+      onEncerrar={encerrarComSaque}
+    />
+    <AdicionarMonstro
+      novoMonstro={novoMonstro}
+      setNovoMonstro={setNovoMonstro}
+      sugestoes={sugestoesMonstro}
+      setSugestoes={setSugestoesMonstro}
+      onAdicionar={adicionarMonstro}
+    />
+    <AdicionarPersonagens
+      npcs={npcs}
+      personagens={personagens}
+      idsEmCombate={new Set(combatentes.map(c => c.id))}
+      onAdicionar={adicionarPersonagem}
+      onVerFicha={p => window.open(`/personagens/${p.id}`, '_blank')}
+      onEntregarItem={p => setModalEntregarItem({ personagem: p })}
+    />
+  </div>
+);
   
 useEffect(() => {
   api.get(`/fatos-mundo/${CAMPANHA_ID}`).then(res => setFatosMundo(res.data.data || [])).catch(() => setFatosMundo([]));
@@ -1986,7 +2014,7 @@ useEffect(() => {
           </div>
         )}
 
-        {modalRevelarSegredo && (
+{modalRevelarSegredo && (
   <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 px-4"
     onClick={() => setModalRevelarSegredo(null)}>
     <div className="bg-[#161410] border border-[#b07050] max-w-md w-full p-6"
@@ -2115,71 +2143,8 @@ useEffect(() => {
 {aba !== 'sessao' && (
   <>
 
-    <div style={{ display: aba === 'painel' ? 'block' : 'none' }}>
-        <>
-        <RolagemRapida />
-        <MesaFeed />
-
-        {/* PAINEL DE COMBATE */}
-        {aba === 'painel' && (
-        <>
-        <div>
-          <div id="painel-combate">
-          <ControlesCombate
-            temCombatentes={combatentes.length > 0}
-            combateAtivo={combateAtivo}
-            onOrdenar={ordenarIniciativa}
-            onIniciar={() => setCombateAtivo(true)}
-            onProximo={proximoTurno}
-            onResetar={resetarCombate}
-            onEncerrar={encerrarComSaque}
-          />
-        </div>
-
-          <AdicionarMonstro
-            novoMonstro={novoMonstro}
-            setNovoMonstro={setNovoMonstro}
-            sugestoes={sugestoesMonstro}
-            setSugestoes={setSugestoesMonstro}
-            onAdicionar={adicionarMonstro}
-          />
-
-          <AdicionarPersonagens
-            npcs={npcs}
-            personagens={personagens}
-            idsEmCombate={new Set(combatentes.map(c => c.id))}
-            onAdicionar={adicionarPersonagem}
-            onVerFicha={p => window.open(`/personagens/${p.id}`, '_blank')}
-            onEntregarItem={p => setModalEntregarItem({ personagem: p })}
-          />
-
-          {/* Lista de combatentes */}
-          {combatentes.length === 0 ? (
-            <p className="text-[#8a7e68] text-sm text-center py-8">Nenhum combatente adicionado.</p>
-          ) : (
-            <div className="space-y-2">
-              {combatentes.map((c, idx) => (
-              <CombatenteCard
-                key={c.id}
-                c={c}
-                isAtivo={combateAtivo && idx === turnoAtual}
-                onAtualizar={atualizarCombatente}
-                onRemover={removerCombatente}
-                onCondicoes={setModalCondicoes}
-              />
-              ))}
-            </div>
-          )}
-
-          {combateAtivo && combatentes.length > 0 && (
-            <p style={cinzel} className="text-[#c8a84b60] text-xs tracking-widest text-center mt-4">
-              TURNO DO: {combatentes[turnoAtual]?.nome}
-            </p>
-          )}
-        </div>
-        </>
-        )}
-
+<div>
+    <>
 
 
 {/* GERADOR DE LOOT */}
@@ -2631,7 +2596,7 @@ useEffect(() => {
                 </button>
               </div>
           </div>
-);
+        );
 
       return (
         <>
@@ -3585,7 +3550,12 @@ useEffect(() => {
 )}
 
 {aba === 'sessao' && (
-  <SessaoMestre combate={combate} onCondicoes={setModalCondicoes} personagens={personagens} />
+  <SessaoMestre
+    combate={combate}
+    onCondicoes={setModalCondicoes}
+    personagens={personagens}
+    planejador={planejadorCombate}
+  />
 )}
 
 <ModalCondicoes

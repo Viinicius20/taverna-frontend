@@ -25,12 +25,14 @@ function ListaLocal({ titulo, vazia, children }) {
   );
 }
 
-export default function NesteLocal() {
+export default function NesteLocal({ combateAtivo = false }) {
   const campanha = getCampanhaId();
   const [localId, setLocalId] = useState(undefined);
   const [dados, setDados] = useState(null);
   const [revisao, setRevisao] = useState(0);
   const [erroLocal, setErroLocal] = useState(false);
+  const [fimCombate, setFimCombate] = useState(false);
+  const estavaEmCombate = useRef(false);
 
   usePolling(() => {
     api.get(`/campanha-local/${campanha}`)
@@ -113,6 +115,12 @@ export default function NesteLocal() {
     return () => { ativo = false; };
   }, [campanha, localId, revisao]);
 
+  useEffect(() => {
+    if (estavaEmCombate.current && !combateAtivo) setFimCombate(true);
+    if (combateAtivo) setFimCombate(false);
+    estavaEmCombate.current = combateAtivo;
+  }, [combateAtivo]);
+
   if (localId === null && !erroLocal) return null;
 
   const atual = dados?.localId === localId ? dados : null;
@@ -168,6 +176,18 @@ export default function NesteLocal() {
             </div>
           )}
         </div>
+        {atual && combateAtivo && atual.som?.clima !== 'Action' && (
+          <p role="status" className="mt-2 rounded-sm border border-[#b0705060] bg-[#b0705015] px-3 py-1.5 text-xs text-[#e5a078]">
+            ⚔ Combate: troque o clima para <strong>Action</strong>
+            {atual.som?.clima ? ` (o local está em ${atual.som.clima})` : ''}
+          </p>
+        )}
+        {atual && fimCombate && (
+          <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] px-3 py-1.5 text-xs text-[#e1c77c]">
+            <span>Combate encerrado: volte para <strong>{atual.som?.clima || 'o clima do local'}</strong></span>
+            <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
+          </p>
+        )}
         <div className="flex items-center gap-3">
           {local && <Link to={hrefAtlas} className={link}>Ver no Atlas</Link>}
           {localId && (

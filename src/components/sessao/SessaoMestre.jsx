@@ -11,7 +11,7 @@ import NesteLocal from '../NesteLocal';
 
 const radius = { borderRadius: '2px' };
 
-export default function SessaoMestre({ combate, onCondicoes, personagens }) {
+export default function SessaoMestre({ combate, onCondicoes, personagens, planejador }) {
   const {
     combatentes, turnoAtual, combateAtivo, setCombateAtivo,
     proximoTurno, atualizarCombatente, removerCombatente,
@@ -22,7 +22,7 @@ export default function SessaoMestre({ combate, onCondicoes, personagens }) {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <div className="lg:col-span-3 empty:hidden">
-        <NesteLocal />
+        <NesteLocal combateAtivo={combateAtivo} />
       </div>
 
       {/* Combate */}
@@ -33,6 +33,19 @@ export default function SessaoMestre({ combate, onCondicoes, personagens }) {
             <p style={cinzel} className="text-[#8a7e68] text-xs tracking-[3px]">
               {combateAtivo ? 'TURNO DE' : 'COMBATE'}
             </p>
+            {planejador && (
+              <details
+                key={combateAtivo ? 'em-combate' : 'montando'}
+                open={!combateAtivo}
+                className="rounded-sm border border-[#c8a84b25] bg-[#161410]"
+              >
+                <summary style={cinzel}
+                  className="cursor-pointer px-4 py-3 text-xs tracking-[3px] text-[#c8a84b] hover:bg-[#c8a84b10]">
+                  MONTAR ENCONTRO
+                </summary>
+                <div className="border-t border-[#c8a84b20] p-3">{planejador}</div>
+              </details>
+            )}
             <p style={cinzel} className="text-[#c8a84b] text-lg">
               {combateAtivo ? (atual?.nome ?? '—') : 'Não iniciado'}
             </p>
@@ -55,7 +68,7 @@ export default function SessaoMestre({ combate, onCondicoes, personagens }) {
 
         {combatentes.length === 0 ? (
           <p className="text-[#8a7e68] text-sm text-center py-8">
-            Monte o encontro na aba Painel.
+            Adicione combatentes em Montar encontro.
           </p>
         ) : (
           combatentes.map((c, idx) => (
