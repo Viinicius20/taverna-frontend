@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { cinzel } from '../estilos';
@@ -6,10 +6,8 @@ import { getCampanhaId } from '../utils/campanha';
 import { registrosDoGancho } from '../utils/ganchosSessaoZero';
 import usePolling from '../utils/usePolling';
 import { notificar } from '../utils/notificar';
-import MixSom, { resumoMix } from './MixSom';
 
 const link = 'text-sm text-[#c8a84b] hover:underline';
-const inputSom = 'w-full rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-xs text-[#e1c77c] placeholder:text-[#8a7e68] focus:outline-none focus:border-[#c8a84b60]';
 
 function ListaLocal({ titulo, vazia, children }) {
   return (
@@ -24,7 +22,7 @@ function ListaLocal({ titulo, vazia, children }) {
   );
 }
 
-export default function NesteLocal({ combateAtivo = false }) {
+export default function NesteLocal() {
   const campanha = getCampanhaId();
   const [localId, setLocalId] = useState(undefined);
   const [dados, setDados] = useState(null);
@@ -51,7 +49,6 @@ export default function NesteLocal({ combateAtivo = false }) {
         api.get('/rumores/mural'),
         api.get(`/sessao-zero/campanha/${campanha}/respostas`),
         api.get(`/relacoes/${campanha}/favores-pendentes`),
-        api.get(`/locations/${campanha}`),
       ]);
 
       if (!ativo) return;
@@ -84,10 +81,6 @@ export default function NesteLocal({ combateAtivo = false }) {
         }
       }
 
-      const registro = locais.status === 'fulfilled'
-        ? (locais.value.data.data || []).find(l => String(l.id) === String(localId))
-        : null;
-
       setDados({
         localId,
         revisao,
@@ -99,37 +92,14 @@ export default function NesteLocal({ combateAtivo = false }) {
           : [],
         incompleto: [atlas, encontros, mural, respostas].some(r => r.status === 'rejected'),
         favores: favores.status === 'fulfilled'
-        ? (favores.value.data.data || []).filter(favor => idsNpcs.has(String(favor.npc_id)))
-        : [],
-        som: {
-          exploracao: registro?.sound_explore || '',
-          combate: registro?.sound_combat || '',
-          mix: registro?.sound_mix || {},
-        },
+          ? (favores.value.data.data || []).filter(favor => idsNpcs.has(String(favor.npc_id)))
+          : [],
       });
     }
 
     carregar();
     return () => { ativo = false; };
   }, [campanha, localId, revisao]);
-
-  const [fimCombate, setFimCombate] = useState(false);
-  const [inicioCombate, setInicioCombate] = useState(false);
-  const estavaEmCombate = useRef(false);
-
-  useEffect(() => {
-    if (combateAtivo && !estavaEmCombate.current) setInicioCombate(true);
-    if (!combateAtivo) setInicioCombate(false);
-    if (estavaEmCombate.current && !combateAtivo) setFimCombate(true);
-    if (combateAtivo) setFimCombate(false);
-    estavaEmCombate.current = combateAtivo;
-  }, [combateAtivo]);
-
-  useEffect(() => {
-    if (!inicioCombate) return;
-    const t = setTimeout(() => setInicioCombate(false), 20000);
-    return () => clearTimeout(t);
-  }, [inicioCombate]);
 
   if (localId === null && !erroLocal) return null;
 
@@ -140,33 +110,6 @@ export default function NesteLocal({ combateAtivo = false }) {
   const npcs = local?.npcs || [];
   const lendas = local?.lendas || [];
   const favoresPendentes = atual?.favores ?? [];
-
-  async function salvarSom(campo, chave, valor) {
-    const limpo = valor.trim();
-    if (limpo === (atual?.som?.[chave] || '')) return;
-    const anterior = dados?.som;
-    setDados(d => d && ({ ...d, som: { ...d.som, [chave]: limpo } }));
-    try {
-      await api.patch(`/locations/${localId}`, { [campo]: limpo || null });
-      notificar('Som salvo.', 'sucesso');
-    } catch (e) {
-      setDados(d => d && ({ ...d, som: anterior }));
-      notificar(e.response?.data?.detail || 'Erro ao salvar o som.', 'erro');
-    }
-  }
-
-  async function salvarMix(modo, valor) {
-    const anterior = dados?.som;
-    const mix = { ...(atual?.som?.mix || {}), [modo]: valor };
-    setDados(d => d && ({ ...d, som: { ...d.som, mix } }));
-    try {
-      await api.patch(`/locations/${localId}`, { sound_mix: mix });
-      notificar('Mix salvo.', 'sucesso');
-    } catch (e) {
-      setDados(d => d && ({ ...d, som: anterior }));
-      notificar(e.response?.data?.detail || 'Erro ao salvar o mix.', 'erro');
-    }
-  }
 
   return (
     <section className="mb-4 rounded-sm border border-[#c8a84b30] bg-[#161410] p-4">

@@ -22,7 +22,7 @@ export default function SessaoMestre({ combate, onCondicoes, personagens, planej
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <div className="lg:col-span-3 empty:hidden">
-        <NesteLocal combateAtivo={combateAtivo} />
+        <NesteLocal />
       </div>
 
       {/* Combate */}
