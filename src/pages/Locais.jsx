@@ -1,6 +1,6 @@
 import { cinzel, crimson } from '../estilos';
 import { getCampanhaId } from '../utils/campanha';
-import { confirmar } from '../utils/notificar';
+import { confirmar, notificar } from '../utils/notificar';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -60,18 +60,20 @@ export default function Locais() {
   async function vincularFaccao(locationId, factionId) {
     try {
       await api.patch(`/locations/${locationId}`, { faction_id: factionId || null });
-      setLocais(prev => prev.map(l => l.id === locationId ? { ...l, faction_id: factionId } : l));
-    } catch {
-      alert('Erro ao vincular facção.');
+      setLocais(prev => prev.map(l => l.id === locationId ? { ...l, faction_id: factionId || null } : l));
+      notificar('Facção atualizada.', 'sucesso');
+    } catch (e) {
+      notificar(e.response?.data?.detail || 'Erro ao vincular facção.', 'erro');
     }
   }
 
   async function definirSom(locationId, campo, valor) {
     try {
-      await api.patch(`/locations/${locationId}`, { [campo]: valor });
+      await api.patch(`/locations/${locationId}`, { [campo]: valor || null });
       setLocais(prev => prev.map(l => l.id === locationId ? { ...l, [campo]: valor || null } : l));
-    } catch {
-      alert('Erro ao salvar o som.');
+      notificar('Som salvo.', 'sucesso');
+    } catch (e) {
+      notificar(e.response?.data?.detail || 'Erro ao salvar o som.', 'erro');
     }
   }
 
