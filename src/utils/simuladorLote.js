@@ -1,10 +1,3 @@
-// Simulação em lote do treino: roda várias lutas completas, sem tela, com o
-// mesmo motor de regras que o treino manual usa (utils/motorCombate.js).
-//
-// O jogador segue uma política fixa e simples (ver jogarTurnoPadrao); o
-// adversário usa a escolha local de ataque (sem IA). Serve para comparar builds
-// sob as mesmas condições, não para prever o que um jogador faria.
-
 import {
   dadoAleatorio, resolverAtaqueJogador, resolverTurnoDoMonstro, resolverVeneno,
   escolherAtaqueLocal, rolarIniciativa, selecionarAlvo, moverJogador,
@@ -14,6 +7,7 @@ import {
 import { acaoBonusDisponivel, ataqueAlcancaNoTreino, miraFirmeDisponivel } from './acoesTreino';
 import { ehGolpeDesarmado, nivelNaClasse, temTecnicaMaoAberta } from './habilidadesTreino';
 import { podeAtaqueExtra } from './ataquesExtras';
+import { interpretarAcoesMonstro } from './acoesMonstroTreino';
 import { vexAtivoContra } from './maestriaArmas';
 import {
   aplicarSegundoFolego, aplicarSurtoDeAcao, ataquesNormaisFeitos, limiteAtaquesDoTurno,
@@ -229,6 +223,10 @@ export function habilidadesForaDoLote(encontro) {
   if (temTecnicaMaoAberta(encontro?.perfilTreino?.classes)) avisos.push('Técnica da Mão Aberta');
   if (encontro?.usosLamentos > 0) avisos.push('Lamentos do Túmulo');
   if (encontro?.furtividadePendente) avisos.push('Furtividade inicial (a luta começa sem se esconder)');
+  const temTeia = (encontro?.alvos ?? []).some(alvo => interpretarAcoesMonstro(
+    Array.isArray(alvo.adversario?.actions) ? alvo.adversario.actions : []
+  ).some(acao => acao.tipo === 'teia'));
+  if (temTeia) avisos.push('Teia do adversário (o lote nunca usa a Teia)');
 
   return avisos;
 }

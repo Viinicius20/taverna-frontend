@@ -1,6 +1,3 @@
-// Acrescenta o seletor "Tipo da arma" ao cadastro de ataques em src/pages/Ficha.jsx.
-// Uso (na raiz do frontend):  node aplicar-seletor-arma.mjs
-// Se qualquer trecho não for encontrado, nada é gravado.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const caminho = 'src/pages/Ficha.jsx';
@@ -18,13 +15,11 @@ function falhar(motivo) {
   process.exit(1);
 }
 
-// 1) import depois do primeiro import (inclusive se ele ocupar várias linhas)
 const importacao = /^import[\s\S]*?from\s+['"][^'"]+['"];?[ \t]*\n/m.exec(texto);
 if (!importacao) falhar('Não achei nenhuma linha de import em Ficha.jsx.');
 const fimDoImport = importacao.index + importacao[0].length;
 texto = `${texto.slice(0, fimDoImport)}import { ARMAS_PARA_SELECAO } from '../utils/maestriaArmas';\n${texto.slice(fimDoImport)}`;
 
-// 2 e 3) estado inicial e limpeza do formulário
 const campos = "nome: '', bonus: '', dano: '', tipo: '', alcanceTipo: ''";
 const inicial = `useState({ ${campos} })`;
 const limpeza = `setNovoAtaque({ ${campos} })`;
@@ -36,7 +31,6 @@ texto = texto
   .replace(inicial, inicial.replace("alcanceTipo: '' }", "alcanceTipo: '', arma: '' }"))
   .replace(limpeza, limpeza.replace("alcanceTipo: '' }", "alcanceTipo: '', arma: '' }"));
 
-// 4) o seletor, antes do bloco do botão "adicionar"
 const ancora = /(<\/label>\s*\n)([ \t]*)(<div className="flex gap-2">\s*\n\s*<button onClick=\{adicionarAtaque\})/;
 const achou = ancora.exec(texto);
 if (!achou) falhar('Não achei o ponto de inserção (o <div className="flex gap-2"> do botão adicionarAtaque).');

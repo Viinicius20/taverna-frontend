@@ -593,9 +593,6 @@ export default function useSimulacaoCombate({
     });
   }
 
-
-  // Retirar-se (Golpe Ardiloso): anda sem gastar o movimento do turno.
-  // `valor` null = ficar onde está.
   function retirarArdilosoSimulacao(valor) {
     setSimulacaoCombate(atual => {
       const encontro = atual?.encontro;
@@ -860,7 +857,7 @@ export default function useSimulacaoCombate({
 
           escolha = { indiceAcao: data.indice, origem: data.origem };
         } catch {
-          // O primeiro ataque válido já está selecionado.
+
         } finally {
           escolhendoAtaqueMonstroRef.current = false;
         }

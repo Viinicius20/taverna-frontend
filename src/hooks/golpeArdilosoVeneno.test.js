@@ -38,7 +38,6 @@ async function jogarTurnoDoMonstro(opcoes) {
 afterEach(() => jest.restoreAllMocks());
 
 test('monstro envenenado ataca com desvantagem e, passando na CON no fim do turno, se cura', async () => {
-  // 1ª rolagem: salvaguarda (19 + 1 = 20 contra CD 15). Depois, 2 d20 do ataque: 19 e 1.
   jest.spyOn(Math, 'random')
     .mockReturnValueOnce(0.9).mockReturnValueOnce(0.9).mockReturnValueOnce(0.0)
     .mockReturnValue(0.5);
@@ -53,7 +52,6 @@ test('monstro envenenado ataca com desvantagem e, passando na CON no fim do turn
 });
 
 test('falhando na CON no fim do turno, o monstro continua Envenenado', async () => {
-  // salvaguarda: 1 + 1 = 2 contra CD 15.
   jest.spyOn(Math, 'random').mockReturnValueOnce(0.0).mockReturnValue(0.5);
 
   const enc = await jogarTurnoDoMonstro();

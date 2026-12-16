@@ -35,7 +35,7 @@ const adaga = { nome: 'Adaga', bonus: 20, dano: '1d4+4' };
 const desarmado = { nome: 'Ataque Desarmado', bonus: 20, dano: '1d6+4' };
 
 function preparar(opcoes) {
-  jest.spyOn(Math, 'random').mockReturnValue(0.7); // d20=15, d6=5, d4=3
+  jest.spyOn(Math, 'random').mockReturnValue(0.7); 
   const hook = renderHook(() => useSimulacaoCombate({ ficha: { level: 10, combat: {} }, rascunhoParaTreino: null, id: 'x' }));
   act(() => hook.result.current.setSimulacaoCombate({ encontro: montar(opcoes) }));
   return hook;
@@ -123,11 +123,11 @@ test('golpe desarmado bônus do Monge não usa vaga de ataque nem o Foco, e abre
   expect(e.ataquesAcaoExtras[0]).toMatchObject({ extra: 'bonus', modificadorDano: 4, dano: 9 });
   expect(e.acaoBonusUsada).toBe('golpe-bonus');
 
-  atacar(hook, desarmado); // o ataque normal do turno continua disponível
+  atacar(hook, desarmado); 
   e = enc(hook);
   expect(e.ataqueAbertura).toBeTruthy();
 
-  atacar(hook, desarmado, 'bonus'); // a ação bônus já foi gasta
+  atacar(hook, desarmado, 'bonus'); 
   expect(enc(hook).ataquesAcaoExtras).toHaveLength(1);
 });
 

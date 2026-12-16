@@ -31,8 +31,7 @@ export default function AcoesDoTreino({
     const garras = ataques.find(ataque => ehGolpeDesarmado(ataque.nome));
     const nivelGuerreiro = nivelNaClasse(encontro.perfilTreino?.classes, 'fighter');
 
-    // Lutas em lote a partir do começo do treino (utils/simuladorLote.js).
-    const quantidadeDeLutas = 30;
+    const quantidadeDeLutas = 100;
     const podeSimularLote = Boolean(simulacaoCombate.encontroBase && ataques?.length);
     const simularEmLote = () => {
       if (!podeSimularLote) return;
@@ -47,7 +46,6 @@ export default function AcoesDoTreino({
       }));
     };
 
-    // Aplica uma transformação pura do encontro (ver utils/guerreiro.js).
     const atualizarEncontro = transformar => setSimulacaoCombate(atual => {
       const proximo = atual?.encontro ? transformar(atual.encontro) : null;
       return proximo ? { ...atual, encontro: proximo } : atual;

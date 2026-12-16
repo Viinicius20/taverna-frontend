@@ -14,7 +14,6 @@ const ICONE = {
 
 const semAcento = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// AJUSTE: rota da Wiki no seu App.jsx
 const ROTA_WIKI = '/wiki';
 
 export default function BuscaGlobal({ isMestre = true }) {
@@ -27,7 +26,6 @@ export default function BuscaGlobal({ isMestre = true }) {
   const inputRef = useRef(null);
   const listaRef = useRef(null);
 
-  // Ctrl+K (ou Cmd+K) abre e fecha
   useEffect(() => {
     const aoTeclar = e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -39,7 +37,6 @@ export default function BuscaGlobal({ isMestre = true }) {
     return () => window.removeEventListener('keydown', aoTeclar);
   }, []);
 
-  // ao abrir: limpa, foca e carrega o índice
   useEffect(() => {
     if (!aberta) return;
     setBusca('');
@@ -73,7 +70,6 @@ export default function BuscaGlobal({ isMestre = true }) {
       .map(x => x.i);
   }, [busca, itens]);
 
-  // mantém o item selecionado visível ao navegar com as setas
   useEffect(() => {
     listaRef.current?.children[sel]?.scrollIntoView({ block: 'nearest' });
   }, [sel]);

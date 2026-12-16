@@ -2424,7 +2424,7 @@ await fazerLevelUpComClasse(proximoNivel, null);
 
     setModalLevelUp(false);
     setShowClassLevelUpModal(false);
-    setModalRevisao(true); // abre modal de revisão
+    setModalRevisao(true); 
   } catch (error) {
   console.error("ERRO NO LEVEL UP:", error);
   console.log("erro completo:", error.response?.data);

@@ -1,11 +1,5 @@
-/* eslint-disable no-restricted-globals */
-
-// Esse é o service worker principal gerado pelo CRA
-// O workbox cuida do cache automático das páginas
-
 importScripts('https://storage.googleapis.com/workbox-cdn/releases/6.4.1/workbox-sw.js');
 
-// Cache das páginas visitadas pra funcionar offline
 workbox.routing.registerRoute(
   ({ request }) => request.destination === 'document',
   new workbox.strategies.NetworkFirst()
@@ -21,7 +15,6 @@ workbox.routing.registerRoute(
   new workbox.strategies.CacheFirst()
 );
 
-// Recebe notificações push do servidor
 self.addEventListener('push', event => {
   if (!event.data) return;
 
@@ -38,7 +31,6 @@ self.addEventListener('push', event => {
   );
 });
 
-// Quando clica na notificação, abre o app
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(
@@ -50,8 +42,7 @@ self.addEventListener('notificationclick', event => {
           return;
         }
       }
-      // Abre na ficha — o service worker não acessa localStorage
-      // mas passa uma mensagem pra página redirecionar
+
       return clients.openWindow('/personagens?abrir_ficha=1');
     })
   );

@@ -30,7 +30,7 @@ function montar({ perfil = {}, encontro = {} } = {}) {
 const espada = { nome: 'Espada Longa', bonus: 20, dano: '1d8+3', alcanceTipo: 'corpo a corpo' };
 
 function preparar(opcoes) {
-  jest.spyOn(Math, 'random').mockReturnValue(0.7); // d20=15, d10=8, d8=6
+  jest.spyOn(Math, 'random').mockReturnValue(0.7);
   const hook = renderHook(() => useSimulacaoCombate({ ficha: { level: 10, combat: {} }, rascunhoParaTreino: null, id: 'x' }));
   act(() => hook.result.current.setSimulacaoCombate({ encontro: montar(opcoes) }));
   return hook;
@@ -75,31 +75,31 @@ test('Liberar Encarnação: uma por ação Atacar, e a segunda só depois do Sur
   } });
   const encarnacoes = () => (enc(hook).ataquesAcaoExtras ?? []).filter(golpe => golpe.encarnacao).length;
 
-  encarnar(hook); // sem ataque antes: recusa
+  encarnar(hook); 
   expect(encarnacoes()).toBe(0);
 
   atacar(hook);
   encarnar(hook);
   expect(encarnacoes()).toBe(1);
   expect(enc(hook)).toMatchObject({ usosEncarnacao: 2, encarnacaoUsadaNaRodada: true });
-  expect(totalDeAtaques(hook)).toBe(1); // a Encarnação não ocupa vaga
+  expect(totalDeAtaques(hook)).toBe(1); 
 
-  encarnar(hook); // ainda é a mesma ação Atacar
+  encarnar(hook); 
   expect(encarnacoes()).toBe(1);
 
-  atacar(hook); // 2º ataque normal da ação
+  atacar(hook); 
   aplicar(hook, aplicarSurtoDeAcao);
   expect(enc(hook).encarnacaoUsadaNaRodada).toBe(false);
 
-  encarnar(hook); // a 2ª ação ainda não atacou
+  encarnar(hook); 
   expect(encarnacoes()).toBe(1);
 
-  atacar(hook); // 1º ataque da 2ª ação
+  atacar(hook); 
   encarnar(hook);
   expect(encarnacoes()).toBe(2);
   expect(enc(hook)).toMatchObject({ usosEncarnacao: 1, encarnacaoUsadaNaRodada: true });
 
-  encarnar(hook); // só duas ações Atacar
+  encarnar(hook); 
   expect(encarnacoes()).toBe(2);
 });
 
@@ -128,7 +128,7 @@ test('Segundo Fôlego cura, gasta a ação bônus e oferece o Movimento Tático'
   aplicar(hook, e => aplicarMovimentoTatico(e, 'afastar', '4.5'));
   expect(enc(hook)).toMatchObject({ distancia: 6, movimentoRestante: 9, movimentoTaticoPendente: null });
 
-  atacar(hook); // e ainda dá pra atacar de 6 m? a espada é corpo a corpo: não alcança
+  atacar(hook);
   expect(enc(hook).ataqueAbertura ?? null).toBeNull();
 });
 

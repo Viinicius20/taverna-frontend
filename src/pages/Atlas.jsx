@@ -324,7 +324,7 @@ async function alterarVinculoDoPin(rota, dados) {
 
 useEffect(() => {
   const aoTeclar = e => {
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;  // não fecha enquanto digita
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;  
     if (e.key === 'Escape') { setRegiaoAberta(null); setLocalAberto(null); }
   };
   window.addEventListener('keydown', aoTeclar);

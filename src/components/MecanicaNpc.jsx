@@ -17,7 +17,6 @@ function lerAtaques(valor, dados) {
       const ataques = JSON.parse(valor);
       if (Array.isArray(ataques)) return ataques;
     } catch {
-      // Reaproveita os ataques da ficha se a nota estiver ilegível.
     }
   }
 
