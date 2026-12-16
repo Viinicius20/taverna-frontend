@@ -6,6 +6,7 @@ import { getCampanhaId } from '../utils/campanha';
 import { registrosDoGancho } from '../utils/ganchosSessaoZero';
 import usePolling from '../utils/usePolling';
 import { notificar } from '../utils/notificar';
+import MixSom, { resumoMix } from './MixSom';
 
 const link = 'text-sm text-[#c8a84b] hover:underline';
 const inputSom = 'w-full rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-xs text-[#e1c77c] placeholder:text-[#8a7e68] focus:outline-none focus:border-[#c8a84b60]';
@@ -103,6 +104,7 @@ export default function NesteLocal({ combateAtivo = false }) {
         som: {
           exploracao: registro?.sound_explore || '',
           combate: registro?.sound_combat || '',
+          mix: registro?.sound_mix || {},
         },
       });
     }
@@ -112,13 +114,22 @@ export default function NesteLocal({ combateAtivo = false }) {
   }, [campanha, localId, revisao]);
 
   const [fimCombate, setFimCombate] = useState(false);
+  const [inicioCombate, setInicioCombate] = useState(false);
   const estavaEmCombate = useRef(false);
 
   useEffect(() => {
+    if (combateAtivo && !estavaEmCombate.current) setInicioCombate(true);
+    if (!combateAtivo) setInicioCombate(false);
     if (estavaEmCombate.current && !combateAtivo) setFimCombate(true);
     if (combateAtivo) setFimCombate(false);
     estavaEmCombate.current = combateAtivo;
   }, [combateAtivo]);
+
+  useEffect(() => {
+    if (!inicioCombate) return;
+    const t = setTimeout(() => setInicioCombate(false), 20000);
+    return () => clearTimeout(t);
+  }, [inicioCombate]);
 
   if (localId === null && !erroLocal) return null;
 
@@ -141,6 +152,19 @@ export default function NesteLocal({ combateAtivo = false }) {
     } catch (e) {
       setDados(d => d && ({ ...d, som: anterior }));
       notificar(e.response?.data?.detail || 'Erro ao salvar o som.', 'erro');
+    }
+  }
+
+  async function salvarMix(modo, valor) {
+    const anterior = dados?.som;
+    const mix = { ...(atual?.som?.mix || {}), [modo]: valor };
+    setDados(d => d && ({ ...d, som: { ...d.som, mix } }));
+    try {
+      await api.patch(`/locations/${localId}`, { sound_mix: mix });
+      notificar('Mix salvo.', 'sucesso');
+    } catch (e) {
+      setDados(d => d && ({ ...d, som: anterior }));
+      notificar(e.response?.data?.detail || 'Erro ao salvar o mix.', 'erro');
     }
   }
 
@@ -176,6 +200,19 @@ export default function NesteLocal({ combateAtivo = false }) {
               </label>
             </div>
           )}
+          {atual && (
+            <details key={`mix-${localId}`} className="mt-2 rounded-sm border border-[#c8a84b25]">
+              <summary className="cursor-pointer px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b10]">
+                Mix de som (referência)
+              </summary>
+              <div className="grid gap-3 border-t border-[#c8a84b20] p-3 sm:grid-cols-2">
+                <MixSom key={`${localId}-e`} titulo="EXPLORAÇÃO"
+                  valor={atual.som?.mix?.explore} onSalvar={v => salvarMix('explore', v)} />
+                <MixSom key={`${localId}-c`} titulo="COMBATE"
+                  valor={atual.som?.mix?.combat} onSalvar={v => salvarMix('combat', v)} />
+              </div>
+            </details>
+          )}
         </div>
         <div className="flex items-center gap-3">
           {local && <Link to={hrefAtlas} className={link}>Ver no Atlas</Link>}
@@ -193,17 +230,22 @@ export default function NesteLocal({ combateAtivo = false }) {
         </div>
       </div>
 
-      {atual && combateAtivo && (
-        <p role="status" className="mt-2 rounded-sm border border-[#b0705060] bg-[#b0705015] px-3 py-1.5 text-xs text-[#e5a078]">
-          ⚔ Combate: clima <strong>Action</strong>
-          {atual.som?.combate ? <> e preset <strong>{atual.som.combate}</strong></> : ''}
+      {atual && inicioCombate && (
+        <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#b0705060] bg-[#b0705015] px-3 py-1.5 text-xs text-[#e5a078]">
+          <span>
+            ⚔ Combate: clima <strong>Action</strong>
+            {atual.som?.combate ? <> · preset <strong>{atual.som.combate}</strong></> : ''}
+            {resumoMix(atual.som?.mix?.combat) ? <> · {resumoMix(atual.som.mix.combat)}</> : ''}
+          </span>
+          <button type="button" onClick={() => setInicioCombate(false)} className="text-[#e5a078] hover:underline">ok</button>
         </p>
       )}
       {atual && fimCombate && (
         <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] px-3 py-1.5 text-xs text-[#e1c77c]">
           <span>
-            Combate encerrado: tire o clima de Action
-            {atual.som?.exploracao ? <> e carregue o preset <strong>{atual.som.exploracao}</strong></> : ''}
+            Combate encerrado: toque 🏅 <strong>Vitória</strong> ou 💀 <strong>Derrota</strong> antes de sair do Action
+            {atual.som?.exploracao ? <>, depois carregue o preset <strong>{atual.som.exploracao}</strong></> : ''}
+            {resumoMix(atual.som?.mix?.explore) ? <> ({resumoMix(atual.som.mix.explore)})</> : ''}
           </span>
           <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
         </p>
