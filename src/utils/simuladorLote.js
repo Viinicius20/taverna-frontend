@@ -145,12 +145,10 @@ export function jogarTurnoPadrao(encontro, { ataques, rolarDado }) {
 
   if (!garantirAlvoVivo()) return atual;
 
-  // 1. Cura quando está na metade dos PV
   if (atual.pvJogador <= (atual.pvJogadorInicial ?? 0) * 0.5) {
     aplicar(aplicarSegundoFolego(atual, rolarDado));
   }
 
-  // 2. Aproxima se o melhor ataque é corpo a corpo e o alvo está longe
   const candidatos = porDanoEsperado(validos, atual.caAdversario);
   const principal = candidatos[0];
   if (!principal) return atual;
@@ -160,7 +158,6 @@ export function jogarTurnoPadrao(encontro, { ataques, rolarDado }) {
     if (metros > 0) aplicar(moverJogador(atual, 'aproximar', String(metros)));
   }
 
-  // 3. Ladino 2024: Mira Firme para ter vantagem (e Ataque Furtivo)
   if (
     nivelNaClasse(classes(), 'rogue') >= 3 && !atual.escondido &&
     !vexAtivoContra(atual.vexPorAlvo, atual.alvoSelecionadoId, atual.rodada ?? 1) &&
@@ -169,12 +166,12 @@ export function jogarTurnoPadrao(encontro, { ataques, rolarDado }) {
     aplicar(usarMiraFirme(atual));
   }
 
-  // 4. Ataques normais; o Surto de Ação repete o conjunto quando o limite acaba
   for (let guarda = 0; guarda < 30; guarda += 1) {
     if (!garantirAlvoVivo()) return atual;
 
-    const melhor = porDanoEsperado(validos, atual.caAdversario)
-      .find(ataque => ataqueAlcancaNoTreino(ataque, atual.distancia)) ?? principal;
+    const estado = atual;
+    const melhor = porDanoEsperado(validos, estado.caAdversario)
+      .find(ataque => ataqueAlcancaNoTreino(ataque, estado.distancia)) ?? principal;
 
     if (atacar(melhor)) {
       tentarAtordoar();
@@ -189,7 +186,6 @@ export function jogarTurnoPadrao(encontro, { ataques, rolarDado }) {
 
   if (!garantirAlvoVivo()) return atual;
 
-  // 5. Ação bônus: Rajada (Monge) ou ataque extra com arma leve
   if (
     garras && atual.recursoRajada?.saldo > 0 &&
     aplicar(ativarRajada(atual))
@@ -208,9 +204,11 @@ export function jogarTurnoPadrao(encontro, { ataques, rolarDado }) {
     if (!garantirAlvoVivo()) return atual;
     if (extra === 'leve' && !bonusLivre()) continue;
 
-    const ataque = porDanoEsperado(ataques, atual.caAdversario).find(candidato =>
-      podeAtaqueExtra({ encontro: atual, ataque: candidato, extra, acaoBonusLivre: bonusLivre() })
-      && ataqueAlcancaNoTreino(candidato, atual.distancia));
+    const estado = atual;
+    const livre = bonusLivre();
+    const ataque = porDanoEsperado(ataques, estado.caAdversario).find(candidato =>
+      podeAtaqueExtra({ encontro: estado, ataque: candidato, extra, acaoBonusLivre: livre })
+      && ataqueAlcancaNoTreino(candidato, estado.distancia));
 
     if (ataque && atacar(ataque, { extra })) {
       tentarAtordoar();
@@ -221,7 +219,6 @@ export function jogarTurnoPadrao(encontro, { ataques, rolarDado }) {
   return atual;
 }
 
-// O que o lote ainda não simula (aparece como aviso na tela).
 export function habilidadesForaDoLote(encontro) {
   const avisos = [];
   const magias = encontro?.perfilTreino?.magias ?? [];
@@ -306,7 +303,6 @@ export function resumirLutas(lutas) {
     taxaDeVitoria: lutas.length ? vitorias.length / lutas.length : 0,
     rodadasMedias: media(lutas.map(luta => luta.rodadas)),
     rodadasMediasNasVitorias: media(vitorias.map(luta => luta.rodadas)),
-    // dano por rodada de cada luta, depois a média das lutas
     dprMedio: media(lutas.map(luta => luta.danoCausado / Math.max(1, luta.rodadas))),
     danoRecebidoMedio: media(lutas.map(luta => luta.danoRecebido)),
     pvFinalMedioNasVitorias: media(vitorias.map(luta => luta.pvFinalJogador)),
