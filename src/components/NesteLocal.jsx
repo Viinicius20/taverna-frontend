@@ -176,43 +176,6 @@ export default function NesteLocal({ combateAtivo = false }) {
           {local && (
             <h2 style={cinzel} className="mt-1 text-lg text-[#e8e0d0]">{local.nome}</h2>
           )}
-          {atual && (
-            <div key={localId} className="mt-2 grid gap-2 sm:grid-cols-2">
-              <label className="flex items-center gap-2">
-                <span aria-hidden="true">🎵</span>
-                <input
-                  defaultValue={atual.som?.exploracao || ''}
-                  placeholder="Preset de sons: exploração (nome no TableTone)"
-                  maxLength={60}
-                  onBlur={e => salvarSom('sound_explore', 'exploracao', e.target.value)}
-                  className={inputSom}
-                />
-              </label>
-              <label className="flex items-center gap-2">
-                <span aria-hidden="true">⚔</span>
-                <input
-                  defaultValue={atual.som?.combate || ''}
-                  placeholder="Preset de sons: combate (nome no TableTone)"
-                  maxLength={60}
-                  onBlur={e => salvarSom('sound_combat', 'combate', e.target.value)}
-                  className={inputSom}
-                />
-              </label>
-            </div>
-          )}
-          {atual && (
-            <details key={`mix-${localId}`} className="mt-2 rounded-sm border border-[#c8a84b25]">
-              <summary className="cursor-pointer px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b10]">
-                Mix de som (referência)
-              </summary>
-              <div className="grid gap-3 border-t border-[#c8a84b20] p-3 sm:grid-cols-2">
-                <MixSom key={`${localId}-e`} titulo="EXPLORAÇÃO"
-                  valor={atual.som?.mix?.explore} onSalvar={v => salvarMix('explore', v)} />
-                <MixSom key={`${localId}-c`} titulo="COMBATE"
-                  valor={atual.som?.mix?.combat} onSalvar={v => salvarMix('combat', v)} />
-              </div>
-            </details>
-          )}
         </div>
         <div className="flex items-center gap-3">
           {local && <Link to={hrefAtlas} className={link}>Ver no Atlas</Link>}
@@ -229,6 +192,44 @@ export default function NesteLocal({ combateAtivo = false }) {
           )}
         </div>
       </div>
+
+      {atual && (
+        <div key={localId} className="mt-2 grid gap-2 sm:grid-cols-2">
+          <label className="flex items-center gap-2">
+            <span aria-hidden="true">🎵</span>
+            <input
+              defaultValue={atual.som?.exploracao || ''}
+              placeholder="Preset de sons: exploração (nome no TableTone)"
+              maxLength={60}
+              onBlur={e => salvarSom('sound_explore', 'exploracao', e.target.value)}
+              className={inputSom}
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <span aria-hidden="true">⚔</span>
+            <input
+              defaultValue={atual.som?.combate || ''}
+              placeholder="Preset de sons: combate (nome no TableTone)"
+              maxLength={60}
+              onBlur={e => salvarSom('sound_combat', 'combate', e.target.value)}
+              className={inputSom}
+            />
+          </label>
+        </div>
+      )}
+      {atual && (
+        <details key={`mix-${localId}`} className="mt-2 rounded-sm border border-[#c8a84b25]">
+          <summary className="cursor-pointer px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b10]">
+            Mix de som (referência)
+          </summary>
+          <div className="grid gap-3 border-t border-[#c8a84b20] p-3 sm:grid-cols-2">
+            <MixSom key={`${localId}-e`} titulo="EXPLORAÇÃO"
+              valor={atual.som?.mix?.explore} onSalvar={v => salvarMix('explore', v)} />
+            <MixSom key={`${localId}-c`} titulo="COMBATE"
+              valor={atual.som?.mix?.combat} onSalvar={v => salvarMix('combat', v)} />
+          </div>
+        </details>
+      )}
 
       {atual && inicioCombate && (
         <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#b0705060] bg-[#b0705015] px-3 py-1.5 text-xs text-[#e5a078]">
@@ -297,7 +298,7 @@ export default function NesteLocal({ combateAtivo = false }) {
               {atual.encontros.map(encontro => (
                 <Link
                   key={encontro.id}
-                  to={`/mestre?aba=painel&encontro=${encodeURIComponent(encontro.id)}`}
+                  to={`/mestre?aba=sessao&encontro=${encodeURIComponent(encontro.id)}`}
                   className="max-w-full break-words rounded-sm border border-[#c8a84b40]
                             px-3 py-1.5 text-sm text-[#e1c77c] hover:bg-[#c8a84b15]"
                 >

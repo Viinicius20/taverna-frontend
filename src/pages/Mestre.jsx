@@ -261,6 +261,87 @@ const {
 
 const planejadorCombate = (
   <div id="painel-combate" className="space-y-3">
+  {/* ENCONTROS */}
+  <div id="encontros-preparados">
+    <h3 style={cinzel} className="mb-3 text-xs tracking-[3px] text-[#b07050]">
+      ENCONTROS PREPARADOS
+    </h3>
+
+    <div className="flex flex-col sm:flex-row gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-3">
+        {MODELOS.encontro.map(m => (
+          <button key={m.id} onClick={() => aplicarModeloEncontro(m)}
+            className="border border-[#c8a84b30] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b10] transition-colors"
+            style={{ ...cinzel, borderRadius: '2px' }}>
+            {m.emoji} {m.label}
+          </button>
+        ))}
+      </div>
+      <select value={encounterConfig.bioma} onChange={e => setEncounterConfig(p => ({ ...p, bioma: e.target.value }))}
+        className="bg-[#161410] border border-[#c8a84b20] text-[#9a8e78] px-3 py-2 text-xs focus:outline-none focus:border-[#c8a84b50]"
+        style={{ borderRadius: '2px' }}>
+        {['Floresta', 'Masmorra', 'Cidade', 'Deserto', 'Montanha', 'Pântano', 'Costa', 'Planície', 'Subterrâneo'].map(b => (
+          <option key={b} value={b}>{b}</option>
+        ))}
+      </select>
+      <input type="number" min={1} max={20} value={encounterConfig.nivel}
+        onChange={e => setEncounterConfig(p => ({ ...p, nivel: Number(e.target.value) }))}
+        className="bg-[#161410] border border-[#c8a84b20] text-[#c8a84b] px-3 py-2 w-20 text-sm text-center focus:outline-none focus:border-[#c8a84b50]"
+        style={{ borderRadius: '2px' }} />
+      <input value={encounterConfig.contexto} onChange={e => setEncounterConfig(p => ({ ...p, contexto: e.target.value }))}
+        placeholder="Contexto extra (opcional)..." aria-label="Contexto extra (opcional)..."
+        className="bg-[#161410] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 flex-1 text-sm focus:outline-none focus:border-[#c8a84b50] placeholder-[#3a3020]"
+        style={{ borderRadius: '2px' }} />
+      <button onClick={gerarEncounter} disabled={gerandoEncounter || abrindoEncontro}
+        className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-2 text-xs font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-50"
+        style={{ ...cinzel, borderRadius: '2px' }}>
+        {gerandoEncounter ? '⟳ GERANDO...' : '⚔ GERAR'}
+      </button>
+    </div>
+
+    <label className="flex items-center gap-2 mb-4 text-[#9a8e78] text-xs cursor-pointer">
+        <input type="checkbox" checked={encounterConfig.usar_mundo}
+          onChange={e => setEncounterConfig(p => ({ ...p, usar_mundo: e.target.checked }))} />
+        <span style={cinzel} className="tracking-widest">USAR ESTADO DO MUNDO</span>
+      </label>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={gerandoEncounter || abrindoEncontro}
+          onClick={() => abrirEditorEncontro({ titulo: '', inimigos: [] })}
+          className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#c8a84b]"
+        >
+          + Encontro do zero
+        </button>
+
+        <select
+          value=""
+          disabled={gerandoEncounter || abrindoEncontro || encontrosSalvos.length === 0}
+          onChange={e => abrirEncontroSalvo(e.target.value)}
+          aria-label="Abrir encontro salvo"
+          className="rounded-sm border border-[#c8a84b25] bg-[#161410] px-3 py-2 text-sm"
+        >
+          <option value="">Abrir encontro salvo…</option>
+          {encontrosSalvos.map(e => (
+            <option key={e.id} value={e.id}>{e.titulo}</option>
+          ))}
+        </select>
+      </div>
+
+      {erroEncontro && <p role="alert" className="mb-3 text-sm text-red-400">{erroEncontro}</p>}
+
+      {encounter && !abrindoEncontro && (
+        <EncontroEditor
+          key={chaveEditorEncontro}
+          inicial={encounter}
+          locais={locaisEncontro}
+          onSalvo={atualizarListaEncontros}
+          onCombate={carregarEncontroNoCombate}
+          podeCarregar={!combateAtivo && !combatentes.some(c => c.tipo === 'monstro')}
+        />
+      )}
+    </div>
     <ControlesCombate
       temCombatentes={combatentes.length > 0}
       combateAtivo={combateAtivo}
@@ -909,7 +990,7 @@ useEffect(() => {
 useEffect(() => {
   if (!encontroDaUrl) return;
   let ativo = true;
-  setAba('painel');
+  setAba('sessao');
   setAbrindoEncontro(true);
   setErroEncontro('');
 
@@ -2878,92 +2959,6 @@ useEffect(() => {
   )}
 </div>
 */} 
-
-      {/* ENCONTROS */}
-      <div id="encontros-preparados" className="mt-12">
-        <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
-        <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">
-          IMPROVISO
-        </p>
-        <h2 style={cinzel} className="text-xl text-[#f0e8d8] font-semibold mb-6">
-          Encontros
-        </h2>
-
-        <div className="flex flex-col sm:flex-row gap-2 mb-4">
-          <div className="flex flex-wrap gap-2 mb-3">
-            {MODELOS.encontro.map(m => (
-              <button key={m.id} onClick={() => aplicarModeloEncontro(m)}
-                className="border border-[#c8a84b30] text-[#c8a84b] px-3 py-1 text-xs hover:bg-[#c8a84b10] transition-colors"
-                style={{ ...cinzel, borderRadius: '2px' }}>
-                {m.emoji} {m.label}
-              </button>
-            ))}
-          </div>
-          <select value={encounterConfig.bioma} onChange={e => setEncounterConfig(p => ({ ...p, bioma: e.target.value }))}
-            className="bg-[#161410] border border-[#c8a84b20] text-[#9a8e78] px-3 py-2 text-xs focus:outline-none focus:border-[#c8a84b50]"
-            style={{ borderRadius: '2px' }}>
-            {['Floresta', 'Masmorra', 'Cidade', 'Deserto', 'Montanha', 'Pântano', 'Costa', 'Planície', 'Subterrâneo'].map(b => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
-          <input type="number" min={1} max={20} value={encounterConfig.nivel}
-            onChange={e => setEncounterConfig(p => ({ ...p, nivel: Number(e.target.value) }))}
-            className="bg-[#161410] border border-[#c8a84b20] text-[#c8a84b] px-3 py-2 w-20 text-sm text-center focus:outline-none focus:border-[#c8a84b50]"
-            style={{ borderRadius: '2px' }} />
-          <input value={encounterConfig.contexto} onChange={e => setEncounterConfig(p => ({ ...p, contexto: e.target.value }))}
-            placeholder="Contexto extra (opcional)..." aria-label="Contexto extra (opcional)..."
-            className="bg-[#161410] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 flex-1 text-sm focus:outline-none focus:border-[#c8a84b50] placeholder-[#3a3020]"
-            style={{ borderRadius: '2px' }} />
-          <button onClick={gerarEncounter} disabled={gerandoEncounter || abrindoEncontro}
-            className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-2 text-xs font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-50"
-            style={{ ...cinzel, borderRadius: '2px' }}>
-            {gerandoEncounter ? '⟳ GERANDO...' : '⚔ GERAR'}
-          </button>
-        </div>
-
-        <label className="flex items-center gap-2 mb-4 text-[#9a8e78] text-xs cursor-pointer">
-            <input type="checkbox" checked={encounterConfig.usar_mundo}
-              onChange={e => setEncounterConfig(p => ({ ...p, usar_mundo: e.target.checked }))} />
-            <span style={cinzel} className="tracking-widest">USAR ESTADO DO MUNDO</span>
-          </label>
-
-          <div className="mb-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={gerandoEncounter || abrindoEncontro}
-              onClick={() => abrirEditorEncontro({ titulo: '', inimigos: [] })}
-              className="rounded-sm border border-[#c8a84b40] px-3 py-2 text-xs text-[#c8a84b]"
-            >
-              + Encontro do zero
-            </button>
-
-            <select
-              value=""
-              disabled={gerandoEncounter || abrindoEncontro || encontrosSalvos.length === 0}
-              onChange={e => abrirEncontroSalvo(e.target.value)}
-              aria-label="Abrir encontro salvo"
-              className="rounded-sm border border-[#c8a84b25] bg-[#161410] px-3 py-2 text-sm"
-            >
-              <option value="">Abrir encontro salvo…</option>
-              {encontrosSalvos.map(e => (
-                <option key={e.id} value={e.id}>{e.titulo}</option>
-              ))}
-            </select>
-          </div>
-
-          {erroEncontro && <p role="alert" className="mb-3 text-sm text-red-400">{erroEncontro}</p>}
-
-          {encounter && !abrindoEncontro && (
-            <EncontroEditor
-              key={chaveEditorEncontro}
-              inicial={encounter}
-              locais={locaisEncontro}
-              onSalvo={atualizarListaEncontros}
-              onCombate={carregarEncontroNoCombate}
-              podeCarregar={!combateAtivo && !combatentes.some(c => c.tipo === 'monstro')}
-            />
-          )}
-        </div>
 
 {/* VOZES NA CABEÇA */}
 <div className="mt-12">
