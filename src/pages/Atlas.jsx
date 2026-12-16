@@ -1288,7 +1288,7 @@ useEffect(() => {
                           {encontrosDoPin.filter(e => e.local_id === local.id).map(encontro => (
                             <Link
                               key={encontro.id}
-                              to={`/mestre?aba=painel&encontro=${encodeURIComponent(encontro.id)}`}
+                              to={`/sessao?encontro=${encodeURIComponent(encontro.id)}`}
                               className="block text-sm text-[#c8a84b] hover:underline"
                             >
                               {encontro.titulo}

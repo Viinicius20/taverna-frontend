@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { UserProvider } from './context/UserContext'; 
 import Home from './pages/Home';
 import CriarPersonagem from './pages/CriarPersonagem';
@@ -51,6 +51,19 @@ function App() {
     return () => document.removeEventListener('keydown', aoTeclar);
   }, []);
 
+function MestreRota() {
+  const { search, hash, state } = useLocation();
+  const params = new URLSearchParams(search);
+  const aba = params.get('aba');
+
+  if (aba === 'sessao' || aba === 'painel') {
+    params.delete('aba');
+    const resto = params.toString();
+    return <Navigate to={`/sessao${resto ? `?${resto}` : ''}${hash}`} state={state} replace />;
+  }
+  return <Mestre />;
+}
+
 return (
   <UserProvider> {/* ← wrappa tudo */}
     <GuardaBackend>
@@ -64,7 +77,7 @@ return (
               <Route path="/" element={<Home />} />
               <Route path="/personagens" element={<Personagens />} />
               <Route path="/personagens/criar" element={<CriarPersonagem />} />
-              <Route path="/mestre" element={<Mestre />} />
+              <Route path="/mestre" element={<MestreRota />} />
               <Route path="/sessao" element={<Mestre />} />
               <Route path="/preparo" element={<Mestre />} />
               <Route path="/personagens/:id" element={<Ficha />} />

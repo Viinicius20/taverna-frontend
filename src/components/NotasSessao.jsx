@@ -75,7 +75,7 @@ async function fixar() {
     });
 
     if (ganchoEmUso && res.data.data?.id) {
-      registrarUsoDoGancho(gancho, `/mestre?aba=sessao#nota-${res.data.data.id}`);
+      registrarUsoDoGancho(gancho, `/sessao#nota-${res.data.data.id}`);
       setGanchoEmUso(false);
     }
 

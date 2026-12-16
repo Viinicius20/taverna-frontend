@@ -114,7 +114,7 @@ export default function SessaoZero() {
           </button>
 
           <Link
-            to="/mestre?aba=sessao#ganchos"
+            to="/sessao#ganchos"
             className="text-[#c8a84b] text-sm underline"
             style={cinzel}
           >

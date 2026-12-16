@@ -87,7 +87,7 @@ export default function GanchosPessoais({ personagens = [] }) {
                         <div className="flex flex-wrap gap-3 mt-1 text-xs text-[#c8a84b]">
                           <Link to="/relacoes" state={{ gancho: g }}>Criar vínculo</Link>
                           <Link to="/mestre?aba=npcs" state={{ gancho: g }}>Criar NPC</Link>
-                          <Link to="/mestre?aba=sessao#anotacoes" state={{ gancho: g }}>
+                          <Link to="/sessao#anotacoes" state={{ gancho: g }}>
                             Fixar nas anotações
                           </Link>
                           {registrosDoGancho(g).map(rota => (

@@ -144,7 +144,7 @@ async function criar() {
           <div className="text-sm text-[#9a8e78] break-words">
             <p>{gancho.nome} · {gancho.rotulo} · {gancho.texto}</p>
             <Link
-              to="/mestre?aba=sessao#ganchos"
+              to="/sessao#ganchos"
               state={{ personagemGancho: gancho.personagemId }}
               className="text-[#c8a84b] underline"
             >
