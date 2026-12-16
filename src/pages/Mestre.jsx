@@ -242,6 +242,7 @@ export default function Mestre() {
   const ganchoNpc = params.get('aba') === 'npcs' ? state?.gancho : undefined;
   const [ganchoNpcEmUso, setGanchoNpcEmUso] = useState(false);
   const processado = useRef(false);
+  const abaUrl = params.get('aba');
   const [aba, setAba] = useState(!abaUrl || abaUrl === 'painel' ? 'sessao' : abaUrl);
   const [opcoesEse, setOpcoesEse] = useState([]);
   const [gerandoEse, setGerandoEse] = useState(false);
@@ -374,9 +375,8 @@ useEffect(() => {
 }, []);
 
 useEffect(() => {
-  const abaUrl = params.get('aba');
-  if (abaUrl) setAba(abaUrl);
-}, [params]);
+  setAba(!abaUrl || abaUrl === 'painel' ? 'sessao' : abaUrl);
+}, [abaUrl]);
 
 useEffect(() => {
   setGanchoNpcEmUso(Boolean(ganchoNpc));
