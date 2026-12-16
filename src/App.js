@@ -65,6 +65,7 @@ return (
               <Route path="/personagens" element={<Personagens />} />
               <Route path="/personagens/criar" element={<CriarPersonagem />} />
               <Route path="/mestre" element={<Mestre />} />
+              <Route path="/sessao" element={<Mestre />} />
               <Route path="/personagens/:id" element={<Ficha />} />
               <Route path="/dados" element={<RolarDados />} />
               <Route path="/quadro" element={<Quadro />} />
@@ -89,6 +90,7 @@ return (
               <Route path="/lendas" element={<Lendas />} />
               <Route path="/enciclopedia" element={<Enciclopedia />} />
               <Route path="/compendio" element={<Compendio />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
               {process.env.NODE_ENV !== 'production' && <Route path="/erro-teste" element={<Quebra />} />}
               {process.env.NODE_ENV !== 'production' && <Route path="/cards-teste" element={<CardsTeste />} />}
             </Routes>
