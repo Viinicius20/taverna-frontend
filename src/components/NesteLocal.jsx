@@ -42,13 +42,13 @@ export default function NesteLocal() {
     let ativo = true;
 
     async function carregar() {
-      const [atlas, encontros, mural, respostas, favores] = await Promise.allSettled([
+      const [atlas, encontros, mural, respostas, favores, locais] = await Promise.allSettled([
         api.get(`/atlas-mestre/${campanha}`),
         api.get('/encontros-preparados', { params: { local_id: localId } }),
         api.get('/rumores/mural'),
         api.get(`/sessao-zero/campanha/${campanha}/respostas`),
         api.get(`/relacoes/${campanha}/favores-pendentes`),
-        
+        api.get(`/locations/${campanha}`),
       ]);
 
       if (!ativo) return;
@@ -81,6 +81,10 @@ export default function NesteLocal() {
         }
       }
 
+      const registro = locais.status === 'fulfilled'
+        ? (locais.value.data.data || []).find(l => String(l.id) === String(localId))
+        : null;
+
       setDados({
         localId,
         revisao,
@@ -94,6 +98,9 @@ export default function NesteLocal() {
         favores: favores.status === 'fulfilled'
         ? (favores.value.data.data || []).filter(favor => idsNpcs.has(String(favor.npc_id)))
         : [],
+        som: registro?.sound_scene
+        ? { cena: registro.sound_scene, clima: registro.sound_mood }
+        : null,
       });
     }
 
@@ -118,6 +125,11 @@ export default function NesteLocal() {
           <p style={cinzel} className="text-xs tracking-[3px] text-[#c8a84b]">NESTE LOCAL</p>
           {local && (
             <h2 style={cinzel} className="mt-1 text-lg text-[#e8e0d0]">{local.nome}</h2>
+          )}
+          {atual?.som && (
+            <p className="mt-1 text-xs text-[#e1c77c]">
+              🎵 Som: {atual.som.cena}{atual.som.clima ? ` · ${atual.som.clima}` : ''}
+            </p>
           )}
         </div>
         <div className="flex items-center gap-3">
@@ -228,23 +240,6 @@ export default function NesteLocal() {
               </li>
             ))}
           </ListaLocal>
-
-          {atual.favores?.length > 0 && (
-            <ListaLocal titulo="Favores pendentes">
-              {atual.favores.map(favor => (
-                <li key={favor.id}>
-                  <Link to={`/relacoes#vinculo-${favor.id}`} className={link}>
-                    {favor.titulo}
-                  </Link>
-                  <p className="text-xs text-[#b5a78e]">
-                    {favor.data} · {favor.faltam < 0
-                      ? 'Vencido'
-                      : favor.faltam === 0 ? 'Vence hoje' : `Faltam ${favor.faltam} dia(s)`}
-                  </p>
-                </li>
-              ))}
-            </ListaLocal>
-          )}
 
           <ListaLocal titulo="Rumores anotados" vazia={!atual.rumores.length}>
             {atual.rumores.map(rumor => (

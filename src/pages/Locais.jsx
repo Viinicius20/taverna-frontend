@@ -8,6 +8,8 @@ import { MODELOS } from '../utils/modelos';
 import IdeiasQuest from '../components/IdeiasQuest';
 
 const CAMPANHA_ID = getCampanhaId();
+const CENAS_SOM = ['Tavern', 'Forest', 'Cave', 'Dungeon', 'Alchemist Lab', 'Fey World'];
+const CLIMAS_SOM = ['Relaxed', 'Action', 'Suspense'];
 
 export default function Locais() {
   const navigate = useNavigate();
@@ -61,6 +63,15 @@ export default function Locais() {
       setLocais(prev => prev.map(l => l.id === locationId ? { ...l, faction_id: factionId } : l));
     } catch {
       alert('Erro ao vincular facção.');
+    }
+  }
+
+  async function definirSom(locationId, campo, valor) {
+    try {
+      await api.patch(`/locations/${locationId}`, { [campo]: valor });
+      setLocais(prev => prev.map(l => l.id === locationId ? { ...l, [campo]: valor || null } : l));
+    } catch {
+      alert('Erro ao salvar o som.');
     }
   }
 
@@ -151,6 +162,11 @@ export default function Locais() {
                           🏛 {faccaoVinculada.name}
                         </span>
                       )}
+                      {l.sound_scene && (
+                        <span className="text-xs border border-[#c8a84b30] text-[#c8a84b] px-2 py-0.5" style={{ borderRadius: '2px' }}>
+                          🎵 {l.sound_scene}{l.sound_mood ? ` · ${l.sound_mood}` : ''}
+                        </span>
+                      )}
                     </div>
                     <span className="text-[#8a7e68] text-xs">{expandido === l.id ? '▲' : '▼'}</span>
                   </div>
@@ -189,6 +205,26 @@ export default function Locais() {
                             <option key={f.id} value={f.id}>{f.name}</option>
                           ))}
                         </select>
+                      </div>
+
+                      <div>
+                        <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-2">SOM (TABLETONE)</p>
+                        <div className="grid grid-cols-2 gap-3">
+                          <select value={l.sound_scene || ''} onChange={e => definirSom(l.id, 'sound_scene', e.target.value)}
+                            onClick={e => e.stopPropagation()}
+                            className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm w-full focus:outline-none focus:border-[#c8a84b50]"
+                            style={{ borderRadius: '2px' }}>
+                            <option value="">Sem cena</option>
+                            {CENAS_SOM.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                          <select value={l.sound_mood || ''} onChange={e => definirSom(l.id, 'sound_mood', e.target.value)}
+                            onClick={e => e.stopPropagation()}
+                            className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] px-3 py-2 text-sm w-full focus:outline-none focus:border-[#c8a84b50]"
+                            style={{ borderRadius: '2px' }}>
+                            <option value="">Sem clima</option>
+                            {CLIMAS_SOM.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        </div>
                       </div>
 
                       <button onClick={() => deletarLocal(l.id)}
