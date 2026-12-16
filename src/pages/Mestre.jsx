@@ -137,7 +137,9 @@ export default function Mestre() {
   const [erro, setErro] = useState('');
   const [npcExpandido, setNpcExpandido] = useState(null);
   const { state, hash, pathname } = useLocation();
-  const aba = pathname.startsWith('/sessao') ? 'sessao' : 'npcs';
+  const aba = pathname.startsWith('/sessao') ? 'sessao'
+  : pathname.startsWith('/preparo') ? 'preparo'
+  : 'npcs';
   const [abasNpc, setAbasNpc] = useState({});
   const [mostrarForm, setMostrarForm] = useState(false);
   const [abaForm, setAbaForm] = useState('ia');
@@ -1475,7 +1477,7 @@ useEffect(() => {
           <div>
             <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[4px] mb-2 opacity-70">ÁREA RESTRITA</p>
             <h1 style={cinzel} className="text-3xl text-[#f0e8d8] font-bold mb-2">
-              {aba === 'sessao' ? 'Sessão' : 'Área do Mestre'}
+              {aba === 'sessao' ? 'Sessão' : aba === 'preparo' ? 'Preparo' : 'Área do Mestre'}
             </h1>
             <p className="text-[#7a7060] font-light">Informações secretas visíveis apenas para você.</p>
           </div>
@@ -1485,15 +1487,20 @@ useEffect(() => {
           </div>
         </div>
 
-        <div className="mb-6 flex justify-end border-b border-[#c8a84b20] pb-3">
-          <Link
-            to={aba === 'sessao' ? '/mestre' : '/sessao'}
-            style={cinzel}
-            className="text-xs uppercase tracking-[2px] text-[#c8a84b] hover:underline"
-          >
-            {aba === 'sessao' ? `NPCs (${npcs.length}) →` : 'Sessão →'}
-          </Link>
-        </div>
+        <nav className="mb-6 flex gap-4 border-b border-[#c8a84b20] pb-3">
+          {[
+            { id: 'sessao', to: '/sessao', label: 'Sessão' },
+            { id: 'preparo', to: '/preparo', label: 'Preparo' },
+            { id: 'npcs', to: '/mestre', label: `NPCs (${npcs.length})` },
+          ].map(p => (
+            <Link key={p.id} to={p.to} style={cinzel}
+              className={`text-xs uppercase tracking-[2px] ${
+                aba === p.id ? 'text-[#c8a84b]' : 'text-[#8a7e68] hover:text-[#a09880]'
+              }`}>
+              {p.label}
+            </Link>
+          ))}
+        </nav>
 
         {/* DRAWER */}
         {drawerAberto && (
@@ -2208,14 +2215,8 @@ useEffect(() => {
 </>
 )}
 
-{aba !== 'sessao' && (
-  <>
-
-<div>
-    <>
-
-
 {/* GERADOR DE LOOT */}
+{aba === 'preparo' && (
 <div ref={geradorLootRef} className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
   <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">FERRAMENTAS</p>
@@ -2457,12 +2458,13 @@ useEffect(() => {
           </div>
         </div>
       )}
-
     </div>
   )}
 </div>
+)}
 
 {/* ALMANAQUE DE ITENS MÁGICOS */}
+{aba === 'preparo' && (
 <div className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
   <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">BIBLIOTECA</p>
@@ -2720,8 +2722,10 @@ useEffect(() => {
     })()
   )}
 </div>
+)}
 
 {/* RESUMO DE REGRAS */}
+{aba === 'sessao' && (
 <div className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
   <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">CONSULTA RÁPIDA</p>
@@ -2770,8 +2774,10 @@ useEffect(() => {
     </div>
   )}
 </div>
+)}
 
 {/* RELÓGIO DE PRESSÃO */}
+{aba === 'sessao' && (
 <div className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
   <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">TENSÃO</p>
@@ -2813,8 +2819,10 @@ useEffect(() => {
     </div>
   )}
 </div>
+)}
 
 {/* HISTÓRICO DE SESSÕES */}
+{aba === 'preparo' && (
 <div className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
   <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">CRÔNICAS</p>
@@ -2881,6 +2889,7 @@ useEffect(() => {
     </div>
   )}
 </div>
+)}
 
 
 {/* CALCULADORA DE XP 
@@ -2952,6 +2961,7 @@ useEffect(() => {
 */} 
 
 {/* VOZES NA CABEÇA */}
+{aba === 'preparo' && (
 <div className="mt-12">
   <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
   <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">SUSSURROS</p>
@@ -3195,6 +3205,7 @@ useEffect(() => {
     )}
   </AbasCartao>
 </div>
+)}
 
       {/* MODAL ENVIAR PRESSÁGIO */}
       {modalEnviarPresagio && createPortal(
@@ -3526,10 +3537,7 @@ useEffect(() => {
   document.body
 )}
 
-    </>
-  </div>
-</>
-)}
+
 
 {aba === 'sessao' && (
   <SessaoMestre

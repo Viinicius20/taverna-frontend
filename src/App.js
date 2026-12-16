@@ -66,6 +66,7 @@ return (
               <Route path="/personagens/criar" element={<CriarPersonagem />} />
               <Route path="/mestre" element={<Mestre />} />
               <Route path="/sessao" element={<Mestre />} />
+              <Route path="/preparo" element={<Mestre />} />
               <Route path="/personagens/:id" element={<Ficha />} />
               <Route path="/dados" element={<RolarDados />} />
               <Route path="/quadro" element={<Quadro />} />
