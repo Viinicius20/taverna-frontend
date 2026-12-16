@@ -242,7 +242,7 @@ export default function Mestre() {
   const ganchoNpc = params.get('aba') === 'npcs' ? state?.gancho : undefined;
   const [ganchoNpcEmUso, setGanchoNpcEmUso] = useState(false);
   const processado = useRef(false);
-  const [aba, setAba] = useState(params.get('aba') || 'painel');
+  const [aba, setAba] = useState(!abaUrl || abaUrl === 'painel' ? 'sessao' : abaUrl);
   const [opcoesEse, setOpcoesEse] = useState([]);
   const [gerandoEse, setGerandoEse] = useState(false);
   const changelogsJaMostrados = useRef(new Set());
@@ -250,7 +250,7 @@ export default function Mestre() {
   
 
   const combate = useCombate({
-  atalhos: aba === 'painel' || aba === 'sessao',
+  atalhos: aba === 'sessao',
   campanhaId: CAMPANHA_ID,
 });
 const {
@@ -1491,7 +1491,7 @@ useEffect(() => {
 
         <div className="flex gap-1 border-b border-[#c8a84b20] mb-6 overflow-x-auto scroll-tema">
         {[
-          { id: 'painel', label: 'Painel' },
+          { id: 'sessao', label: 'Sessão' },
           { id: 'npcs', label: `NPCs (${npcs.length})` },
         ].map(a => (
           <button key={a.id} onClick={() => setAba(a.id)}
@@ -3587,7 +3587,7 @@ useEffect(() => {
   </div>
 )}
 
-{aba === 'painel' && (
+{aba === 'sessao' && (
 <>
 <div className="mt-12">
   <p style={cinzel} className="text-[#6a8aaa] text-xs tracking-[4px] mb-2 opacity-70">GANCHOS DE LONGO PRAZO</p>
@@ -3839,7 +3839,7 @@ useEffect(() => {
 </div>
 
       {/* DADOS SECRETOS */}
-      {aba === 'painel' && (
+      {aba === 'sessao' && (
         <div className="mt-12">
           <div className="w-16 h-px bg-[#c8a84b30] mb-8" />
           <p style={cinzel} className="text-[#b07050] text-xs tracking-[4px] mb-2 opacity-70">EXCLUSIVO DO MESTRE</p>

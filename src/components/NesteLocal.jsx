@@ -199,7 +199,7 @@ export default function NesteLocal({ combateAtivo = false }) {
             <span aria-hidden="true">🎵</span>
             <input
               defaultValue={atual.som?.exploracao || ''}
-              placeholder="Preset de sons: exploração (nome no TableTone)"
+              placeholder="Preset de exploração"
               maxLength={60}
               onBlur={e => salvarSom('sound_explore', 'exploracao', e.target.value)}
               className={inputSom}
@@ -209,7 +209,7 @@ export default function NesteLocal({ combateAtivo = false }) {
             <span aria-hidden="true">⚔</span>
             <input
               defaultValue={atual.som?.combate || ''}
-              placeholder="Preset de sons: combate (nome no TableTone)"
+              placeholder="Preset de combate"
               maxLength={60}
               onBlur={e => salvarSom('sound_combat', 'combate', e.target.value)}
               className={inputSom}
