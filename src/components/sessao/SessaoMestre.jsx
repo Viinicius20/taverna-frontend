@@ -38,20 +38,6 @@ export default function SessaoMestre({ combate, onCondicoes, personagens, planej
             </p>
           </div>
 
-          {planejador && (
-              <details
-                key={combateAtivo ? 'em-combate' : 'montando'}
-                open={!combateAtivo}
-                className="rounded-sm border border-[#c8a84b25] bg-[#161410]"
-              >
-                <summary style={cinzel}
-                  className="cursor-pointer px-4 py-3 text-xs tracking-[3px] text-[#c8a84b] hover:bg-[#c8a84b10]">
-                  MONTAR ENCONTRO
-                </summary>
-                <div className="border-t border-[#c8a84b20] p-3">{planejador}</div>
-              </details>
-            )}
-
           {combateAtivo && combatentes.length > 0 && (
             <button onClick={proximoTurno}
               className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-3 text-xs font-bold hover:bg-[#e0c060] transition-colors"
@@ -60,6 +46,20 @@ export default function SessaoMestre({ combate, onCondicoes, personagens, planej
             </button>
           )}
         </div>
+
+        {planejador && (
+          <details
+            key={combateAtivo ? 'em-combate' : 'montando'}
+            open={!combateAtivo}
+            className="rounded-sm border border-[#c8a84b25] bg-[#161410]"
+          >
+            <summary style={cinzel}
+              className="cursor-pointer px-4 py-3 text-xs tracking-[3px] text-[#c8a84b] hover:bg-[#c8a84b10]">
+              MONTAR ENCONTRO
+            </summary>
+            <div className="border-t border-[#c8a84b20] p-3">{planejador}</div>
+          </details>
+        )}
 
         {combatentes.length === 0 ? (
           <p className="text-[#8a7e68] text-sm text-center py-8">

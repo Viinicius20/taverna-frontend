@@ -177,20 +177,6 @@ export default function NesteLocal({ combateAtivo = false }) {
             </div>
           )}
         </div>
-        {atual && combateAtivo && (
-          <p role="status" className="mt-2 rounded-sm border border-[#b0705060] bg-[#b0705015] px-3 py-1.5 text-xs text-[#e5a078]">
-            ⚔ Combate: abra a cena <strong>{atual.som?.combate || 'de combate'}</strong> no TableTone
-          </p>
-        )}
-        {atual && fimCombate && (
-          <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] px-3 py-1.5 text-xs text-[#e1c77c]">
-            <span>
-              Combate encerrado: tire o clima de Action
-              {atual.som?.exploracao ? <> e carregue o preset <strong>{atual.som.exploracao}</strong></> : ''}
-            </span>
-            <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
-          </p>
-        )}
         <div className="flex items-center gap-3">
           {local && <Link to={hrefAtlas} className={link}>Ver no Atlas</Link>}
           {localId && (
@@ -206,6 +192,22 @@ export default function NesteLocal({ combateAtivo = false }) {
           )}
         </div>
       </div>
+
+      {atual && combateAtivo && (
+        <p role="status" className="mt-2 rounded-sm border border-[#b0705060] bg-[#b0705015] px-3 py-1.5 text-xs text-[#e5a078]">
+          ⚔ Combate: clima <strong>Action</strong>
+          {atual.som?.combate ? <> e preset <strong>{atual.som.combate}</strong></> : ''}
+        </p>
+      )}
+      {atual && fimCombate && (
+        <p role="status" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-[#c8a84b40] bg-[#c8a84b10] px-3 py-1.5 text-xs text-[#e1c77c]">
+          <span>
+            Combate encerrado: tire o clima de Action
+            {atual.som?.exploracao ? <> e carregue o preset <strong>{atual.som.exploracao}</strong></> : ''}
+          </span>
+          <button type="button" onClick={() => setFimCombate(false)} className="text-[#c8a84b] hover:underline">ok</button>
+        </p>
+      )}
 
       {erroLocal && (
         <p role="status" className="mb-2 text-sm text-red-400">
