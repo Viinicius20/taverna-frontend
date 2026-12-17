@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
 
 const CHAVE_COMBATE = id => `taverna-combate:${id}`;
@@ -21,6 +21,26 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
   const [combatentes, setCombatentes] = useState(() => lerCombateSalvo(campanhaId)?.combatentes ?? []);
   const [turnoAtual, setTurnoAtual] = useState(() => lerCombateSalvo(campanhaId)?.turnoAtual ?? 0);
   const [combateAtivo, setCombateAtivo] = useState(() => lerCombateSalvo(campanhaId)?.combateAtivo ?? false);
+  const historico = useRef([]);
+  const anteriorRef = useRef(combatentes);
+  const ignorarProxima = useRef(false);
+  const ultimaMudanca = useRef(0);
+  const [podeDesfazer, setPodeDesfazer] = useState(false);
+
+  useEffect(() => {
+    if (anteriorRef.current === combatentes) return;
+    if (ignorarProxima.current) {
+      ignorarProxima.current = false;
+    } else {
+      const agora = Date.now();
+      if (agora - ultimaMudanca.current > 800) {
+        historico.current = [...historico.current.slice(-9), anteriorRef.current];
+        setPodeDesfazer(true);
+      }
+      ultimaMudanca.current = agora;
+    }
+    anteriorRef.current = combatentes;
+  }, [combatentes]);
 
   useEffect(() => {
   if (!campanhaId) return;
@@ -53,6 +73,16 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
         : Math.floor(Math.random() * 20) + 1 + Math.floor((dex - 10) / 2),
     }));
     setCombatentes(prev => [...prev, ...novos]);
+  }, []);
+
+  const desfazer = useCallback(() => {
+    const anterior = historico.current[historico.current.length - 1];
+    if (!anterior) return;
+    historico.current = historico.current.slice(0, -1);
+    setPodeDesfazer(historico.current.length > 0);
+    ignorarProxima.current = true;
+    setCombatentes(anterior);
+    setTurnoAtual(t => Math.max(0, Math.min(t, anterior.length - 1)));
   }, []);
 
   function adicionarPersonagem(npc) {
@@ -139,6 +169,9 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
 
   function resetarCombate({ confirmar = true } = {}) {
     if (confirmar && !window.confirm('Resetar o combate?')) return;
+    historico.current = [];
+    setPodeDesfazer(false);
+    ignorarProxima.current = true;
     setCombatentes([]);
     setTurnoAtual(0);
     setCombateAtivo(false);
@@ -150,6 +183,6 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
     combateAtivo, setCombateAtivo,
     proximoTurno, adicionarPersonagem, ordenarIniciativa,
     atualizarCombatente, removerCombatente, resetarCombate, toggleCondicao,
-    adicionarMonstros,
+    adicionarMonstros, desfazer, podeDesfazer,
   };
 }

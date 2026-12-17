@@ -13,8 +13,9 @@ const radius = { borderRadius: '2px' };
 
 export default function SessaoMestre({ combate, onCondicoes, personagens, planejador, onCarregarEncontro, onAdicionarNpc }) {
   const {
-    combatentes, turnoAtual, combateAtivo, proximoTurno, 
-    atualizarCombatente, removerCombatente,
+    combatentes, turnoAtual, combateAtivo,
+    proximoTurno, atualizarCombatente, removerCombatente,
+    desfazer, podeDesfazer,
   } = combate;
   const atual = combatentes[turnoAtual];
   const { key, state, hash } = useLocation();
@@ -44,13 +45,28 @@ export default function SessaoMestre({ combate, onCondicoes, personagens, planej
             </p>
           </div>
 
-          {combateAtivo && combatentes.length > 0 && (
-            <button onClick={proximoTurno}
-              className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-3 text-xs font-bold hover:bg-[#e0c060] transition-colors"
-              style={{ ...cinzel, ...radius }}>
-              PRÓXIMO →
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {combatentes.length > 0 && (
+              <button
+                type="button"
+                onClick={desfazer}
+                disabled={!podeDesfazer}
+                title="Desfazer a última mudança nos combatentes"
+                className="border border-[#c8a84b30] px-3 py-3 text-xs text-[#c8a84b]
+                           hover:bg-[#c8a84b10] disabled:opacity-30"
+                style={{ ...cinzel, ...radius }}
+              >
+                ↩ DESFAZER
+              </button>
+            )}
+            {combateAtivo && combatentes.length > 0 && (
+              <button onClick={proximoTurno}
+                className="bg-[#c8a84b] text-[#0f0e0c] px-5 py-3 text-xs font-bold hover:bg-[#e0c060] transition-colors"
+                style={{ ...cinzel, ...radius }}>
+                PRÓXIMO →
+              </button>
+            )}
+          </div>
         </div>
 
         {planejador && (
