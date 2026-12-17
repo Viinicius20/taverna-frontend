@@ -582,13 +582,6 @@ async function buscarPresagios() {
   } catch {}
 }
 
-function resetarCombate({ confirmar = true } = {}) {
-  if (confirmar && !window.confirm('Resetar o combate?')) return;
-  setCombatentes([]);
-  setTurnoAtual(0);
-  setCombateAtivo(false);
-} 
-
 function encerrarComSaque() {
   if (gerandoLoot || enviandoSaque) return;
 

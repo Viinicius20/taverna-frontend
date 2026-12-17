@@ -144,6 +144,13 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
     return () => clearTimeout(t);
   }, [campanhaId, combatentes, turnoAtual, combateAtivo]);
 
+  function resetarCombate({ confirmar = true } = {}) {
+    if (confirmar && !window.confirm('Resetar o combate?')) return;
+    setCombatentes([]);
+    setTurnoAtual(0);
+    setCombateAtivo(false);
+  }
+
   return {
     combatentes, setCombatentes,
     turnoAtual, setTurnoAtual,
