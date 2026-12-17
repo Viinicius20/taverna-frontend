@@ -26,15 +26,17 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
 
   function adicionarPersonagem(npc) {
     const d = npc.data || {};
-    const hp = d.combat?.hp_max || d.combat?.hp || 10;
+    const hp = d.combat?.hp_max || d.combat?.hp;
+    if (!hp) alert(`Erro: ${npc.name} não tem HP na ficha, entrou com 10.`);
+    const hpFinal = hp || 10;
     setCombatentes(prev => {
       if (prev.some(c => c.id === npc.id)) return prev;
       return [...prev, {
         id: npc.id,
         nome: npc.name,
         tipo: npc.user_id ? 'jogador' : 'npc',
-        hpMax: hp,
-        hpAtual: hp,
+        hpMax: hpFinal,
+        hpAtual: hpFinal,
         iniciativa: d.combat?.initiative || 0,
         avatar_url: npc.avatar_url || null,
       }];

@@ -22,7 +22,7 @@ function ListaLocal({ titulo, vazia, children }) {
   );
 }
 
-export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, onAdicionarMonstro }) {
+export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, onAdicionarMonstro, onAdicionarNpc, idsEmCombate }) {
   const campanha = getCampanhaId();
   const [localId, setLocalId] = useState(undefined);
   const [dados, setDados] = useState(null);
@@ -298,10 +298,21 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
 
             <ListaLocal titulo="NPCs do local" vazia={!npcs.length}>
               {npcs.map(npc => (
-                <li key={npc.id}>
+                <li key={npc.id} className="flex items-center justify-between gap-2">
                   <Link to={`/mestre?aba=npcs#npc-${npc.id}`} className={link}>
                     {npc.nome}
                   </Link>
+                  {onAdicionarNpc && (
+                    <button
+                      type="button"
+                      disabled={idsEmCombate?.has(String(npc.id))}
+                      onClick={() => onAdicionarNpc(npc.id)}
+                      className="rounded-sm border border-[#c8a84b30] px-2 py-0.5 text-xs text-[#c8a84b]
+                                hover:bg-[#c8a84b10] disabled:opacity-40"
+                    >
+                      {idsEmCombate?.has(String(npc.id)) ? 'No combate' : '+ combate'}
+                    </button>
+                  )}
                 </li>
               ))}
             </ListaLocal>

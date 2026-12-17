@@ -11,7 +11,7 @@ import NesteLocal from '../NesteLocal';
 
 const radius = { borderRadius: '2px' };
 
-export default function SessaoMestre({ combate, onCondicoes, personagens, planejador, onCarregarEncontro }) {
+export default function SessaoMestre({ combate, onCondicoes, personagens, planejador, onCarregarEncontro, onAdicionarNpc }) {
   const {
     combatentes, turnoAtual, combateAtivo, proximoTurno, 
     atualizarCombatente, removerCombatente,
@@ -26,6 +26,8 @@ export default function SessaoMestre({ combate, onCondicoes, personagens, planej
           onCarregarEncontro={onCarregarEncontro}
           podeCarregar={!combateAtivo && !combatentes.some(c => c.tipo === 'monstro')}
           onAdicionarMonstro={combate.adicionarMonstros}
+          onAdicionarNpc={onAdicionarNpc}
+          idsEmCombate={new Set(combatentes.map(c => String(c.id)))}
         />
       </div>
 

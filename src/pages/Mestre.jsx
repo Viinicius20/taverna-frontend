@@ -255,6 +255,16 @@ export default function Mestre() {
   atalhos: aba === 'sessao',
   campanhaId: CAMPANHA_ID,
 });
+
+function adicionarNpcPorId(id) {
+  const npc = npcs.find(n => String(n.id) === String(id));
+  if (!npc) {
+    alert('Erro: NPC não encontrado na lista.');
+    return;
+  }
+  adicionarPersonagem(npc);
+}
+
 const {
   combatentes, turnoAtual, combateAtivo, setCombateAtivo,
   proximoTurno, adicionarPersonagem, ordenarIniciativa,
@@ -3547,6 +3557,7 @@ useEffect(() => {
     onCondicoes={setModalCondicoes}
     personagens={personagens}
     planejador={planejadorCombate}
+    onAdicionarNpc={adicionarNpcPorId}
   />
 )}
 
