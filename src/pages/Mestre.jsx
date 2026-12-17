@@ -258,19 +258,19 @@ export default function Mestre() {
 
 const rolarParaSaque = useRef(false);
 
-function irParaSaque() {
+const irParaSaque = useCallback(() => {
   if (aba === 'preparo') {
-    irParaSaque();
+    geradorLootRef.current?.scrollIntoView({ behavior: 'smooth' });
   } else {
     rolarParaSaque.current = true;
     navigate('/preparo');
   }
-}
+}, [aba, navigate]);
 
 useEffect(() => {
   if (aba === 'preparo' && rolarParaSaque.current) {
     rolarParaSaque.current = false;
-    irParaSaque();
+    geradorLootRef.current?.scrollIntoView({ behavior: 'smooth' });
   }
 }, [aba]);
 
@@ -586,10 +586,12 @@ function encerrarComSaque() {
   if (gerandoLoot || enviandoSaque) return;
 
   if (saque) {
-    geradorLootRef.current?.scrollIntoView({ behavior: 'smooth' });
+    irParaSaque();
     setErroSaque('Finalize ou descarte o saque aberto antes de encerrar outro combate.');
     return;
   }
+
+  if (!window.confirm('Encerrar o combate e abrir o saque?')) return;
 
   const inimigos = [...new Set(
     combatentes.filter(c => c.tipo === 'monstro').map(c => c.nome)
@@ -611,7 +613,7 @@ function encerrarComSaque() {
   }));
 
   resetarCombate({ confirmar: false });
-  geradorLootRef.current?.scrollIntoView({ behavior: 'smooth' });
+  irParaSaque();
 }
 
 async function gerarLoot() {
