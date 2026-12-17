@@ -256,6 +256,24 @@ export default function Mestre() {
   campanhaId: CAMPANHA_ID,
 });
 
+const rolarParaSaque = useRef(false);
+
+function irParaSaque() {
+  if (aba === 'preparo') {
+    irParaSaque();
+  } else {
+    rolarParaSaque.current = true;
+    navigate('/preparo');
+  }
+}
+
+useEffect(() => {
+  if (aba === 'preparo' && rolarParaSaque.current) {
+    rolarParaSaque.current = false;
+    irParaSaque();
+  }
+}, [aba]);
+
 function adicionarNpcPorId(id) {
   const npc = npcs.find(n => String(n.id) === String(id));
   if (!npc) {
@@ -564,6 +582,13 @@ async function buscarPresagios() {
   } catch {}
 }
 
+function resetarCombate({ confirmar = true } = {}) {
+  if (confirmar && !window.confirm('Resetar o combate?')) return;
+  setCombatentes([]);
+  setTurnoAtual(0);
+  setCombateAtivo(false);
+} 
+
 function encerrarComSaque() {
   if (gerandoLoot || enviandoSaque) return;
 
@@ -592,7 +617,7 @@ function encerrarComSaque() {
     contexto: inimigos ? `Saque de um encontro com ${inimigos}` : 'Saque de combate',
   }));
 
-  resetarCombate();
+  resetarCombate({ confirmar: false });
   geradorLootRef.current?.scrollIntoView({ behavior: 'smooth' });
 }
 

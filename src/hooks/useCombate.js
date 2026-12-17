@@ -1,10 +1,41 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 
+const CHAVE_COMBATE = id => `taverna-combate:${id}`;
+const VALIDADE_COMBATE_MS = 12 * 60 * 60 * 1000;
+
+function lerCombateSalvo(campanhaId) {
+  try {
+    const bruto = localStorage.getItem(CHAVE_COMBATE(campanhaId));
+    if (!bruto) return null;
+    const salvo = JSON.parse(bruto);
+    if (!Array.isArray(salvo?.combatentes)) return null;
+    if (Date.now() - salvo.salvoEm > VALIDADE_COMBATE_MS) return null;
+    return salvo;
+  } catch {
+    return null;
+  }
+}
+
 export default function useCombate({ atalhos = true, campanhaId } = {}) {
-  const [combatentes, setCombatentes] = useState([]);
-  const [turnoAtual, setTurnoAtual] = useState(0);
-  const [combateAtivo, setCombateAtivo] = useState(false);
+  const [combatentes, setCombatentes] = useState(() => lerCombateSalvo(campanhaId)?.combatentes ?? []);
+  const [turnoAtual, setTurnoAtual] = useState(() => lerCombateSalvo(campanhaId)?.turnoAtual ?? 0);
+  const [combateAtivo, setCombateAtivo] = useState(() => lerCombateSalvo(campanhaId)?.combateAtivo ?? false);
+
+  useEffect(() => {
+  if (!campanhaId) return;
+    try {
+      if (combatentes.length === 0 && !combateAtivo) {
+        localStorage.removeItem(CHAVE_COMBATE(campanhaId));
+      } else {
+        localStorage.setItem(CHAVE_COMBATE(campanhaId), JSON.stringify({
+          combatentes, turnoAtual, combateAtivo, salvoEm: Date.now(),
+        }));
+      }
+    } catch {
+      // armazenamento bloqueado ou cheio: o combate segue funcionando sem salvar
+    }
+  }, [campanhaId, combatentes, turnoAtual, combateAtivo]);
 
   const proximoTurno = useCallback(() => {
     setTurnoAtual(prev => (combatentes.length ? (prev + 1) % combatentes.length : 0));
