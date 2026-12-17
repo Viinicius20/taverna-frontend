@@ -52,11 +52,13 @@ function App() {
   }, []);
 
 function MestreRota() {
-  const { search, hash, state } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
   const params = new URLSearchParams(search);
   const aba = params.get('aba');
+  const paraSessao = aba === 'sessao' || aba === 'painel'
+    || params.has('addMonster') || params.has('encontro');
 
-  if (aba === 'sessao' || aba === 'painel') {
+  if (pathname === '/mestre' && paraSessao) {
     params.delete('aba');
     const resto = params.toString();
     return <Navigate to={`/sessao${resto ? `?${resto}` : ''}${hash}`} state={state} replace />;
@@ -77,9 +79,11 @@ return (
               <Route path="/" element={<Home />} />
               <Route path="/personagens" element={<Personagens />} />
               <Route path="/personagens/criar" element={<CriarPersonagem />} />
-              <Route path="/mestre" element={<MestreRota />} />
-              <Route path="/sessao" element={<Mestre />} />
-              <Route path="/preparo" element={<Mestre />} />
+              <Route element={<MestreRota />}>
+                <Route path="/mestre" />
+                <Route path="/sessao" />
+                <Route path="/preparo" />
+              </Route>
               <Route path="/personagens/:id" element={<Ficha />} />
               <Route path="/dados" element={<RolarDados />} />
               <Route path="/quadro" element={<Quadro />} />

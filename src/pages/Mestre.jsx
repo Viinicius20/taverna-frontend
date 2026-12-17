@@ -2215,6 +2215,7 @@ useEffect(() => {
 </>
 )}
 
+
 {/* GERADOR DE LOOT */}
 {aba === 'preparo' && (
 <div ref={geradorLootRef} className="mt-12">
@@ -3542,6 +3543,7 @@ useEffect(() => {
 {aba === 'sessao' && (
   <SessaoMestre
     combate={combate}
+    onCarregarEncontro={carregarEncontroNoCombate}
     onCondicoes={setModalCondicoes}
     personagens={personagens}
     planejador={planejadorCombate}
