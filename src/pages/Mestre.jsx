@@ -270,7 +270,7 @@ function irParaSaque() {
 useEffect(() => {
   if (aba === 'preparo' && rolarParaSaque.current) {
     rolarParaSaque.current = false;
-    geradorLootRef.current?.scrollIntoView({ behavior: 'smooth' });
+    irParaSaque();
   }
 }, [aba]);
 
