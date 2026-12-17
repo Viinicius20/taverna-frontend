@@ -46,12 +46,13 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
     let ativo = true;
 
     async function carregar() {
-      const [atlas, encontros, mural, respostas, favores] = await Promise.allSettled([
+      const [atlas, encontros, mural, respostas, favores, locais] = await Promise.allSettled([
         api.get(`/atlas-mestre/${campanha}`),
         api.get('/encontros-preparados', { params: { local_id: localId } }),
         api.get('/rumores/mural'),
         api.get(`/sessao-zero/campanha/${campanha}/respostas`),
         api.get(`/relacoes/${campanha}/favores-pendentes`),
+        api.get(`/locations/${campanha}`),
       ]);
 
       if (!ativo) return;
@@ -84,6 +85,10 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
         }
       }
 
+      const registro = locais.status === 'fulfilled'
+        ? (locais.value.data.data || []).find(l => String(l.id) === String(localId))
+        : null;
+
       setDados({
         localId,
         revisao,
@@ -97,6 +102,8 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
         favores: favores.status === 'fulfilled'
           ? (favores.value.data.data || []).filter(favor => idsNpcs.has(String(favor.npc_id)))
           : [],
+        monstrosTexto: registro?.monsters || '',
+        fixos: registro?.fixed_monsters || [],
       });
     }
 
@@ -156,9 +163,7 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
   async function sugerirMonstros() {
     setMonstros({ localId, itens: [], estado: 'buscando', termos: 0 });
     try {
-      const res = await api.get(`/locations/${campanha}`);
-      const registro = (res.data.data || []).find(l => String(l.id) === String(localId));
-      const termos = termosDoTexto(registro?.monsters);
+      const termos = termosDoTexto(atual?.monstrosTexto);
       const achados = await Promise.all(termos.map(buscarNoBestiario));
       const vistos = new Set();
       const itens = [];
@@ -175,6 +180,27 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
     if (!onAdicionarMonstro) return;
     onAdicionarMonstro({ nome: m.name, hp: m.hp, dex: m.dex, qtd: qtdMonstro });
     notificar(`${qtdMonstro}× ${m.name} no combate.`, 'sucesso');
+  }
+
+  async function salvarFixos(lista) {
+    const anterior = dados?.fixos;
+    setDados(d => d && ({ ...d, fixos: lista }));
+    try {
+      await api.patch(`/locations/${localId}`, { fixed_monsters: lista });
+    } catch (e) {
+      setDados(d => d && ({ ...d, fixos: anterior }));
+      notificar(e.response?.data?.detail || 'Erro ao salvar os monstros do local.', 'erro');
+    }
+  }
+
+  function fixarMonstro(m) {
+    const fixos = atual?.fixos || [];
+    if (fixos.some(f => f.id === m.id)) return;
+    salvarFixos([...fixos, { id: m.id, name: m.name, hp: m.hp, cr: m.cr, dex: m.dex ?? null }]);
+  }
+
+  function desafixarMonstro(id) {
+    salvarFixos((atual?.fixos || []).filter(f => f.id !== id));
   }
 
   return (
@@ -378,6 +404,34 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
                 </label>
               </div>
 
+              {(atual?.fixos || []).length > 0 && (
+                <ul className="mb-2 flex flex-wrap gap-2">
+                  {atual.fixos.map(m => (
+                    <li key={m.id} className="inline-flex items-stretch">
+                      <button
+                        type="button"
+                        onClick={() => adicionarAoCombate(m)}
+                        className="rounded-l-sm border border-[#c8a84b40] px-3 py-1.5 text-left text-sm
+                                  text-[#e1c77c] hover:bg-[#c8a84b15]"
+                      >
+                        📌 {m.name}{' '}
+                        <span className="text-xs text-[#9a8e78]">CR {m.cr} · HP {m.hp}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => desafixarMonstro(m.id)}
+                        title="Desafixar"
+                        aria-label={`Desafixar ${m.name}`}
+                        className="rounded-r-sm border border-l-0 border-[#c8a84b40] px-2 text-xs
+                                  text-[#9a8e78] hover:bg-[#c8a84b15] hover:text-red-400"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
               {monstros.localId === localId && monstros.estado === 'erro' && (
                 <p className="text-sm text-red-400">Não foi possível buscar os monstros.</p>
               )}
@@ -391,15 +445,26 @@ export default function NesteLocal({ onCarregarEncontro, podeCarregar = false, o
               {monstros.localId === localId && monstros.itens.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                   {monstros.itens.map(m => (
-                    <li key={m.id}>
+                    <li key={m.id} className="inline-flex items-stretch">
                       <button
                         type="button"
                         onClick={() => adicionarAoCombate(m)}
-                        className="rounded-sm border border-[#c8a84b40] px-3 py-1.5 text-left text-sm
+                        className="rounded-l-sm border border-[#c8a84b40] px-3 py-1.5 text-left text-sm
                                   text-[#e1c77c] hover:bg-[#c8a84b15]"
                       >
                         + {m.name}{' '}
                         <span className="text-xs text-[#9a8e78]">CR {m.cr} · HP {m.hp}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={(atual?.fixos || []).some(f => f.id === m.id)}
+                        onClick={() => fixarMonstro(m)}
+                        title="Fixar neste local"
+                        aria-label={`Fixar ${m.name}`}
+                        className="rounded-r-sm border border-l-0 border-[#c8a84b40] px-2 text-xs
+                                  text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-40"
+                      >
+                        📌
                       </button>
                     </li>
                   ))}
