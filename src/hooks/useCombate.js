@@ -91,13 +91,6 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
     setTurnoAtual(t => (idx < t ? t - 1 : Math.min(t, Math.max(restantes - 1, 0))));
   }
 
-  function resetarCombate() {
-    if (!window.confirm('Resetar o combate?')) return;
-    setCombatentes([]);
-    setTurnoAtual(0);
-    setCombateAtivo(false);
-  }
-
   function toggleCondicao(combatenteId, condicao) {
     setCombatentes(prev => prev.map(c => {
       if (c.id !== combatenteId) return c;
