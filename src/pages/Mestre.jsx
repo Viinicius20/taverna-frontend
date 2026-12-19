@@ -3584,7 +3584,7 @@ useEffect(() => {
 <ModalCondicoes
   combatente={combatentes.find(c => c.id === modalCondicoes)}
   lista={LISTA_CONDICOES}
-  onToggle={(label, turnos) => toggleCondicao(ID, label, turnos)}
+  onToggle={(label, turnos) => toggleCondicao(modalCondicoes, label, turnos)}
   onFechar={() => setModalCondicoes(null)}
 />
 
