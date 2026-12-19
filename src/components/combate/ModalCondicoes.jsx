@@ -24,7 +24,7 @@ export default function ModalCondicoes({ combatente, lista, onToggle, onFechar }
 
   return createPortal(
     <div className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 px-4"
-      onClick={onFechar}>
+      onClick={fechar}>
       <div className="modal-anim bg-[#161410] border border-[#c8a84b30] max-w-sm w-full"
         style={{ borderRadius: '2px' }} onClick={e => e.stopPropagation()}>
         <div className="px-6 py-4 border-b border-[#c8a84b15]">
@@ -66,7 +66,7 @@ export default function ModalCondicoes({ combatente, lista, onToggle, onFechar }
           })}
         </div>
         <div className="px-6 pb-6">
-          <button onClick={onFechar}
+          <button onClick={fechar}
             className="w-full border border-[#c8a84b20] text-[#8a7e68] py-2 text-xs hover:border-[#c8a84b40] transition-colors"
             style={{ ...cinzel, borderRadius: '2px' }}>
             Fechar
