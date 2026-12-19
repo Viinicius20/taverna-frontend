@@ -1,7 +1,24 @@
 import { createPortal } from 'react-dom';
 import { cinzel } from '../../estilos';
+import { useState } from 'react';
+
+const DURACOES = [
+  { v: null, l: 'Até remover' },
+  { v: 1, l: '1 turno' },
+  { v: 2, l: '2' },
+  { v: 3, l: '3' },
+  { v: 5, l: '5' },
+  { v: 10, l: '10' },
+];
 
 export default function ModalCondicoes({ combatente, lista, onToggle, onFechar }) {
+  const [duracao, setDuracao] = useState(null);
+
+  function fechar() {
+    setDuracao(null);
+    onFechar();
+  }
+
   if (!combatente) return null;
   const ativas = combatente.condicoes || [];
 
@@ -15,11 +32,27 @@ export default function ModalCondicoes({ combatente, lista, onToggle, onFechar }
             CONDIÇÕES · {combatente.nome}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2 px-6 pt-4">
+          <span style={cinzel} className="text-[#8a7e68] text-xs tracking-[2px]">DURAÇÃO:</span>
+          {DURACOES.map(d => (
+            <button key={d.l} type="button" onClick={() => setDuracao(d.v)}
+              className="px-2 py-0.5 text-xs border transition-all"
+              style={{
+                ...cinzel, borderRadius: '2px',
+                borderColor: duracao === d.v ? '#c8a84b' : '#c8a84b25',
+                backgroundColor: duracao === d.v ? '#c8a84b20' : 'transparent',
+                color: duracao === d.v ? '#c8a84b' : '#8a7e68',
+              }}>
+              {d.l}
+            </button>
+          ))}
+        </div>
         <div className="p-6 flex flex-wrap gap-2">
           {lista.map(({ label, cor }) => {
             const ativo = ativas.includes(label);
+            const resta = combatente.duracoes?.[label];
             return (
-              <button key={label} onClick={() => onToggle(label)}
+              <button key={label} onClick={() => onToggle(label, duracao)}
                 className="px-3 py-1 text-xs border transition-all"
                 style={{
                   ...cinzel, borderRadius: '2px',
@@ -27,7 +60,7 @@ export default function ModalCondicoes({ combatente, lista, onToggle, onFechar }
                   backgroundColor: ativo ? `${cor}25` : 'transparent',
                   color: ativo ? cor : '#4a4030',
                 }}>
-                {label}
+                {label}{ativo && resta ? ` · ${resta}` : ''}
               </button>
             );
           })}

@@ -58,8 +58,24 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
   }, [campanhaId, combatentes, turnoAtual, combateAtivo]);
 
   const proximoTurno = useCallback(() => {
-    setTurnoAtual(prev => (combatentes.length ? (prev + 1) % combatentes.length : 0));
-  }, [combatentes.length]);
+    if (!combatentes.length) { setTurnoAtual(0); return; }
+    const idx = Math.min(turnoAtual, combatentes.length - 1);
+    const quem = combatentes[idx];
+    const duracoes = quem?.duracoes || {};
+
+    if (Object.keys(duracoes).length > 0) {
+      const vencidas = Object.keys(duracoes).filter(k => duracoes[k] <= 1);
+      const novas = {};
+      Object.entries(duracoes).forEach(([k, v]) => { if (v > 1) novas[k] = v - 1; });
+      setCombatentes(prev => prev.map(c => c.id !== quem.id ? c : {
+        ...c,
+        condicoes: (c.condicoes || []).filter(x => !vencidas.includes(x)),
+        duracoes: novas,
+      }));
+      if (vencidas.length) alert(`${vencidas.join(', ')} acabou em ${quem.nome}.`);
+    }
+    setTurnoAtual((idx + 1) % combatentes.length);
+  }, [combatentes, turnoAtual]);
 
   const adicionarMonstros = useCallback(({ nome, hp, qtd = 1, dex = null }) => {
     const novos = Array.from({ length: qtd }, (_, i) => ({
@@ -121,14 +137,17 @@ export default function useCombate({ atalhos = true, campanhaId } = {}) {
     setTurnoAtual(t => (idx < t ? t - 1 : Math.min(t, Math.max(restantes - 1, 0))));
   }
 
-  function toggleCondicao(combatenteId, condicao) {
+  function toggleCondicao(combatenteId, condicao, turnos = null) {
     setCombatentes(prev => prev.map(c => {
       if (c.id !== combatenteId) return c;
       const atual = c.condicoes || [];
-      const novo = atual.includes(condicao)
-        ? atual.filter(x => x !== condicao)
-        : [...atual, condicao];
-      return { ...c, condicoes: novo };
+      const duracoes = { ...(c.duracoes || {}) };
+      if (atual.includes(condicao)) {
+        delete duracoes[condicao];
+        return { ...c, condicoes: atual.filter(x => x !== condicao), duracoes };
+      }
+      if (turnos) duracoes[condicao] = turnos;
+      return { ...c, condicoes: [...atual, condicao], duracoes };
     }));
   }
 
