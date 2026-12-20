@@ -1,5 +1,5 @@
 import { cinzel } from '../../estilos';
-
+import { useState } from 'react';
 
 const TIPOS = {
   monstro: { label: 'MONSTRO', cls: 'border-red-600 text-red-600' },
@@ -13,6 +13,15 @@ export default function CombatenteCard({
   const hpPct = c.hpMax > 0 ? Math.max(0, Math.min(100, (c.hpAtual / c.hpMax) * 100)) : 0;
   const hpCor = hpPct > 50 ? '#2a7a2a' : hpPct > 25 ? '#8a7020' : '#8a2020';
   const tipo = TIPOS[c.tipo] ?? TIPOS.npc;
+  const [valor, setValor] = useState('');
+
+  function aplicar(sinal) {
+    const n = Number(valor);
+    if (!n || n < 0) return;
+    const novo = Math.max(0, Math.min(c.hpMax, c.hpAtual + sinal * n));
+    onAtualizar(c.id, 'hpAtual', novo);
+    setValor('');
+  }
 
   return (
     <div className="border p-3 transition-all"
@@ -73,6 +82,22 @@ export default function CombatenteCard({
             style={{ borderRadius: '2px' }} />
           <span className="text-[#8a7e68] text-sm">/</span>
           <span style={cinzel} className="text-[#8a7e68] text-sm w-10 text-center">{c.hpMax}</span>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <input
+            type="number" min={0} value={valor}
+            onChange={e => setValor(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') aplicar(-1); }}
+            placeholder="±"
+            aria-label={`Dano ou cura de ${c.nome}`}
+            className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#e8e0d0] text-center text-sm w-12 py-1 focus:outline-none focus:border-[#c8a84b50]"
+            style={{ borderRadius: '2px' }}
+          />
+          <button onClick={() => aplicar(-1)} title="Aplicar dano"
+            className="text-red-500 hover:text-red-400 text-lg px-1 transition-colors">−</button>
+          <button onClick={() => aplicar(1)} title="Curar"
+            className="text-green-500 hover:text-green-400 text-lg px-1 transition-colors">+</button>
         </div>
 
         <button onClick={() => onCondicoes(c.id)} title="Gerenciar condições"
