@@ -5656,6 +5656,15 @@ useEffect(() => {
                       </Link>
                     )}
 
+                    {(spellDetalhes.origem || spellDetalhes.condicao_uso) && (
+                      <p className="mb-3 text-xs text-[#b5a78e]">
+                        {[
+                          spellDetalhes.origem && `Origem: ${spellDetalhes.origem}`,
+                          spellDetalhes.condicao_uso,
+                        ].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+
                     {spellDetalhes.mechanics && (
                       <div className="mb-3">
                         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[2px] mb-1">MECÂNICA</p>
