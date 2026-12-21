@@ -6,6 +6,30 @@ const DADIVAS = ['Pacto da Corrente', 'Pacto da Lâmina', 'Pacto do Tomo'];
 const botao = 'rounded-sm border border-[#c8a84b40] px-2 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-40';
 const campo = 'rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-sm text-[#e8e0d0]';
 
+const SUGESTOES = {
+  2014: [
+    'Agonizing Blast', 'Armor of Shadows', 'Ascendant Step', 'Beast Speech',
+    'Beguiling Influence', 'Bewitching Whispers', 'Book of Ancient Secrets',
+    'Chains of Carceri', "Devil's Sight", 'Dreadful Word', 'Eldritch Sight',
+    'Eldritch Spear', 'Eyes of the Rune Keeper', 'Fiendish Vigor', 'Gaze of Two Minds',
+    'Lifedrinker', 'Mask of Many Faces', 'Master of Myriad Forms', 'Minions of Chaos',
+    'Mire the Mind', 'Misty Visions', 'One with Shadows', 'Otherworldly Leap',
+    'Repelling Blast', 'Sculptor of Flesh', 'Sign of Ill Omen', 'Thief of Five Fates',
+    'Thirsting Blade', 'Visions of Distant Realms', 'Voice of the Chain Master',
+    'Whispers of the Grave', 'Witch Sight',
+  ],
+  2024: [
+    'Pacto da Lâmina', 'Pacto da Corrente', 'Pacto do Tomo',
+    'Agonizing Blast', 'Armor of Shadows', 'Ascendant Step', "Devil's Sight",
+    'Devouring Blade', 'Eldritch Mind', 'Eldritch Smite', 'Eldritch Spear',
+    'Fiendish Vigor', 'Gaze of Two Minds', 'Gift of the Depths', 'Gift of the Protectors',
+    'Investment of the Chain Master', 'Lessons of the First Ones', 'Lifedrinker',
+    'Mask of Many Faces', 'Master of Myriad Forms', 'Misty Visions', 'One with Shadows',
+    'Otherworldly Leap', 'Repelling Blast', 'Thirsting Blade', 'Visions of Distant Realms',
+    'Whispers of the Grave', 'Witch Sight',
+  ],
+};
+
 export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo }) {
   const [nova, setNova] = useState('');
   const nivel = nivelDeBruxo(ficha);
@@ -19,6 +43,8 @@ export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo }
   const bruxo = ficha?.spellcasting?.bruxo || {};
   const invocacoes = bruxo.invocacoes || [];
   const arcana = bruxo.arcana || {};
+  const sugestoes = SUGESTOES[String(ficha?.ruleset) === '2024' ? 2024 : 2014]
+    .filter(n => !invocacoes.includes(n));
 
   const definirUsados = n => onAlterar('pacto', a => ({ ...a, usados: n }));
   const ajustar = () => onAlterar('pacto', a => ({
@@ -144,10 +170,13 @@ export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo }
           ))}
         </ul>
         <div className="flex gap-2">
-          <input value={nova} placeholder="Nome da invocação"
+          <input value={nova} placeholder="Nome da invocação" list="invocacoes-sugestoes"
             onChange={e => setNova(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') adicionarInvocacao(); }}
             className={`${campo} flex-1`} />
+          <datalist id="invocacoes-sugestoes">
+            {sugestoes.map(n => <option key={n} value={n} />)}
+          </datalist>
           <button type="button" onClick={adicionarInvocacao} className={botao}>+ Adicionar</button>
         </div>
       </div>
