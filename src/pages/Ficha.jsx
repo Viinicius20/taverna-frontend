@@ -30,7 +30,8 @@ import { REGRAS_CA_TREINO } from '../utils/caTreino';
 import CondicoesDoTreino from '../components/CondicoesDoTreino';
 import SalvaguardasDoTreino from '../components/SalvaguardasDoTreino';
 import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
-
+import PactoBruxo from '../components/PactoBruxo';
+import { nivelDeBruxo } from '../utils/bruxo';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -1460,6 +1461,13 @@ async function salvarNotaDiario(sessionNumber) {
         }
       };
     });
+  }
+
+  function salvarBruxo(fn) {
+    setFicha(prev => ({
+      ...prev,
+      spellcasting: { ...prev.spellcasting, bruxo: fn(prev.spellcasting?.bruxo || {}) },
+    }));
   }
 
   function aplicarDanoNaFicha() {
@@ -3165,7 +3173,7 @@ useEffect(() => {
   const hpZerado = combat.hp != null && Number(combat.hp) === 0;
   const podeMarcarMorte = hpZerado && sucessosMorte < 3 && falhasMorte < 3;
 
-  function EspacosMagiaFicha({ reservas, onAlterar, onRecuperar }) {
+  function EspacosMagiaFicha({ reservas, onAlterar, onRecuperar, ocultarPacto = false }) {
     const campo =
       'w-16 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-center';
     const botao =
@@ -3173,7 +3181,7 @@ useEffect(() => {
 
     const linhas = [
       ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `${i + 1}º círculo`]),
-      ['pacto', 'Pacto'],
+      ...(ocultarPacto ? [] : [['pacto', 'Pacto']]),
     ];
 
     return (
@@ -3213,25 +3221,6 @@ useEffect(() => {
                     }}
                   />
                 </label>
-
-                {chave === 'pacto' && (
-                  <label className="flex items-center gap-1 text-xs text-[#b5a78e]">
-                    Círculo do Pacto
-                    <select
-                      value={reserva.circulo ?? ''}
-                      className={campo}
-                      onChange={e => {
-                        const circulo = e.target.value === '' ? null : Number(e.target.value);
-                        onAlterar(chave, atual => ({ ...atual, circulo }));
-                      }}
-                    >
-                      <option value="">—</option>
-                      {[1, 2, 3, 4, 5].map(n => (
-                        <option key={n} value={n}>{n}º</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
 
                 <span className="text-xs text-[#b5a78e]">{total - usados}/{total} livres</span>
 
@@ -5220,7 +5209,25 @@ useEffect(() => {
               </div>
 
               {!exportandoPDF && abaAtiva === 'magias' && (
+              <>
+                <PactoBruxo
+                  ficha={ficha}
+                  reservas={ficha.spellcasting?.espacos_compartilhados ?? {}}
+                  onAlterar={(chave, fn) => setFicha(atual => ({
+                    ...atual,
+                    spellcasting: {
+                      ...atual.spellcasting,
+                      espacos_compartilhados: {
+                        ...(atual.spellcasting?.espacos_compartilhados ?? {}),
+                        [chave]: fn(atual.spellcasting?.espacos_compartilhados?.[chave] ?? {}),
+                      },
+                    },
+                  }))}
+                  onSalvarBruxo={salvarBruxo}
+                />
+
                 <EspacosMagiaFicha
+                  ocultarPacto={nivelDeBruxo(ficha) > 0}
                   reservas={ficha.spellcasting.espacos_compartilhados ?? {}}
                   onRecuperar={tipo => setFicha(atual => {
                     const conjuracao = atual?.spellcasting;
@@ -5262,7 +5269,8 @@ useEffect(() => {
                     };
                   })}
                 />
-              )}
+              </>
+            )}
 
               {ficha.spellcasting.spells && ficha.spellcasting.spells.length > 0 ? (
                 <div>
