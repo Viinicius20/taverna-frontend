@@ -248,6 +248,87 @@ function OraculoRegras({ edicao, assuntoInicial = '' }) {
   );
 }
 
+const CLASSES_COM_MAGIA = [
+  ['Bard', 'Bardo'], ['Cleric', 'Clérigo'], ['Druid', 'Druida'],
+  ['Paladin', 'Paladino'], ['Ranger', 'Patrulheiro'], ['Sorcerer', 'Feiticeiro'],
+  ['Warlock', 'Bruxo'], ['Wizard', 'Mago'],
+];
+
+function ListaMagias({ classe, nivel, termo }) {
+  const [magias, setMagias] = useState(null);
+  const [erro, setErro] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await api.get('/compendio/magias', {
+          params: { classe, nivel, q: termo, limite: 100 },
+        });
+        if (ativo) setMagias(data.data);
+      } catch {
+        if (ativo) setErro(true);
+      }
+    }, 250);
+
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+    };
+  }, [classe, nivel, termo]);
+
+  if (erro) return <p role="alert">Não foi possível carregar as magias.</p>;
+  if (!magias) return <p role="status">Carregando magias…</p>;
+  if (!magias.length) return <p className="text-sm text-[#a09880]">Nenhuma magia encontrada.</p>;
+
+  return magias.map(magia => (
+    <details key={magia.id} className="rounded-sm border border-[#c8a84b25] bg-[#161410]">
+      <summary className="cursor-pointer px-4 py-2 text-sm text-[#e1c77c]">{magia.name}</summary>
+      <div className="space-y-2 border-t border-[#c8a84b20] px-4 py-3 text-sm">
+        <p className="text-xs text-[#a09880]">
+          {[magia.school, magia.range, magia.duration, magia.components].filter(Boolean).join(' · ')}
+        </p>
+        <p className="whitespace-pre-line leading-relaxed">{magia.description}</p>
+      </div>
+    </details>
+  ));
+}
+
+function Magias({ termo }) {
+  const [classe, setClasse] = useState('Wizard');
+  const [nivel, setNivel] = useState(0);
+  const [aberto, setAberto] = useState(false);
+  const campo = 'rounded-sm border border-[#c8a84b30] bg-[#161410] px-3 py-2 text-sm';
+
+  return (
+    <details
+      className="mb-6 rounded-sm border border-[#c8a84b25] p-4"
+      onToggle={e => setAberto(e.currentTarget.open)}
+    >
+      <summary style={cinzel} className="cursor-pointer text-[#e1c77c]">Magias por classe</summary>
+      <div className="my-3 flex gap-3">
+        <select aria-label="Classe" className={campo} value={classe}
+          onChange={e => setClasse(e.target.value)}>
+          {CLASSES_COM_MAGIA.map(([valor, rotulo]) => (
+            <option key={valor} value={valor}>{rotulo}</option>
+          ))}
+        </select>
+        <select aria-label="Círculo" className={campo} value={nivel}
+          onChange={e => setNivel(Number(e.target.value))}>
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
+            <option key={n} value={n}>{n === 0 ? 'Truques' : `${n}º círculo`}</option>
+          ))}
+        </select>
+      </div>
+      {aberto && (
+        <div className="space-y-2">
+          <ListaMagias key={`${classe}:${nivel}:${termo}`} classe={classe} nivel={nivel} termo={termo} />
+        </div>
+      )}
+    </details>
+  );
+}
+
 export default function Compendio() {
   const [params] = useSearchParams();
   const slugDoLink = params.get('slug');
@@ -326,6 +407,7 @@ export default function Compendio() {
           />
         </div>
 
+        <Magias termo={busca.trim()} />
         {carregando && <p role="status">Buscando regras…</p>}
         {erro && <p role="alert" className="text-red-300">Não foi possível consultar o Compêndio.</p>}
 
