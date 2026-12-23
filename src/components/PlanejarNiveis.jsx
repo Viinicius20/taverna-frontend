@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { cinzel } from '../estilos';
 import { normalizarClasseParaEN } from '../utils/classTranslation';
+import MagiasDoCirculo, { circuloNovo } from './MagiasDoCirculo';
 
 const ATRIBUTOS = [
   ['str', 'FOR'], ['dex', 'DES'], ['con', 'CON'],
@@ -352,8 +353,9 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
 
     niveisPorClasse.set(id, { nome: nomeClasse, nivel });
 
-    if (linhas.length) {
+    if (linhas.length || circuloNovo(classeCompendio, nivel, edicaoCompendio)) {
       marcos.push({
+        classeCompendio,
         nivelTotal: nivelAtual + indice + 1,
         nome: nomeClasse,
         nivel,
@@ -986,6 +988,12 @@ function compararRascunhos() {
                   Nível {marco.nivelTotal} · {marco.nome} {marco.nivel}
                 </p>
                 {marco.linhas.map(linha => <p key={linha} className="text-[#b5a78e]">{linha}</p>)}
+                <MagiasDoCirculo
+                  key={`${marco.classeCompendio}:${marco.nivel}:${edicaoCompendio}`}
+                  classe={marco.classeCompendio}
+                  nivel={marco.nivel}
+                  edicao={edicaoCompendio}
+                />
               </div>
             ))}
 
