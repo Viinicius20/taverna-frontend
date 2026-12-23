@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { cinzel, crimson } from '../estilos';
 import api from '../services/api';
+import CreditoSRD from '../components/CreditoSRD';
 
 function ResultadosSrd({ edicao, termo }) {
   const [resultado, setResultado] = useState(null);
@@ -407,6 +408,7 @@ export default function Compendio() {
             </details>
           </>
         )}
+        <CreditoSRD />
       </div>
     </main>
   );

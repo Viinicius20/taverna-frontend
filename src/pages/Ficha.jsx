@@ -32,6 +32,7 @@ import SalvaguardasDoTreino from '../components/SalvaguardasDoTreino';
 import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
 import PactoBruxo from '../components/PactoBruxo';
 import { nivelDeBruxo } from '../utils/bruxo';
+import CreditoSRD from '../components/CreditoSRD';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -7792,7 +7793,7 @@ useEffect(() => {
       )}
     </div>
   )}
-
+    <CreditoSRD />
     </div>
   );
 }
