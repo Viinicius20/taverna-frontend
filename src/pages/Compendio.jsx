@@ -344,6 +344,7 @@ export default function Compendio() {
   const [erro, setErro] = useState(false);
   const [pedidoOraculo, setPedidoOraculo] = useState(null);
   const pedidoAtual = pedidoOraculo?.edicao === edicao ? pedidoOraculo : null;
+  const [carregandoMais, setCarregandoMais] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -353,7 +354,7 @@ export default function Compendio() {
             params: { edicao, q: busca.trim(), limite: 50 },
         });
 
-        if (ativo) setResultado(data);
+        if (ativo) setResultado({ ...data, temMais: data.data.length === 50 });
       } catch {
         if (ativo) setErro(true);
       } finally {
@@ -372,6 +373,24 @@ export default function Compendio() {
     setter(valor);
     setCarregando(true);
     setErro(false);
+  }
+
+  async function carregarMais() {
+    const base = resultado;
+    setCarregandoMais(true);
+    try {
+      const { data } = await api.get('/compendio', {
+        params: { edicao, q: busca.trim(), limite: 50, offset: base.data.length },
+      });
+      // ignora a resposta se a busca ou a edição mudou no meio
+      setResultado(atual => atual === base
+        ? { ...atual, data: [...atual.data, ...data.data], temMais: data.data.length === 50 }
+        : atual);
+    } catch {
+      setErro(true);
+    } finally {
+      setCarregandoMais(false);
+    }
   }
 
   const campo =
@@ -459,6 +478,17 @@ export default function Compendio() {
                 </details>
               ))}
             </div>
+
+            {resultado.temMais && (
+              <button
+                type="button"
+                onClick={carregarMais}
+                disabled={carregandoMais}
+                className="mt-3 w-full rounded-sm border border-[#c8a84b40] py-2 text-sm text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-50"
+              >
+                {carregandoMais ? 'Carregando…' : 'Carregar mais'}
+              </button>
+            )}
 
             {busca.trim().length >= 2 && (
             <ResultadosSrd
