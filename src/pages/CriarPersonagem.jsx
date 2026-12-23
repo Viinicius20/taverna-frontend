@@ -1,5 +1,5 @@
 import { cinzel, crimson } from '../estilos';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
@@ -26,14 +26,15 @@ export default function CriarPersonagem() {
     setGerando(true);
     setStep('gerando');
     try {
-      const res = await api.post('/create-character', {
-      description: descricao,
-      system: sistema,
-      campaign_context: '',
-      ...(sistema === 'D&D 5e' && { ruleset: edicaoDnd }),
+        const res = await api.post('/create-character', {
+        description: descricao,
+        system: sistema,
+        campaign_context: '',
+        salvar: false,
+        ...(sistema === 'D&D 5e' && { ruleset: edicaoDnd }),
       });
       setFicha(res.data.data);
-      setSavedId(res.data.saved_id);
+      setSavedId(res.data.saved_id ?? null);
       setDescricao('');
       setStep('ficha');
     } catch {
@@ -43,6 +44,31 @@ export default function CriarPersonagem() {
       setGerando(false);
     }
   }
+
+  async function salvarPersonagem() {
+    if (salvando) return;
+    setSalvando(true);
+    try {
+      if (savedId) {
+        await api.put(`/characters/${savedId}`, { name: ficha.name, data: ficha });
+      } else {
+        await api.post('/characters/from-draft', {
+          name: ficha.name, data: ficha, system: sistema,
+        });
+      }
+      navigate('/personagens');
+    } catch {
+      setErro('Erro ao salvar.');
+    }
+    setSalvando(false);
+  }
+
+  useEffect(() => {
+    if (step !== 'ficha' || savedId) return;
+    const avisar = e => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, [step, savedId]);
 
   function selecionarPdf(e) {
     const file = e.target.files[0];
@@ -113,20 +139,6 @@ export default function CriarPersonagem() {
       ...prev,
       attributes: { ...prev.attributes, [attr]: Number(valor) }
     }));
-  }
-
-  async function salvarPersonagem() {
-    setSalvando(true);
-    try {
-      await api.put(`/characters/${savedId}`, {
-        name: ficha.name,
-        data: ficha,
-    });
-      navigate('/personagens');
-    } catch {
-      setErro('Erro ao salvar.');
-    }
-    setSalvando(false);
   }
 
   function resetar() {
