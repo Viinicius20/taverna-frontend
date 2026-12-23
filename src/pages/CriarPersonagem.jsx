@@ -149,6 +149,13 @@ export default function CriarPersonagem() {
     setPdfNome('');
   }
 
+  function descartarFicha() {
+    if (!window.confirm('Descartar esta ficha sem salvar?')) return;
+    setFicha(null);
+    setSavedId(null);
+    setStep('form');
+  }
+
   const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
   const sistemas = ['D&D 5e', 'Tormenta20', 'Pathfinder 2e', 'Call of Cthulhu', 'Outro'];
 
@@ -292,10 +299,17 @@ export default function CriarPersonagem() {
         {step === 'ficha' && ficha && (
           <div className="flex flex-col gap-8">
 
-            <div className="border border-[#c8a84b20] bg-[#c8a84b08] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-[#c8a84b20] bg-[#c8a84b08] px-4 py-3">
               <p className="text-[#8a7840] text-sm font-light">
                 ✦ {aba === 'pdf' ? 'Ficha importada!' : 'Ficha gerada!'} Edite qualquer campo abaixo antes de salvar.
+                {!savedId && ' Ela só será guardada quando você clicar em Salvar.'}
               </p>
+              {!savedId && (
+                <button type="button" onClick={descartarFicha}
+                  className="text-xs text-red-400 hover:underline">
+                  Descartar
+                </button>
+              )}
             </div>
 
             {/* Infos básicas */}
