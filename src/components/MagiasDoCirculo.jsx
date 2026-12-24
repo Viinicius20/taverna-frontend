@@ -43,9 +43,22 @@ export default function MagiasDoCirculo({ classe, nivel, edicao }) {
       {erro && <p role="alert">Não foi possível carregar as magias.</p>}
       {!erro && !magias && <p role="status">Carregando…</p>}
       {magias?.length === 0 && <p>Nenhuma magia cadastrada.</p>}
-      <ul className="ml-4 list-disc">
-        {magias?.map(magia => <li key={magia.id}>{magia.name}</li>)}
-      </ul>
+      <div className="mt-1 space-y-1 pl-3">
+        {magias?.map(magia => (
+          <details key={magia.id}>
+            <summary className="cursor-pointer text-[#e8e0d8]">{magia.name}</summary>
+            <div className="my-1 space-y-1 border-l border-[#c8a84b30] pl-3">
+              <p className="text-xs text-[#a09880]">
+                {[magia.school, magia.range, magia.duration, magia.components]
+                  .filter(Boolean).join(' · ')}
+              </p>
+              <p className="whitespace-pre-line leading-relaxed text-[#b5a78e]">
+                {magia.description || 'Sem descrição cadastrada.'}
+              </p>
+            </div>
+          </details>
+        ))}
+      </div>
     </details>
   );
 }
