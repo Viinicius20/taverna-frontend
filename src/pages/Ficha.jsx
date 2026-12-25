@@ -351,6 +351,9 @@ function TalentosFicha({
   const [listaIniciado, setListaIniciado] = useState('');
   const [atributoIniciado, setAtributoIniciado] = useState('');
   const [atributoResiliente, setAtributoResiliente] = useState('');
+  const [atributoFeerico, setAtributoFeerico] = useState('');
+  const [magiaFeerica, setMagiaFeerica] = useState('');
+  const toqueFeerico = talentoConsultado?.slug === 'fey-touched';
 
   const iniciado2024 =
     talentoConsultado?.slug === 'magic-initiate' && edicaoDoTalento === '2024';
@@ -372,6 +375,11 @@ function TalentosFicha({
       return;
     }
 
+    if (toqueFeerico && (!atributoFeerico || !magiaFeerica)) {
+      setMensagem('Escolha a magia e o atributo do Toque Feérico.');
+      return;
+    }
+
     const talentoNovo = {
       nome: titulo,
       descricao: descricao.trim(),
@@ -381,6 +389,10 @@ function TalentosFicha({
       ...(iniciado2024 && {
         lista_magias: listaIniciado,
         atributo_conjuracao: atributoIniciado,
+      }),
+      ...(toqueFeerico && {
+        atributo_conjuracao: atributoFeerico,
+        magia_feerica: magiaFeerica,
       }),
     };
 
@@ -616,6 +628,25 @@ function TalentosFicha({
               );
             })}
           </select>
+        )}
+
+        {toqueFeerico && (
+          <div className="flex flex-wrap gap-2 text-sm">
+            <select aria-label="Magia do Toque Feérico" value={magiaFeerica}
+              onChange={e => setMagiaFeerica(e.target.value)}
+              className="rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1">
+              <option value="">Magia de 1º círculo</option>
+              {['Bênção', 'Comando', 'Detectar Magia', 'Hex'].map(m => <option key={m}>{m}</option>)}
+            </select>
+            <select aria-label="Atributo do Toque Feérico" value={atributoFeerico}
+              onChange={e => setAtributoFeerico(e.target.value)}
+              className="rounded-sm border border-[#c8a84b40] bg-[#161410] px-2 py-1">
+              <option value="">Atributo</option>
+              <option value="int">Inteligência</option>
+              <option value="wis">Sabedoria</option>
+              <option value="cha">Carisma</option>
+            </select>
+          </div>
         )}
 
         {iniciado2024 && (
@@ -3005,6 +3036,48 @@ useEffect(() => {
     };
   });
 }, [temSubclasseConjuradora, temIniciadoEmMagia, temMagiasNaFicha]);
+
+useEffect(() => {
+  setFicha(atual => {
+    const talento = atual?.feats?.find(t => t?.magia_feerica);
+    if (!talento) return atual;
+
+    const origem = 'talento:toque-feerico';
+    const magias = [...(atual.spellcasting?.spells ?? [])];
+    let mudou = false;
+
+    [
+      { nomes: ['Passo Nebuloso', 'Misty Step'], level: 2,
+        description: 'Ação bônus: teleporte até 9 m para um espaço desocupado que você veja.' },
+      { nomes: [talento.magia_feerica], level: 1,
+        description: {
+          'Bênção': 'Até 3 criaturas somam 1d4 em ataques e salvaguardas. Concentração.',
+          'Comando': 'Salvaguarda de Sabedoria ou o alvo obedece uma palavra no próximo turno.',
+          'Detectar Magia': 'Você sente magia a até 9 m. Concentração.',
+          'Hex': '+1d6 necrótico nos seus ataques contra o alvo e desvantagem em testes de um atributo. Concentração.',
+        }[talento.magia_feerica] },
+    ].forEach(({ nomes, level, description }) => {
+      if (magias.some(m => m.lista_origem === origem && nomes.includes(m.name))) return;
+
+      const i = magias.findIndex(m => !m.lista_origem && nomes.includes(m.name));
+      const magia = {
+        ...(i >= 0 ? magias[i] : { name: nomes[0], level, description, slots: 0, slots_used: 0 }),
+        lista_origem: origem,
+        atributo_conjuracao: talento.atributo_conjuracao,
+        usos_gratuitos: { total: 1, usados: 0, fonte: 'Toque Feérico', recarga: 'Descanso longo' },
+      };
+      if (i >= 0) magias[i] = magia;
+      else magias.push(magia);
+      mudou = true;
+    });
+
+    if (!mudou) return atual;
+    return {
+      ...atual,
+      spellcasting: { ability: talento.atributo_conjuracao, dc: 0, ...atual.spellcasting, spells: magias },
+    };
+  });
+}, [ficha?.feats, ficha?.spellcasting]);
 
     const classesComLista = new Set([
     'Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin',
@@ -5411,6 +5484,10 @@ useEffect(() => {
                       <p className="mt-1 text-xs text-[#b5a78e]">
                         Lista de {traduzirClasseParaExibicao(spell.lista_origem)}
                       </p>
+                    )}
+
+                    {spell.lista_origem === 'talento:toque-feerico' && (
+                      <span className="text-xs text-[#c8a84b]">Toque Feérico</span>
                     )}
 
                     {!exportandoPDF && fontesIniciado[spell.lista_origem] && (
