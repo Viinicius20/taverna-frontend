@@ -353,8 +353,12 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
 
     niveisPorClasse.set(id, { nome: nomeClasse, nivel });
 
-    if (linhas.length || circuloNovo(classeCompendio, nivel, edicaoCompendio)) {
+    const subclasse = subclassesDaEdicao[classeCompendio];
+
+    if (linhas.length || circuloNovo(classeCompendio, nivel, edicaoCompendio, subclasse)) {
       marcos.push({
+        classeCompendio,
+        subclasse,
         classeCompendio,
         nivelTotal: nivelAtual + indice + 1,
         nome: nomeClasse,
@@ -989,7 +993,8 @@ function compararRascunhos() {
                 </p>
                 {marco.linhas.map(linha => <p key={linha} className="text-[#b5a78e]">{linha}</p>)}
                 <MagiasDoCirculo
-                  key={`${marco.classeCompendio}:${marco.nivel}:${edicaoCompendio}`}
+                  key={`${marco.classeCompendio}:${marco.subclasse}:${marco.nivel}:${edicaoCompendio}`}
+                  subclasse={marco.subclasse}
                   classe={marco.classeCompendio}
                   nivel={marco.nivel}
                   edicao={edicaoCompendio}
