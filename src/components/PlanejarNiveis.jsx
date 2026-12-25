@@ -359,7 +359,6 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
       marcos.push({
         classeCompendio,
         subclasse,
-        classeCompendio,
         nivelTotal: nivelAtual + indice + 1,
         nome: nomeClasse,
         nivel,
