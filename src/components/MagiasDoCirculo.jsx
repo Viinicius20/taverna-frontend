@@ -11,6 +11,19 @@ export function circuloNovo(classe, nivel, edicao, subclasse) {
     return { 3: 1, 7: 2, 13: 3, 19: 4 }[nivel] ?? null;
   }
 
+  const impar = nivel % 2 === 1;
+  if (COMPLETOS.includes(classe)) return impar && nivel <= 17 ? (nivel + 1) / 2 : null;
+  if (classe === 'warlock') {
+    if (impar && nivel <= 9) return (nivel + 1) / 2;
+    return { 11: 6, 13: 7, 15: 8, 17: 9 }[nivel] ?? null;
+  }
+  if (classe === 'paladin' || classe === 'ranger') {
+    const primeiro = edicao === '2024' ? 1 : 2;
+    return { [primeiro]: 1, 5: 2, 9: 3, 13: 4, 17: 5 }[nivel] ?? null;
+  }
+  return null;
+}
+
 export default function MagiasDoCirculo({ classe, nivel, edicao, subclasse }) {
   const circulo = circuloNovo(classe, nivel, edicao, subclasse);
   const [magias, setMagias] = useState(null);
