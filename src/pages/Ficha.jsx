@@ -5389,7 +5389,7 @@ useEffect(() => {
                       </button>
                       <div className="flex w-full flex-wrap items-center gap-3 border-t border-[#c8a84b20] pt-2">
                         <label className="flex items-center gap-2 text-xs text-[#b5a78e]">
-                          Dano recebido
+                          Dano sofrido (só calcula a CD)
                           <input
                             type="number"
                             min={1}
