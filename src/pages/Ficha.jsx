@@ -5415,21 +5415,6 @@ useEffect(() => {
                         Encerrar concentração
                       </button>
                       <div className="flex w-full flex-wrap items-center gap-3 border-t border-[#c8a84b20] pt-2">
-                        <label className="flex items-center gap-2 text-xs text-[#b5a78e]">
-                          Dano sofrido (só calcula a CD)
-                          <input
-                            type="number"
-                            min={1}
-                            step={1}
-                            value={danoConcentracao}
-                            onChange={e => {
-                              setDanoConcentracao(e.target.value);
-                              setResultadoConcentracao(null);
-                            }}
-                            disabled={rolandoConcentracao}
-                            className="w-20 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1"
-                          />
-                        </label>
 
                         {cdConcentracao !== null && (
                           <>
