@@ -2600,11 +2600,38 @@ function mostrarCalculoMagia(spell) {
 
   const { cd, ataque } = calculo;
 
+  const texto = `${spell?.mechanics ?? ''} ${spell?.description ?? ''}`.trim();
+  const usaAtaque = !texto ||
+    /(ranged|melee) spell attack|ataque (mágico|de magia)|ataque (à distância|corpo a corpo) (com|de) magia/i.test(texto);
+  const usaCd = !texto ||
+    /(strength|dexterity|constitution|intelligence|wisdom|charisma) saving throw|salvaguarda de (força|destreza|constituição|inteligência|sabedoria|carisma)/i.test(texto);
+  const dado = texto.match(/(\d+)d(\d+)(?:\s*\+\s*(\d+))?/);
+
+  async function rolarMagia() {
+    const [expressao, qtd, faces, bonus] = dado;
+    try {
+      const linha = await rolarNoServidor({
+        expressao: montarExpressao(Number(qtd), Number(faces), Number(bonus || 0)),
+        rotulo: spell.name,
+        characterId: id,
+      });
+      notificar(`${spell.name}: ${linha.total} (${expressao})`);
+    } catch {
+      notificar('Não foi possível rolar o dado da magia.', 'erro');
+    }
+  }
+
   return (
     <p className="mt-1 text-xs text-[#b5a78e]">
       {attrLabel[atributo] ?? atributo.toUpperCase()}
-      {' · CD base '}{cd}
-      {' · Ataque base '}{ataque >= 0 ? '+' : ''}{ataque}
+      {usaCd && ` · CD base ${cd}`}
+      {usaAtaque && ` · Ataque base ${ataque >= 0 ? '+' : ''}${ataque}`}
+      {dado && (
+        <button type="button" onClick={rolarMagia}
+          className="ml-2 rounded-sm border border-[#c8a84b40] px-2 py-0.5 text-[#e1c77c]">
+          Rolar {dado[0]}
+        </button>
+      )}
     </p>
   );
 }
