@@ -1536,8 +1536,13 @@ async function salvarNotaDiario(sessionNumber) {
   });
 
   if (ficha?.escudo_concentracao) {
-    setDanoConcentracao(String(dano));
-    setResultadoConcentracao(null);
+    if (hpAntes - (dano - absorvido) <= 0) {
+      encerrarConcentracao();
+      notificar('Caiu a 0 PV: concentração encerrada.', 'erro');
+    } else {
+      setDanoConcentracao(String(dano));
+      setResultadoConcentracao(null);
+    }
   }
 
   setDanoRecebido('');
@@ -2209,6 +2214,14 @@ function temVagaNaListaIniciado(spell, listaOrigem, magias) {
         total: Number(linha.total),
         cd: cdConcentracao,
       });
+      if (Number(linha.total) < cdConcentracao) {
+        const nome = ficha.escudo_concentracao?.nome;
+        encerrarConcentracao();
+        notificar(
+          `Falhou (${linha.total} contra CD ${cdConcentracao}): concentração em ${nome} encerrada.`,
+          'erro'
+        );
+      }
     } catch {
       notificar('Não foi possível rolar a salvaguarda. Tente de novo.', 'erro');
     } finally {
