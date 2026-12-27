@@ -1121,7 +1121,21 @@ export default function Ficha() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [personagem, setPersonagem] = useState(null);
+  
   const [ficha, setFicha] = useState(null);
+  const fichaAnteriorRef = useRef(ficha);
+
+  useEffect(() => {
+    const anterior = fichaAnteriorRef.current;
+    if (
+      ficha && anterior &&
+      Number(ficha.level) === Number(anterior.level) + 1
+    ) {
+      setFicha(atual => comSnapshot(anterior, atual));
+    }
+    fichaAnteriorRef.current = ficha;
+  }, [ficha]);
+
   const [carregando, setCarregando] = useState(true);
   const [abaAtiva, setAbaAtiva] = useState('principal');
   const [salvando, setSalvando] = useState(false);
