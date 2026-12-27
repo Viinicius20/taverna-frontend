@@ -2606,12 +2606,19 @@ function mostrarCalculoMagia(spell) {
   const usaCd = !texto ||
     /(strength|dexterity|constitution|intelligence|wisdom|charisma) saving throw|salvaguarda de (força|destreza|constituição|inteligência|sabedoria|carisma)/i.test(texto);
   const dado = texto.match(/(\d+)d(\d+)(?:\s*\+\s*(\d+))?/);
+    const nivelPersonagem = Number(ficha.level ?? ficha.total_level) || 1;
+  const escala = 1 + [5, 11, 17].filter(n => nivelPersonagem >= n).length;
+  const porRaio = /eldritch blast|rajada mística/i.test(spell?.name ?? '');
+  const escalaDado = Number(spell?.level) === 0 && !porRaio &&
+    /5th level|level 5|nível 5|5º nível/i.test(texto);
+  const qtdDados = dado ? Number(dado[1]) * (escalaDado ? escala : 1) : 0;
 
   async function rolarMagia() {
-    const [expressao, qtd, faces, bonus] = dado;
+    const [, , faces, bonus] = dado;
+    const expressao = `${qtdDados}d${faces}${bonus ? `+${bonus}` : ''}`;
     try {
       const linha = await rolarNoServidor({
-        expressao: montarExpressao(Number(qtd), Number(faces), Number(bonus || 0)),
+        expressao: montarExpressao(qtdDados, Number(faces), Number(bonus || 0)),
         rotulo: spell.name,
         characterId: id,
       });
@@ -2629,7 +2636,8 @@ function mostrarCalculoMagia(spell) {
       {dado && (
         <button type="button" onClick={rolarMagia}
           className="ml-2 rounded-sm border border-[#c8a84b40] px-2 py-0.5 text-[#e1c77c]">
-          Rolar {dado[0]}
+          Rolar {qtdDados}d{dado[2]}{dado[3] ? `+${dado[3]}` : ''}
+          {porRaio && escala > 1 && ` por raio (${escala} raios)`}
         </button>
       )}
     </p>
