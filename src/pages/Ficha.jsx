@@ -2612,9 +2612,10 @@ function mostrarCalculoMagia(spell) {
   const porRaio = /eldritch blast|rajada mística/i.test(spell?.name ?? '');
   const escalaDado = Number(spell?.level) === 0 && !porRaio &&
     /5th level|level 5|nível 5|5º nível/i.test(texto);
+  const ehCura = /healing word|cure wounds|palavra curativa|curar ferimentos/i.test(spell?.name ?? '');
   const aumento = texto.match(
     /(?:increases? by|aumentam? (?:em )?)\s*(\d+)d(\d+)[^.]{0,80}(?:above|acima)/i
-  );
+  ) ?? (ehCura ? dado : null);
   const circuloBase = Number(spell?.level) || 0;
   const podeSubir = Boolean(circuloBase > 0 && aumento && dado && aumento[2] === dado[2]);
   const circulo = podeSubir ? Number(circulos[spell.name] ?? circuloBase) : circuloBase;
