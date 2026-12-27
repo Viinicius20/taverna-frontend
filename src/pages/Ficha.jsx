@@ -2716,6 +2716,7 @@ function mostrarCalculoMagia(spell) {
         },
       };
     });
+    if (exigeConcentracao(spell)) iniciarConcentracao(spell);
     notificar(`${spell.name}: gastou 1 espaço ${usaPacto ? 'de pacto' : `de ${circulo}º`}.`);
   }
 
