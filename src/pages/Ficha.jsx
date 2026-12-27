@@ -2658,7 +2658,10 @@ function mostrarCalculoMagia(spell) {
         <select aria-label={`Círculo de ${spell.name}`} value={circulo}
           onChange={e => setCirculos(atual => ({ ...atual, [spell.name]: Number(e.target.value) }))}
           className="ml-2 rounded-sm border border-[#c8a84b40] bg-[#161410] px-1">
-          {Array.from({ length: 10 - circuloBase }, (_, i) => circuloBase + i).map(n => (
+          {Array.from(
+            { length: Math.max(circuloBase, Math.min(9, Math.ceil(nivelPersonagem / 2))) - circuloBase + 1 },
+            (_, i) => circuloBase + i
+          ).map(n => (
             <option key={n} value={n}>{n}º</option>
           ))}
         </select>
