@@ -1177,6 +1177,7 @@ export default function Ficha() {
   const [enviandoItem, setEnviandoItem] = useState(false);
   const [visualizacaoHabilidades, setVisualizacaoHabilidades] = useState(null);
   const [uploadandoAvatar, setUploadandoAvatar] = useState(false);
+  const MAX_SNAPSHOTS = 3;
 
   const ASI_LEVELS = [4, 8, 12, 16, 19];
   const ASI_LEVELS_POR_CLASSE = {
@@ -1411,6 +1412,25 @@ usePolling(async () => {
     setErro('Personagem não encontrado.');
   }
   setCarregando(false);
+}
+
+function comSnapshot(fichaAntes, fichaDepois) {
+  const { snapshots_nivel: _, ...copia } = fichaAntes;
+  const anteriores = fichaAntes.snapshots_nivel ?? [];
+  return {
+    ...fichaDepois,
+    snapshots_nivel: [
+      ...anteriores,
+      { nivel: fichaAntes.level, salvo_em: new Date().toISOString(), ficha: copia },
+    ].slice(-MAX_SNAPSHOTS),
+  };
+}
+
+function fichaSemOUltimoLevelUp(ficha) {
+  const lista = ficha.snapshots_nivel ?? [];
+  const ultimo = lista[lista.length - 1];
+  if (!ultimo) return ficha;
+  return { ...ultimo.ficha, snapshots_nivel: lista.slice(0, -1) };
 }
 
 function abrirProximaPendencia(fila) {
@@ -3733,6 +3753,21 @@ useEffect(() => {
             </button>
           </div>
         </div>
+
+        {(ficha.snapshots_nivel ?? []).length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              const alvo = ficha.snapshots_nivel[ficha.snapshots_nivel.length - 1].nivel;
+              if (window.confirm(`Voltar a ficha para o nível ${alvo}? Isso desfaz o último level up.`)) {
+                setFicha(fichaSemOUltimoLevelUp);
+              }
+            }}
+            className="rounded-sm border border-[#c8a84b30] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b10]"
+          >
+            ↩ Desfazer level up
+          </button>
+        )}
 
         {!exportandoPDF && (concentracaoAtiva || quantidadePendencias > 0 || usaInspiracao) && (
           <div className="my-3 flex flex-wrap gap-2">
