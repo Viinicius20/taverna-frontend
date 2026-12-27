@@ -2618,7 +2618,11 @@ function mostrarCalculoMagia(spell) {
   ) ?? (ehCura ? dado : null);
   const circuloBase = Number(spell?.level) || 0;
   const podeSubir = Boolean(circuloBase > 0 && aumento && dado && aumento[2] === dado[2]);
-  const circulo = podeSubir ? Number(circulos[spell.name] ?? circuloBase) : circuloBase;
+  const nivelBruxo = nivelDeBruxo(ficha);
+  const pactoCirculo = Math.min(5, Math.ceil(nivelBruxo / 2));
+  const circulo = podeSubir
+    ? Number(circulos[spell.name] ?? Math.max(circuloBase, pactoCirculo))
+    : circuloBase;
   const qtdDados = dado
     ? Number(dado[1]) * (escalaDado ? escala : 1) +
       (podeSubir ? (circulo - circuloBase) * Number(aumento[1]) : 0)
@@ -2649,6 +2653,30 @@ function mostrarCalculoMagia(spell) {
     }
   }
 
+  const reservas = ficha.spellcasting?.espacos_compartilhados ?? {};
+  const pactoTotal = nivelBruxo >= 17 ? 4 : nivelBruxo >= 11 ? 3 : Math.min(nivelBruxo, 2);
+  const usaPacto = circulo <= pactoCirculo && (reservas.pacto?.usados ?? 0) < pactoTotal;
+  const chave = usaPacto ? 'pacto' : String(circulo);
+  const total = usaPacto ? pactoTotal : reservas[chave]?.total ?? 0;
+  const livres = total - (reservas[chave]?.usados ?? 0);
+
+  function conjurar() {
+    setFicha(atual => {
+      const espacos = atual.spellcasting?.espacos_compartilhados ?? {};
+      return {
+        ...atual,
+        spellcasting: {
+          ...atual.spellcasting,
+          espacos_compartilhados: {
+            ...espacos,
+            [chave]: { ...espacos[chave], usados: (espacos[chave]?.usados ?? 0) + 1 },
+          },
+        },
+      };
+    });
+    notificar(`${spell.name}: gastou 1 espaço ${usaPacto ? 'de pacto' : `de ${circulo}º`}.`);
+  }
+
   return (
     <p className="mt-1 text-xs text-[#b5a78e]">
       {attrLabel[atributo] ?? atributo.toUpperCase()}
@@ -2671,6 +2699,12 @@ function mostrarCalculoMagia(spell) {
           className="ml-2 rounded-sm border border-[#c8a84b40] px-2 py-0.5 text-[#e1c77c]">
           Rolar {qtdDados}d{dado[2]}{bonusDado ? `+${bonusDado}` : ''}
           {porRaio && escala > 1 && ` por raio (${escala} raios)`}
+        </button>
+      )}
+      {circuloBase > 0 && (
+        <button type="button" onClick={conjurar} disabled={livres <= 0}
+          className="ml-2 rounded-sm border border-[#c8a84b40] px-2 py-0.5 text-[#e1c77c] disabled:opacity-40">
+          Conjurar ({Math.max(0, livres)} livres)
         </button>
       )}
     </p>
