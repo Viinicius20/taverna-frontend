@@ -2615,8 +2615,12 @@ function mostrarCalculoMagia(spell) {
   const agonizante = porRaio &&
       (ficha.spellcasting?.bruxo?.invocacoes ?? []).some(n => /agonizing|agonizante/i.test(n));
   const car = Number((ficha.atributos || ficha.attributes)?.cha ?? 10);
+  const somaConjuracao =
+    /spellcasting (ability )?modifier|modificador (de |da )?(sua )?((habilidade|atributo) de )?conjuração/i.test(texto);
+  const valorConjuracao = Number((ficha.atributos || ficha.attributes)?.[atributo] ?? 10);
   const bonusDado = Number(dado?.[3] || 0) +
-    (agonizante ? Math.max(0, Math.floor((car - 10) / 2)) : 0);
+    (agonizante ? Math.max(0, Math.floor((car - 10) / 2)) : 0) +
+    (somaConjuracao ? Math.floor((valorConjuracao - 10) / 2) : 0);
 
   async function rolarMagia() {
     const faces = dado[2];
