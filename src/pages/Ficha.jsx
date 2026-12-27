@@ -2612,13 +2612,18 @@ function mostrarCalculoMagia(spell) {
   const escalaDado = Number(spell?.level) === 0 && !porRaio &&
     /5th level|level 5|nível 5|5º nível/i.test(texto);
   const qtdDados = dado ? Number(dado[1]) * (escalaDado ? escala : 1) : 0;
+  const agonizante = porRaio &&
+      (ficha.spellcasting?.bruxo?.invocacoes ?? []).some(n => /agonizing|agonizante/i.test(n));
+  const car = Number((ficha.atributos || ficha.attributes)?.cha ?? 10);
+  const bonusDado = Number(dado?.[3] || 0) +
+    (agonizante ? Math.max(0, Math.floor((car - 10) / 2)) : 0);
 
   async function rolarMagia() {
-    const [, , faces, bonus] = dado;
-    const expressao = `${qtdDados}d${faces}${bonus ? `+${bonus}` : ''}`;
+    const faces = dado[2];
+    const expressao = `${qtdDados}d${faces}${bonusDado ? `+${bonusDado}` : ''}`;
     try {
       const linha = await rolarNoServidor({
-        expressao: montarExpressao(qtdDados, Number(faces), Number(bonus || 0)),
+        expressao: montarExpressao(qtdDados, Number(faces), bonusDado),
         rotulo: spell.name,
         characterId: id,
       });
@@ -2636,7 +2641,7 @@ function mostrarCalculoMagia(spell) {
       {dado && (
         <button type="button" onClick={rolarMagia}
           className="ml-2 rounded-sm border border-[#c8a84b40] px-2 py-0.5 text-[#e1c77c]">
-          Rolar {qtdDados}d{dado[2]}{dado[3] ? `+${dado[3]}` : ''}
+          Rolar {qtdDados}d{dado[2]}{bonusDado ? `+${bonusDado}` : ''}
           {porRaio && escala > 1 && ` por raio (${escala} raios)`}
         </button>
       )}
