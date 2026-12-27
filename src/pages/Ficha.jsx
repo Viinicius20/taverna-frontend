@@ -1222,6 +1222,7 @@ export default function Ficha() {
   const [escolhaTalentoInicial, setEscolhaTalentoInicial] = useState('');
   const [danoConcentracao, setDanoConcentracao] = useState('');
   const [danoRecebido, setDanoRecebido] = useState('');
+  const [circulos, setCirculos] = useState({});
   const [curaRecebida, setCuraRecebida] = useState('');
   const [ultimoAjustePv, setUltimoAjustePv] = useState(null);
   const [rolandoConcentracao, setRolandoConcentracao] = useState(false);
@@ -2611,7 +2612,16 @@ function mostrarCalculoMagia(spell) {
   const porRaio = /eldritch blast|rajada mística/i.test(spell?.name ?? '');
   const escalaDado = Number(spell?.level) === 0 && !porRaio &&
     /5th level|level 5|nível 5|5º nível/i.test(texto);
-  const qtdDados = dado ? Number(dado[1]) * (escalaDado ? escala : 1) : 0;
+  const aumento = texto.match(
+    /(?:increases? by|aumentam? (?:em )?)\s*(\d+)d(\d+)[^.]{0,80}(?:above|acima)/i
+  );
+  const circuloBase = Number(spell?.level) || 0;
+  const podeSubir = Boolean(circuloBase > 0 && aumento && dado && aumento[2] === dado[2]);
+  const circulo = podeSubir ? Number(circulos[spell.name] ?? circuloBase) : circuloBase;
+  const qtdDados = dado
+    ? Number(dado[1]) * (escalaDado ? escala : 1) +
+      (podeSubir ? (circulo - circuloBase) * Number(aumento[1]) : 0)
+    : 0;
   const agonizante = porRaio &&
       (ficha.spellcasting?.bruxo?.invocacoes ?? []).some(n => /agonizing|agonizante/i.test(n));
   const car = Number((ficha.atributos || ficha.attributes)?.cha ?? 10);
@@ -2643,6 +2653,15 @@ function mostrarCalculoMagia(spell) {
       {attrLabel[atributo] ?? atributo.toUpperCase()}
       {usaCd && ` · CD base ${cd}`}
       {usaAtaque && ` · Ataque base ${ataque >= 0 ? '+' : ''}${ataque}`}
+      {podeSubir && (
+        <select aria-label={`Círculo de ${spell.name}`} value={circulo}
+          onChange={e => setCirculos(atual => ({ ...atual, [spell.name]: Number(e.target.value) }))}
+          className="ml-2 rounded-sm border border-[#c8a84b40] bg-[#161410] px-1">
+          {Array.from({ length: 10 - circuloBase }, (_, i) => circuloBase + i).map(n => (
+            <option key={n} value={n}>{n}º</option>
+          ))}
+        </select>
+      )}
       {dado && (
         <button type="button" onClick={rolarMagia}
           className="ml-2 rounded-sm border border-[#c8a84b40] px-2 py-0.5 text-[#e1c77c]">
