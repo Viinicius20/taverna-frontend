@@ -1121,20 +1121,23 @@ export default function Ficha() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [personagem, setPersonagem] = useState(null);
-  
+
   const [ficha, setFicha] = useState(null);
   const fichaAnteriorRef = useRef(ficha);
+  const idAnteriorRef = useRef(id);
 
   useEffect(() => {
     const anterior = fichaAnteriorRef.current;
+    const mesmoPersonagem = idAnteriorRef.current === id;
     if (
-      ficha && anterior &&
+      mesmoPersonagem && ficha && anterior &&
       Number(ficha.level) === Number(anterior.level) + 1
     ) {
       setFicha(atual => comSnapshot(anterior, atual));
     }
     fichaAnteriorRef.current = ficha;
-  }, [ficha]);
+    idAnteriorRef.current = id;
+  }, [ficha, id]);
 
   const [carregando, setCarregando] = useState(true);
   const [abaAtiva, setAbaAtiva] = useState('principal');
@@ -3765,23 +3768,22 @@ useEffect(() => {
               style={{ ...cinzel, borderRadius: '2px' }}>
               ↓ PDF
             </button>
+          {(ficha.snapshots_nivel ?? []).length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const alvo = ficha.snapshots_nivel[ficha.snapshots_nivel.length - 1].nivel;
+                if (window.confirm(`Voltar a ficha para o nível ${alvo}? Isso desfaz o último level up.`)) {
+                  setFicha(fichaSemOUltimoLevelUp);
+                }
+              }}
+              className="rounded-sm border border-[#c8a84b30] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b10]"
+            >
+              ↩ Desfazer level up
+            </button>
+          )}
           </div>
         </div>
-
-        {(ficha.snapshots_nivel ?? []).length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              const alvo = ficha.snapshots_nivel[ficha.snapshots_nivel.length - 1].nivel;
-              if (window.confirm(`Voltar a ficha para o nível ${alvo}? Isso desfaz o último level up.`)) {
-                setFicha(fichaSemOUltimoLevelUp);
-              }
-            }}
-            className="rounded-sm border border-[#c8a84b30] px-3 py-2 text-xs text-[#e1c77c] hover:bg-[#c8a84b10]"
-          >
-            ↩ Desfazer level up
-          </button>
-        )}
 
         {!exportandoPDF && (concentracaoAtiva || quantidadePendencias > 0 || usaInspiracao) && (
           <div className="my-3 flex flex-wrap gap-2">
