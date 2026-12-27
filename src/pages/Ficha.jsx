@@ -1117,6 +1117,13 @@ function recuperarMagiasNoDescanso(conjuracao, tipo) {
   };
 }
 
+function nivelTotal(f) {
+  if (Array.isArray(f?.classes) && f.classes.length) {
+    return f.classes.reduce((soma, c) => soma + (Number(c?.level) || 0), 0);
+  }
+  return Number(f?.level) || 0;
+}
+
 export default function Ficha() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -1129,10 +1136,8 @@ export default function Ficha() {
   useEffect(() => {
     const anterior = fichaAnteriorRef.current;
     const mesmoPersonagem = idAnteriorRef.current === id;
-    if (
-      mesmoPersonagem && ficha && anterior &&
-      Number(ficha.level) === Number(anterior.level) + 1
-    ) {
+    console.log('[snapshot] nível', nivelTotal(anterior), '→', nivelTotal(ficha), { mesmoPersonagem });
+    if (mesmoPersonagem && ficha && anterior && nivelTotal(ficha) > nivelTotal(anterior)) {
       setFicha(atual => comSnapshot(anterior, atual));
     }
     fichaAnteriorRef.current = ficha;
