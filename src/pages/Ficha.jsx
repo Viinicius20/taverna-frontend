@@ -2703,6 +2703,7 @@ function mostrarCalculoMagia(spell) {
   const livres = total - (reservas[chave]?.usados ?? 0);
 
   function conjurar() {
+    if (exigeConcentracao(spell)) iniciarConcentracao(spell);
     setFicha(atual => {
       const espacos = atual.spellcasting?.espacos_compartilhados ?? {};
       return {
@@ -2716,7 +2717,6 @@ function mostrarCalculoMagia(spell) {
         },
       };
     });
-    if (exigeConcentracao(spell)) iniciarConcentracao(spell);
     notificar(`${spell.name}: gastou 1 espaço ${usaPacto ? 'de pacto' : `de ${circulo}º`}.`);
   }
 
