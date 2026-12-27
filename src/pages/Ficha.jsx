@@ -2616,6 +2616,7 @@ function mostrarCalculoMagia(spell) {
       (ficha.spellcasting?.bruxo?.invocacoes ?? []).some(n => /agonizing|agonizante/i.test(n));
   const car = Number((ficha.atributos || ficha.attributes)?.cha ?? 10);
   const somaConjuracao =
+    /healing word|cure wounds|palavra curativa|curar ferimentos/i.test(spell?.name ?? '') ||
     /spellcasting (ability )?modifier|modificador (de |da )?(sua )?((habilidade|atributo) de )?conjuração/i.test(texto);
   const valorConjuracao = Number((ficha.atributos || ficha.attributes)?.[atributo] ?? 10);
   const bonusDado = Number(dado?.[3] || 0) +
