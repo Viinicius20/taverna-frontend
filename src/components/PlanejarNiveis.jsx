@@ -3,6 +3,8 @@ import api from '../services/api';
 import { cinzel } from '../estilos';
 import { normalizarClasseParaEN } from '../utils/classTranslation';
 import MagiasDoCirculo, { circuloNovo } from './MagiasDoCirculo';
+import SubclasseHomebrew from './SubclasseHomebrew';
+import { carregarCartasHomebrew } from '../utils/subclassesHomebrew';
 
 const ATRIBUTOS = [
   ['str', 'FOR'], ['dex', 'DES'], ['con', 'CON'],
@@ -172,6 +174,7 @@ export default function PlanejarNiveis({ personagemId, ficha, onFechar, onUsarNo
   const [erroTalentos2014, setErroTalentos2014] = useState('');
   const [magiaToqueFeerico, setMagiaToqueFeerico] = useState('');
   const [elementoDraconico, setElementoDraconico] = useState('');
+  const [versaoHomebrew, setVersaoHomebrew] = useState(0);
 
   useEffect(() => {
     let ativo = true;
@@ -483,9 +486,9 @@ useEffect(() => {
     ];
   }
 
-  carregar()
-    .then(habilidades => {
-      if (ativo) setCompendio({ edicao: edicaoCompendio, habilidades });
+  Promise.all([carregar(), carregarCartasHomebrew(edicaoCompendio).catch(() => [])])
+    .then(([oficiais, homebrew]) => {
+      if (ativo) setCompendio({ edicao: edicaoCompendio, habilidades: [...oficiais, ...homebrew] });
     })
     .catch(() => {
       if (ativo) setCompendio({ edicao: edicaoCompendio, erro: true });
@@ -494,7 +497,7 @@ useEffect(() => {
   return () => {
     ativo = false;
   };
-}, [edicaoCompendio]);
+}, [edicaoCompendio, versaoHomebrew]);
 
   const classesFuturas = [...niveisPorClasse.values()];
   const podeEscolherAfinidade = edicaoCompendio === '2024' &&
