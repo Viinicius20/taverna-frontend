@@ -949,6 +949,8 @@ function compararRascunhos() {
               </select>
             </label>
 
+            <SubclasseHomebrew edicao={edicaoCompendio} onMudou={() => setVersaoHomebrew(v => v + 1)} />
+
             {[...new Set(opcoesSubclasse.map(opcao => opcao.classe))].map(classe => (
               <label key={classe} className="flex flex-wrap items-center gap-2 text-sm text-[#b5a78e]">
                 Subclasse no rascunho · {({ monk: 'Monge', fighter: 'Guerreiro', rogue: 'Ladino' })[classe] ?? classe}
