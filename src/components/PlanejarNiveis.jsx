@@ -995,7 +995,21 @@ function compararRascunhos() {
                 <p className="text-[#e1c77c]">
                   Nível {marco.nivelTotal} · {marco.nome} {marco.nivel}
                 </p>
-                {marco.linhas.map(linha => <p key={linha} className="text-[#b5a78e]">{linha}</p>)}
+                {marco.linhas.map(linha => {
+                  const carta = habilidadesCompendio.find(h =>
+                    h.classe === marco.classeCompendio &&
+                    h.nivel_classe === marco.nivel &&
+                    `Compêndio · ${h.nome}` === linha
+                  );
+                  return carta?.descricao ? (
+                    <details key={linha} className="text-[#b5a78e]">
+                      <summary className="cursor-pointer">{linha}</summary>
+                      <p className="whitespace-pre-line pl-3">{carta.descricao}</p>
+                    </details>
+                  ) : (
+                    <p key={linha} className="text-[#b5a78e]">{linha}</p>
+                  );
+                })}
                 <MagiasDoCirculo
                   key={`${marco.classeCompendio}:${marco.subclasse}:${marco.nivel}:${edicaoCompendio}`}
                   subclasse={marco.subclasse}
