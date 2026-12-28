@@ -2704,7 +2704,6 @@ function mostrarCalculoMagia(spell) {
 
   function conjurar() {
     if (exigeConcentracao(spell)) iniciarConcentracao(spell);
-    console.log('conjurar', { chave, livres, reserva: reservas[chave] });
     setFicha(atual => {
       const espacos = atual.spellcasting?.espacos_compartilhados ?? {};
       return {
@@ -5633,7 +5632,7 @@ useEffect(() => {
                         >
                           {ficha.escudo_concentracao
                             ? `Trocar concentração para ${spell.name}`
-                            : `Concentrar em ${spell.name}`}
+                            : 'Concentrar sem gastar espaço'}
                         </button>
                       )
                     )}
