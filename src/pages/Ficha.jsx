@@ -2704,6 +2704,7 @@ function mostrarCalculoMagia(spell) {
 
   function conjurar() {
     if (exigeConcentracao(spell)) iniciarConcentracao(spell);
+    console.log('conjurar', { chave, livres, reserva: reservas[chave] });
     setFicha(atual => {
       const espacos = atual.spellcasting?.espacos_compartilhados ?? {};
       return {
