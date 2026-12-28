@@ -33,6 +33,7 @@ import { salvaguardasDaFicha } from '../utils/salvaguardasFicha';
 import PactoBruxo from '../components/PactoBruxo';
 import { nivelDeBruxo } from '../utils/bruxo';
 import CreditoSRD from '../components/CreditoSRD';
+import { calcularMagia } from '../utils/magias';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -2643,42 +2644,15 @@ function mostrarCalculoMagia(spell) {
 
   const { cd, ataque } = calculo;
 
-  const texto = `${spell?.mechanics ?? ''} ${spell?.description ?? ''}`.trim();
-  const usaAtaque = !texto ||
-    /(ranged|melee) spell attack|ataque (mágico|de magia)|ataque (à distância|corpo a corpo) (com|de) magia/i.test(texto);
-  const usaCd = !texto ||
-    /(strength|dexterity|constitution|intelligence|wisdom|charisma) saving throw|salvaguarda de (força|destreza|constituição|inteligência|sabedoria|carisma)/i.test(texto);
-  const dado = texto.match(/(\d+)d(\d+)(?:\s*\+\s*(\d+))?/);
-    const nivelPersonagem = Number(ficha.level ?? ficha.total_level) || 1;
-  const escala = 1 + [5, 11, 17].filter(n => nivelPersonagem >= n).length;
-  const porRaio = /eldritch blast|rajada mística/i.test(spell?.name ?? '');
-  const escalaDado = Number(spell?.level) === 0 && !porRaio &&
-    /5th level|level 5|nível 5|5º nível/i.test(texto);
-  const ehCura = /healing word|cure wounds|palavra curativa|curar ferimentos/i.test(spell?.name ?? '');
-  const aumento = texto.match(
-    /(?:increases? by|aumentam? (?:em )?)\s*(\d+)d(\d+)[^.]{0,80}(?:above|acima)/i
-  ) ?? (ehCura ? dado : null);
-  const circuloBase = Number(spell?.level) || 0;
-  const podeSubir = Boolean(circuloBase > 0 && aumento && dado && aumento[2] === dado[2]);
   const nivelBruxo = nivelDeBruxo(ficha);
   const pactoCirculo = Math.min(5, Math.ceil(nivelBruxo / 2));
-  const circulo = podeSubir
-    ? Number(circulos[spell.name] ?? Math.max(circuloBase, pactoCirculo))
-    : circuloBase;
-  const qtdDados = dado
-    ? Number(dado[1]) * (escalaDado ? escala : 1) +
-      (podeSubir ? (circulo - circuloBase) * Number(aumento[1]) : 0)
-    : 0;
-  const agonizante = porRaio &&
-      (ficha.spellcasting?.bruxo?.invocacoes ?? []).some(n => /agonizing|agonizante/i.test(n));
-  const car = Number((ficha.atributos || ficha.attributes)?.cha ?? 10);
-  const somaConjuracao =
-    /healing word|cure wounds|palavra curativa|curar ferimentos/i.test(spell?.name ?? '') ||
-    /spellcasting (ability )?modifier|modificador (de |da )?(sua )?((habilidade|atributo) de )?conjuração/i.test(texto);
-  const valorConjuracao = Number((ficha.atributos || ficha.attributes)?.[atributo] ?? 10);
-  const bonusDado = Number(dado?.[3] || 0) +
-    (agonizante ? Math.max(0, Math.floor((car - 10) / 2)) : 0) +
-    (somaConjuracao ? Math.floor((valorConjuracao - 10) / 2) : 0);
+  const {
+    usaAtaque, usaCd, dado, nivelPersonagem, escala, porRaio,
+    bonusDado, circuloBase, podeSubir, circulo, qtdDados,
+  } = calcularMagia({
+    spell, ficha, atributo, pactoCirculo,
+    circuloEscolhido: circulos[spell?.name],
+  });
 
   async function rolarMagia() {
     const faces = dado[2];
