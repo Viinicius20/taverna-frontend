@@ -3384,7 +3384,7 @@ useEffect(() => {
   const hpZerado = combat.hp != null && Number(combat.hp) === 0;
   const podeMarcarMorte = hpZerado && sucessosMorte < 3 && falhasMorte < 3;
 
-  function EspacosMagiaFicha({ reservas, onAlterar, onRecuperar, ocultarPacto, onDescanso = false }) {
+  function EspacosMagiaFicha({ reservas, onAlterar, onRecuperar, ocultarPacto = false }) {
     const campo =
       'w-16 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-center';
     const botao =
