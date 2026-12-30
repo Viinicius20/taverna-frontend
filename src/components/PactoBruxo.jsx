@@ -6,6 +6,14 @@ const DADIVAS = ['Pacto da Corrente', 'Pacto da Lâmina', 'Pacto do Tomo'];
 const botao = 'rounded-sm border border-[#c8a84b40] px-2 py-1 text-xs text-[#e1c77c] hover:bg-[#c8a84b15] disabled:opacity-40';
 const campo = 'rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-sm text-[#e8e0d0]';
 
+const DESCRICOES = {
+  'pacto da lâmina': 'Conjura ou vincula uma arma de pacto. Pode usar CAR no ataque e no dano.',
+  'agonizing blast': 'Soma o mod. de CAR ao dano do truque escolhido.',
+  'thirsting blade': 'Ataque Extra com a arma de pacto.',
+  'armor of shadows': 'Conjura Armadura Arcana em si sem gastar espaço (CA 13 + DES, sem armadura).',
+  'eldritch smite': 'Uma vez por turno, ao acertar com a arma de pacto, gasta um espaço: 1d8 de força + 1d8 por círculo. Pode derrubar alvo Enorme ou menor.',
+};
+
 const SUGESTOES = {
   2014: [
     'Agonizing Blast', 'Armor of Shadows', 'Ascendant Step', 'Beast Speech',
@@ -34,6 +42,9 @@ export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo, 
   const [nova, setNova] = useState('');
   const nivel = nivelDeBruxo(ficha);
   const prog = progressaoBruxo(nivel, ficha?.ruleset);
+  const [aberta, setAberta] = useState(null);
+  const [resultado, setResultado] = useState('');
+
   if (!prog) return null;
 
   const pacto = reservas?.pacto || {};
@@ -164,13 +175,41 @@ export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo, 
         )}
         <ul className="mb-2 space-y-1">
           {invocacoes.map((nome, i) => (
-            <li key={`${nome}-${i}`} className="flex items-center justify-between gap-2 text-sm text-[#e8e0d0]">
-              <span>{nome}</span>
-              <button type="button" aria-label={`Remover ${nome}`}
-                onClick={() => onSalvarBruxo(b => ({
-                  ...b, invocacoes: (b.invocacoes || []).filter((_, idx) => idx !== i),
-                }))}
-                className="text-xs text-red-600">✕</button>
+            <li key={`${nome}-${i}`} className="text-sm text-[#e8e0d0]">
+              <div className="flex items-center justify-between gap-2">
+                <button type="button" aria-expanded={aberta === i}
+                  onClick={() => { setAberta(aberta === i ? null : i); setResultado(''); }}
+                  className="text-left hover:text-[#c8a84b]">
+                  {nome}
+                </button>
+                <button type="button" aria-label={`Remover ${nome}`}
+                  onClick={() => {
+                    setAberta(null);
+                    onSalvarBruxo(b => ({
+                      ...b, invocacoes: (b.invocacoes || []).filter((_, idx) => idx !== i),
+                    }));
+                  }}
+                  className="text-xs text-red-600">✕</button>
+              </div>
+
+              {aberta === i && (
+                <div className="mt-1 mb-2 text-xs text-[#b5a78e]">
+                  <p>{DESCRICOES[nome.trim().toLowerCase()] ?? 'Sem descrição cadastrada.'}</p>
+                  {nome.trim().toLowerCase() === 'eldritch smite' && (
+                    <button type="button" className={`${botao} mt-2 disabled:opacity-40`}
+                      disabled={usados >= total || !Number(pacto.circulo)}
+                      onClick={() => {
+                        const qtd = 1 + Number(pacto.circulo);
+                        const dados = Array.from({ length: qtd }, () => 1 + Math.floor(Math.random() * 8));
+                        definirUsados(usados + 1);
+                        setResultado(`${qtd}d8: ${dados.join(' + ')} = ${dados.reduce((s, d) => s + d, 0)} de força`);
+                      }}>
+                      Usar (gasta 1 espaço)
+                    </button>
+                  )}
+                  {resultado && <p className="mt-1 text-[#e1c77c]">{resultado}</p>}
+                </div>
+              )}
             </li>
           ))}
         </ul>

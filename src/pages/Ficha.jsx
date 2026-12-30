@@ -2699,11 +2699,6 @@ function mostrarCalculoMagia(spell) {
       {attrLabel[atributo] ?? atributo.toUpperCase()}
       {usaCd && ` · CD base ${cd}`}
       {usaAtaque && ` · Ataque base ${ataque >= 0 ? '+' : ''}${ataque}`}
-      {spell.origem && (
-        <span className="ml-2 rounded-sm border border-[#8b7fd460] px-1.5 text-[#a99ee8]">
-          {spell.origem}
-        </span>
-      )}
       {podeSubir && (
         <select aria-label={`Círculo de ${spell.name}`} value={circulo}
           onChange={e => setCirculos(atual => ({ ...atual, [spell.name]: Number(e.target.value) }))}
