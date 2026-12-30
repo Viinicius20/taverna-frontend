@@ -30,7 +30,7 @@ const SUGESTOES = {
   ],
 };
 
-export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo }) {
+export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo, onDescanso }) {
   const [nova, setNova] = useState('');
   const nivel = nivelDeBruxo(ficha);
   const prog = progressaoBruxo(nivel, ficha?.ruleset);
