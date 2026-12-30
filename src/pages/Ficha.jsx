@@ -2699,6 +2699,11 @@ function mostrarCalculoMagia(spell) {
       {attrLabel[atributo] ?? atributo.toUpperCase()}
       {usaCd && ` · CD base ${cd}`}
       {usaAtaque && ` · Ataque base ${ataque >= 0 ? '+' : ''}${ataque}`}
+      {spell.origem && (
+        <span className="ml-2 rounded-sm border border-[#8b7fd460] px-1.5 text-[#a99ee8]">
+          {spell.origem}
+        </span>
+      )}
       {podeSubir && (
         <select aria-label={`Círculo de ${spell.name}`} value={circulo}
           onChange={e => setCirculos(atual => ({ ...atual, [spell.name]: Number(e.target.value) }))}
@@ -3379,7 +3384,7 @@ useEffect(() => {
   const hpZerado = combat.hp != null && Number(combat.hp) === 0;
   const podeMarcarMorte = hpZerado && sucessosMorte < 3 && falhasMorte < 3;
 
-  function EspacosMagiaFicha({ reservas, onAlterar, onRecuperar, ocultarPacto = false }) {
+  function EspacosMagiaFicha({ reservas, onAlterar, onRecuperar, ocultarPacto, onDescanso = false }) {
     const campo =
       'w-16 rounded-sm border border-[#c8a84b30] bg-[#0f0e0c] px-2 py-1 text-center';
     const botao =
@@ -3639,6 +3644,36 @@ useEffect(() => {
     { id: 'historico', label: 'HISTÓRICO' },
     { id: 'sessaozero', label: 'SESSÃO ZERO' }
   ]
+
+  const descansar = tipo => {
+    setFicha(prev => {
+      const recursos = (prev.recursos ?? []).map(recurso => {
+        if (tipo === 'longo') return { ...recurso, atual: recurso.max };
+
+        const nome = String(recurso.nome ?? recurso.name ?? '').trim().toLowerCase();
+        const retomar2024 = String(prev.ruleset) === '2024' &&
+          ['second wind', 'retomar o fôlego', 'retomar o folego'].includes(nome);
+
+        if (retomar2024 || recurso.recuperacao === 'curto_parcial') {
+          const max = Number(recurso.max);
+          const atual = Number(recurso.atual ?? max);
+          if (!Number.isInteger(max) || max < 1 || !Number.isInteger(atual)) return recurso;
+          return { ...recurso, atual: Math.min(max, Math.max(0, atual) + 1) };
+        }
+
+        return recurso.recuperacao === 'curto' ? { ...recurso, atual: recurso.max } : recurso;
+      });
+
+      return {
+        ...prev,
+        recursos,
+        spellcasting: recuperarMagiasNoDescanso(prev.spellcasting, tipo),
+        ...(tipo === 'longo'
+          ? { combat: { ...prev.combat, hp: prev.combat?.hp_max }, condicoes: [] }
+          : {}),
+      };
+    });
+  };
 
   return (
     <div className={`min-h-screen bg-[#0f0e0c] text-[#e8e0d0] page-fade ${getTemaClasse(classeParaTema)}`} style={crimson}>
@@ -5444,6 +5479,7 @@ useEffect(() => {
                     },
                   }))}
                   onSalvarBruxo={salvarBruxo}
+                  onDescanso={descansar}
                 />
 
                 <EspacosMagiaFicha
@@ -5591,6 +5627,33 @@ useEffect(() => {
                       >
                         {spell.fixada ? 'Desafixar' : 'Fixar magia'}
                       </button>
+                    )}
+
+                    {!exportandoPDF ? (
+                      <select
+                        aria-label={`Origem de ${spell.name}`}
+                        value={spell.origem ?? ''}
+                        onChange={e => {
+                          const origem = e.target.value;
+                          setFicha(prev => ({
+                            ...prev,
+                            spellcasting: {
+                              ...prev.spellcasting,
+                              spells: prev.spellcasting.spells.map((m, i) =>
+                                i === idx ? { ...m, origem } : m
+                              ),
+                            },
+                          }));
+                        }}
+                        className="mt-1 rounded-sm border border-[#8b7fd460] bg-[#161410] px-1 text-xs text-[#a99ee8]"
+                      >
+                        <option value="">Origem…</option>
+                        <option value="Bruxo">Bruxo</option>
+                        <option value="Patrono">Patrono</option>
+                        <option value="Invocação">Invocação</option>
+                      </select>
+                    ) : (
+                      spell.origem && <p className="mt-1 text-xs text-[#a99ee8]">{spell.origem}</p>
                     )}
 
                     {mostrarCalculoMagia(spell)}
@@ -6726,15 +6789,12 @@ useEffect(() => {
               style={{ ...cinzel, borderRadius: '2px' }}>
               🌙 DESCANSO CURTO
             </button>
-            <button onClick={() => {
-              setFicha(prev => ({
-                ...prev,
-                recursos: (prev.recursos ?? []).map(r => ({ ...r, atual: r.max })),
-                combat: { ...prev.combat, hp: prev.combat?.hp_max },
-                spellcasting: recuperarMagiasNoDescanso(prev.spellcasting, 'longo'),
-                condicoes: [],
-              }));
-            }}
+            <button type="button" onClick={() => descansar('curto')}
+              className="flex-1 border border-[#6a8aaa50] text-[#6a8aaa] py-3 text-xs hover:bg-[#6a8aaa10] transition-colors"
+              style={{ ...cinzel, borderRadius: '2px' }}>
+              🌙 DESCANSO CURTO
+            </button>
+            <button type="button" onClick={() => descansar('longo')}
               className="flex-1 border border-[#a86aa850] text-[#a86aa8] py-3 text-xs hover:bg-[#a86aa810] transition-colors"
               style={{ ...cinzel, borderRadius: '2px' }}>
               ☀ DESCANSO LONGO

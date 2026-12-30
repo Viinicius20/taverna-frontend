@@ -47,14 +47,17 @@ export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo }
     .filter(n => !invocacoes.includes(n));
 
   const definirUsados = n => onAlterar('pacto', a => ({ ...a, usados: n }));
+
   const ajustar = () => onAlterar('pacto', a => ({
     ...a,
     total: prog.espacos,
     circulo: prog.circulo,
     usados: Math.min(Number(a?.usados ?? 0), prog.espacos),
   }));
+
   const descansoLongo = () => {
     definirUsados(0);
+    onDescanso('longo');
     onSalvarBruxo(b => ({
       ...b,
       arcana: Object.fromEntries(
@@ -62,10 +65,12 @@ export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo }
       ),
     }));
   };
+
   const mudarArcana = (c, parte) => onSalvarBruxo(b => ({
     ...b,
     arcana: { ...(b.arcana || {}), [c]: { ...(b.arcana?.[c] || {}), ...parte } },
   }));
+
   const adicionarInvocacao = () => {
     const nome = nova.trim();
     if (!nome) return;
@@ -108,7 +113,7 @@ export default function PactoBruxo({ ficha, reservas, onAlterar, onSalvarBruxo }
           </div>
         )}
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" onClick={() => definirUsados(0)} className={botao}>Descanso curto</button>
+          <button type="button" onClick={() => { definirUsados(0); onDescanso('curto'); }} className={botao}>Descanso curto</button>
           <button type="button" onClick={descansoLongo} className={botao}>Descanso longo</button>
         </div>
         <p className="mt-1 text-xs text-[#8a7e68]">Os espaços de pacto voltam no descanso curto.</p>
