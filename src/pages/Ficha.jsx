@@ -5468,7 +5468,6 @@ useEffect(() => {
                 <PactoBruxo
                   ficha={ficha}
                   reservas={ficha.spellcasting?.espacos_compartilhados ?? {}}
-                  onDescanso={descansar}
                   onAlterar={(chave, fn) => setFicha(atual => ({
                     ...atual,
                     spellcasting: {
