@@ -2403,6 +2403,7 @@ async function marcarDowntimeVisto(reqId) {
   // ===== FUNÇÕES DE LEVEL UP COM MULTICLASSING =====
   async function handleLevelUp() {
     if (!ficha) return;
+    setAvisos(validarFicha(ficha));
 
     const totalLevelAtual = ficha.level || ficha.total_level || 1;
     
@@ -3848,15 +3849,15 @@ useEffect(() => {
             <p className="text-[#8ac88b] text-sm">{sucesso}</p>
           </div>
         )}
-        {avisos.length > 0 && (
-          <ul className="my-2 border border-[#c8a84b40] p-3 text-xs text-[#e1c77c]">
-            {avisos.map((aviso, i) => <li key={i}>⚠ {aviso}</li>)}
-          </ul>
-        )}
         {erro && (
           <div className="border border-red-900 bg-red-950 bg-opacity-30 px-4 py-3 mb-6">
             <p className="text-red-400 text-sm">{erro}</p>
           </div>
+        )}
+        {avisos.length > 0 && (
+          <ul className="my-2 border border-[#c8a84b40] p-3 text-xs text-[#e1c77c]">
+            {avisos.map((aviso, i) => <li key={i}>⚠ {aviso}</li>)}
+          </ul>
         )}
 
         {user && user.id === personagem?.user_id && !exportandoPDF && (
@@ -5653,6 +5654,7 @@ useEffect(() => {
                         <option value="Bruxo">Bruxo</option>
                         <option value="Patrono">Patrono</option>
                         <option value="Invocação">Invocação</option>
+                        <option value="Aasimar">Aasimar</option>
                       </select>
                     ) : (
                       spell.origem && <p className="mt-1 text-xs text-[#a99ee8]">{spell.origem}</p>
@@ -6716,7 +6718,7 @@ useEffect(() => {
                     {recurso.recuperacao && (
                       <span style={{ ...cinzel, borderRadius: '2px', borderColor: recurso.recuperacao === 'curto' ? '#6a8aaa40' : '#a86aa840', color: recurso.recuperacao === 'curto' ? '#6a8aaa' : '#a86aa8' }}
                         className="text-xs border px-1.5 py-0.5 ml-2">
-                        {recurso.recuperacao === 'curto' ? 'CURTO' : 'LONGO'}
+                        {recurso.recuperacao === 'curto' ? 'CURTO' : recurso.recuperacao === 'curto_parcial' ? 'CURTO +1' : 'LONGO'}
                       </span>
                     )}
                     <div className="flex items-center gap-2">
