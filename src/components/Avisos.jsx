@@ -10,6 +10,19 @@ const campo = 'w-full bg-[#0f0e0c] border border-[#c8a84b20] p-2 text-sm';
 export default function Avisos({ isMestre }) {
   const [avisos, setAvisos] = useState([]);
   const [novo, setNovo] = useState(VAZIO);
+  const [ideia, setIdeia] = useState('');
+  const [gerando, setGerando] = useState(false);
+
+  async function gerar() {
+    setGerando(true);
+    try {
+      const res = await api.post('/avisos/gerar', { ideia: ideia.trim() });
+      setNovo({ ...VAZIO, ...res.data.data });
+    } catch {
+      notificar('Não foi possível gerar o aviso.', 'erro');
+    }
+    setGerando(false);
+  }
 
   const carregar = useCallback(async () => {
     try {
