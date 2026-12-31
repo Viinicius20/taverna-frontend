@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 import { cinzel } from '../estilos';
@@ -7,7 +8,7 @@ const TIPOS = { contrato: 'Contrato', procurado: 'Procura-se', comunicado: 'Comu
 const VAZIO = { tipo: 'comunicado', titulo: '', texto: '', publicado: false };
 const campo = 'w-full bg-[#0f0e0c] border border-[#c8a84b20] p-2 text-sm';
 
-export default function Avisos({ isMestre }) {
+export default function Avisos({ isMestre, mundo = [] }) {
   const [avisos, setAvisos] = useState([]);
   const [novo, setNovo] = useState(VAZIO);
   const [ideia, setIdeia] = useState('');
@@ -68,10 +69,25 @@ export default function Avisos({ isMestre }) {
             onChange={e => setNovo({ ...novo, tipo: e.target.value })}>
             {Object.entries(TIPOS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
           </select>
+
           <input aria-label="Título" placeholder="Título" required maxLength={80} className={campo}
             value={novo.titulo} onChange={e => setNovo({ ...novo, titulo: e.target.value })} />
+
           <textarea aria-label="Texto" placeholder="Texto do aviso" required maxLength={600} className={campo}
             value={novo.texto} onChange={e => setNovo({ ...novo, texto: e.target.value })} />
+
+          <select aria-label="Ficha vinculada" className={campo}
+            value={novo.entidade_id ? `${novo.entidade_tipo}:${novo.entidade_id}` : ''}
+            onChange={e => {
+                const f = mundo.find(m => `${m.tipo}:${m.id}` === e.target.value);
+                setNovo({ ...novo, entidade_tipo: f?.tipo ?? null, entidade_id: f ? String(f.id) : null });
+            }}>
+            <option value="">Sem ficha vinculada</option>
+            {mundo.map(m => (
+                <option key={`${m.tipo}:${m.id}`} value={`${m.tipo}:${m.id}`}>{m.nome} · {m.tipo}</option>
+            ))}
+          </select>
+          
           <button className="text-sm text-[#c8a84b] underline">Criar rascunho</button>
         </form>
       )}
@@ -84,6 +100,14 @@ export default function Avisos({ isMestre }) {
             </p>
             <h3 style={cinzel} className="mt-1 text-[#e1c77c]">{a.titulo}</h3>
             <p className="mt-2 whitespace-pre-wrap break-words text-sm">{a.texto}</p>
+
+            {mundo.filter(m => m.tipo === a.entidade_tipo && String(m.id) === a.entidade_id).map(m => (
+              <Link key={m.id} className="mt-2 inline-block text-xs text-[#c8a84b] underline"
+                to={`/wiki?tipo=${encodeURIComponent(m.tipo)}&id=${encodeURIComponent(m.id)}`}>
+                Abrir ficha · {m.nome}
+              </Link>
+            ))}
+
             {isMestre && (
               <div className="mt-3 flex gap-4 text-xs">
                 <button type="button" className="text-[#c8a84b]" onClick={() => executar(() =>
