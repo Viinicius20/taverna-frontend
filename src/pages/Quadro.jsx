@@ -7,6 +7,7 @@ import { useUser } from '../context/UserContext';
 import AnotarBoato from '../components/AnotarBoato';
 import { confirmar } from '../utils/notificar';
 import { focarRegistro } from '../utils/ganchosSessaoZero';
+import Avisos from '../components/Avisos'
 
 const BOTAO_QUADRO = 'rounded-sm border px-4 py-2 text-xs font-semibold ' +
   'transition-colors focus-visible:outline focus-visible:outline-2 ' +
@@ -413,6 +414,8 @@ useEffect(() => {
             <p style={cinzel} className="text-red-500 text-5xl font-bold tracking-widest">{countdownDisplay}</p>
           </div>
         )}
+
+        {user && <Avisos isMestre={isMestre} />}
 
         {!user ? (
           <p className="text-[#9a8e78]">Entre na campanha para ver o mural.</p>

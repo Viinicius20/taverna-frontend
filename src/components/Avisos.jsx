@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useState } from 'react';
+import api from '../services/api';
+import { cinzel } from '../estilos';
+import { confirmar, notificar } from '../utils/notificar';
+
+const TIPOS = { contrato: 'Contrato', procurado: 'Procura-se', comunicado: 'Comunicado' };
+const VAZIO = { tipo: 'comunicado', titulo: '', texto: '', publicado: false };
+const campo = 'w-full bg-[#0f0e0c] border border-[#c8a84b20] p-2 text-sm';
+
+export default function Avisos({ isMestre }) {
+  const [avisos, setAvisos] = useState([]);
+  const [novo, setNovo] = useState(VAZIO);
+
+  const carregar = useCallback(async () => {
+    try {
+      const res = await api.get(isMestre ? '/avisos/gerenciar' : '/avisos');
+      setAvisos(res.data.data || []);
+    } catch {
+      notificar('Não foi possível carregar os avisos.', 'erro');
+    }
+  }, [isMestre]);
+
+  useEffect(() => { carregar(); }, [carregar]);
+
+  async function executar(acao) {
+    try {
+      await acao();
+      await carregar();
+    } catch {
+      notificar('Não foi possível salvar o aviso.', 'erro');
+    }
+  }
+
+  if (!isMestre && !avisos.length) return null;
+
+  return (
+    <section className="mb-8">
+      <h2 style={cinzel} className="mb-3 text-[#c8a84b]">Avisos</h2>
+
+      {isMestre && (
+        <form className="mb-4 space-y-2" onSubmit={e => {
+          e.preventDefault();
+          executar(async () => { await api.post('/avisos', novo); setNovo(VAZIO); });
+        }}>
+          <select aria-label="Tipo" className={campo} value={novo.tipo}
+            onChange={e => setNovo({ ...novo, tipo: e.target.value })}>
+            {Object.entries(TIPOS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+          </select>
+          <input aria-label="Título" placeholder="Título" required maxLength={80} className={campo}
+            value={novo.titulo} onChange={e => setNovo({ ...novo, titulo: e.target.value })} />
+          <textarea aria-label="Texto" placeholder="Texto do aviso" required maxLength={600} className={campo}
+            value={novo.texto} onChange={e => setNovo({ ...novo, texto: e.target.value })} />
+          <button className="text-sm text-[#c8a84b] underline">Criar rascunho</button>
+        </form>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {avisos.map(a => (
+          <article key={a.id} className="border border-[#c8a84b30] bg-[#161410] p-4">
+            <p className="text-xs uppercase tracking-widest text-[#9a8e78]">
+              {TIPOS[a.tipo]}{!a.publicado && ' · rascunho'}
+            </p>
+            <h3 style={cinzel} className="mt-1 text-[#e1c77c]">{a.titulo}</h3>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm">{a.texto}</p>
+            {isMestre && (
+              <div className="mt-3 flex gap-4 text-xs">
+                <button type="button" className="text-[#c8a84b]" onClick={() => executar(() =>
+                  api.put(`/avisos/${a.id}`, { ...a, publicado: !a.publicado }))}>
+                  {a.publicado ? 'Recolher' : 'Publicar'}
+                </button>
+                <button type="button" className="text-[#c18078]" onClick={async () => {
+                  if (await confirmar('Apagar este aviso?')) executar(() => api.delete(`/avisos/${a.id}`));
+                }}>Apagar</button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
