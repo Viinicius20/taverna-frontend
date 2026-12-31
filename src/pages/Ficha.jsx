@@ -34,6 +34,7 @@ import PactoBruxo from '../components/PactoBruxo';
 import { nivelDeBruxo } from '../utils/bruxo';
 import CreditoSRD from '../components/CreditoSRD';
 import { calcularMagia } from '../utils/magias';
+import { validarFicha } from '../utils/validarFicha';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -1254,6 +1255,7 @@ export default function Ficha() {
   const [rolandoMorte, setRolandoMorte] = useState(false);
   const [resultadoMorte, setResultadoMorte] = useState(null);
   const [rascunhoParaTreino, setRascunhoParaTreino] = useState(null);
+  const [avisos, setAvisos] = useState([]);
 
   const ACOES_COMBATE = {
   'Attack': 'Faça um ataque corpo a corpo ou à distância.',
@@ -1719,8 +1721,8 @@ function aplicarCuraNaFicha() {
     setSalvando(true);
     setErro('');
     setSucesso('');
+    setAvisos(validarFicha(ficha));
     try {
-      console.log("salvando:", { ...ficha, ataques, notas_privadas: notas });
       await api.put(`/characters/${id}`, {
       data: {
         ...ficha,
@@ -3845,6 +3847,11 @@ useEffect(() => {
           <div className="border border-[#4a8a4b] bg-[#1a3a1b] px-4 py-3 mb-6">
             <p className="text-[#8ac88b] text-sm">{sucesso}</p>
           </div>
+        )}
+        {avisos.length > 0 && (
+          <ul className="my-2 border border-[#c8a84b40] p-3 text-xs text-[#e1c77c]">
+            {avisos.map((aviso, i) => <li key={i}>⚠ {aviso}</li>)}
+          </ul>
         )}
         {erro && (
           <div className="border border-red-900 bg-red-950 bg-opacity-30 px-4 py-3 mb-6">
