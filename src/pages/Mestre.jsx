@@ -25,6 +25,7 @@ import { focarRegistro, registrarUsoDoGancho } from '../utils/ganchosSessaoZero'
 import EncontroEditor from '../components/EncontroEditor';
 import MecanicaNpc from '../components/MecanicaNpc';
 import { normalizarRaridade, ROTULO_RARIDADE } from '../utils/raridade';
+import GeradorNomes from '../components/GeradorNomes';
 
 const CAMPANHA_ID = getCampanhaId();
 const attrLabel = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
@@ -181,8 +182,6 @@ export default function Mestre() {
   const [novaSessao, setNovaSessao] = useState({ title: '', summary: '', session_number: 1 });
   const [salvandoSessao, setSalvandoSessao] = useState(false);
   const [sessaoExpandida, setSessaoExpandida] = useState(null);
-  const [nomeGerado, setNomeGerado] = useState('');
-  const [racaNome, setRacaNome] = useState('Humano');
   const [novoItemIdentificado, setNovoItemIdentificado] = useState(true);
   const [novoItemNomeMisterioso, setNovoItemNomeMisterioso] = useState('');
   const [encounter, setEncounter] = useState(null);
@@ -200,7 +199,6 @@ export default function Mestre() {
   const [descricaoSkillNpc, setDescricaoSkillNpc] = useState(null);
   const [carregandoSkillNpc, setCarregandoSkillNpc] = useState(false);
   const [novoItemContexto, setNovoItemContexto] = useState('');
-  const [nomeAberto, setNomeAberto] = useState(false);
   const [modalEntregarItem, setModalEntregarItem] = useState(null);
   const [nomeItemEntregar, setNomeItemEntregar] = useState('');
   const [entregandoItem, setEntregandoItem] = useState(false);
@@ -470,32 +468,32 @@ async function apresentarNpc(npcId, valor) {
   } catch { alert('Erro ao apresentar NPC.'); }
 }
 
-  async function gerarNpc() {
-    if (!descNpc.trim()) return;
-    setGerando(true);
-    setErro('');
-    try {
-      const res = await api.post('/npcs', null, {
-        params: { campaign_id: CAMPANHA_ID, description: descNpc, system: sistema }
-      });
-      setNpcs(prev => [{
-        id: res.data.id || res.data.saved_id,
-        name: res.data.data?.name || 'NPC',
-        data: res.data.data
-      }, ...prev]);
-      const id = res.data.id || res.data.saved_id;
-      if (ganchoNpcEmUso && ganchoNpc && id) {
-        registrarUsoDoGancho(ganchoNpc, `/mestre?aba=npcs#npc-${id}`);
-        setGanchoNpcEmUso(false);
-      }
-      setDescNpc('');
-      setMostrarForm(false);
-      setNpcExpandido(res.data.id || res.data.saved_id);
-    } catch {
-      setErro('Erro ao gerar NPC. Verifique se o backend está rodando.');
+async function gerarNpc() {
+  if (!descNpc.trim()) return;
+  setGerando(true);
+  setErro('');
+  try {
+    const res = await api.post('/npcs', null, {
+      params: { campaign_id: CAMPANHA_ID, description: descNpc, system: sistema }
+    });
+    setNpcs(prev => [{
+      id: res.data.id || res.data.saved_id,
+      name: res.data.data?.name || 'NPC',
+      data: res.data.data
+    }, ...prev]);
+    const id = res.data.id || res.data.saved_id;
+    if (ganchoNpcEmUso && ganchoNpc && id) {
+      registrarUsoDoGancho(ganchoNpc, `/mestre?aba=npcs#npc-${id}`);
+      setGanchoNpcEmUso(false);
     }
-    setGerando(false);
+    setDescNpc('');
+    setMostrarForm(false);
+    setNpcExpandido(res.data.id || res.data.saved_id);
+  } catch {
+    setErro('Erro ao gerar NPC. Verifique se o backend está rodando.');
   }
+  setGerando(false);
+}
 
   const [modalEnviarPresagio, setModalEnviarPresagio] = useState(null);
 
@@ -1184,22 +1182,6 @@ async function deletarArte(tipo, id) {
     alert('Erro ao deletar imagem.');
   }
   setDeletandoArte(false);
-}
-
-function gerarNome() {
-  const nomes = {
-    'Humano': ['Aldric', 'Maren', 'Jovan', 'Sera', 'Edric', 'Lila', 'Torvin', 'Cass', 'Bran', 'Deva'],
-    'Elfo': ['Aerith', 'Sylvan', 'Elowen', 'Thalion', 'Niriel', 'Caladwen', 'Fenris', 'Aerin', 'Lyara', 'Silvanos'],
-    'Anão': ['Dolgrin', 'Bofri', 'Thora', 'Grimka', 'Baldur', 'Hilda', 'Torvak', 'Morda', 'Brundar', 'Helga'],
-    'Halfling': ['Merric', 'Pip', 'Rosie', 'Tobias', 'Calla', 'Bando', 'Nora', 'Filbo', 'Lila', 'Samwell'],
-    'Gnomo': ['Fizwick', 'Tinkle', 'Zippi', 'Wrendle', 'Cogsworth', 'Nix', 'Bimble', 'Fizzle', 'Sprocket', 'Glim'],
-    'Meio-Orc': ['Groth', 'Varka', 'Muzgash', 'Ragna', 'Thok', 'Ursa', 'Krug', 'Mira', 'Droga', 'Yeva'],
-    'Tiefling': ['Xanathos', 'Zariel', 'Melech', 'Riven', 'Kallista', 'Malachar', 'Seraphel', 'Damek', 'Lilith', 'Pyre'],
-    'Draconato': ['Arjhan', 'Balasar', 'Bharash', 'Ghesh', 'Heskan', 'Kriv', 'Patrin', 'Rhogar', 'Shedinn', 'Torinn'],
-  };
-  const lista = nomes[racaNome] || nomes['Humano'];
-  const nome = lista[Math.floor(Math.random() * lista.length)];
-  setNomeGerado(nome);
 }
 
 async function adicionarMemoria(npcId) {
@@ -3262,43 +3244,11 @@ useEffect(() => {
         document.body
       )}
 
-      {/* GERADOR DE NOMES — fixo */}
-      <div className="fixed bottom-6 right-6 z-50">
-        <div className="bg-[#161410] border border-[#c8a84b30] shadow-lg" style={{ borderRadius: '2px' }}>
-          
-          {/* Header clicável */}
-          <button
-            onClick={() => setNomeAberto(prev => !prev)}
-            className="flex items-center justify-between gap-4 px-4 py-3 w-full hover:bg-[#c8a84b08] transition-colors">
-            <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[3px]">GERAR NOME</p>
-            <span className="text-[#8a7e68] text-xs transition-transform"
-              style={{ transform: nomeAberto ? 'rotate(180deg)' : 'rotate(0deg)' }}>▲</span>
-          </button>
-
-          {/* Conteúdo colapsável */}
-          {nomeAberto && (
-            <div className="px-4 pb-4 border-t border-[#c8a84b15]">
-              <div className="flex gap-2 mb-2 mt-3">
-                <select value={racaNome} onChange={e => setRacaNome(e.target.value)}
-                  className="bg-[#0f0e0c] border border-[#c8a84b20] text-[#8a7e68] px-2 py-1 text-xs focus:outline-none"
-                  style={{ borderRadius: '2px' }}>
-                  {['Humano','Elfo','Anão','Halfling','Gnomo','Meio-Orc','Tiefling','Draconato'].map(r => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-                <button onClick={gerarNome}
-                  className="bg-[#c8a84b] text-[#0f0e0c] px-3 py-1 text-xs font-bold hover:bg-[#e0c060] transition-colors"
-                  style={{ ...cinzel, borderRadius: '2px' }}>
-                  ⚄
-                </button>
-              </div>
-              {nomeGerado && (
-                <p style={cinzel} className="text-[#f0e8d8] text-sm text-center tracking-widest">{nomeGerado}</p>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      <GeradorNomes
+        campanhaId={CAMPANHA_ID}
+        sistema={sistema}
+        onNpcCriado={npc => setNpcs(prev => [npc, ...prev])}
+      />
 
       {modalFalaNpc && (
         <FalaNpcModal npc={modalFalaNpc} personagens={personagens}
