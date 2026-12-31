@@ -66,7 +66,7 @@ function ResultadosSrd({ edicao, termo }) {
   );
 }
 
-function CompararRegra({ slug, edicao }) {
+function CompararRegra({ slug, edicao, descricao }) {
   const outraEdicao = edicao === '2024' ? '2014' : '2024';
   const [aberto, setAberto] = useState(false);
   const [resultado, setResultado] = useState(null);
@@ -74,7 +74,6 @@ function CompararRegra({ slug, edicao }) {
 
   useEffect(() => {
     if (!aberto) return;
-
     let ativo = true;
 
     api.get('/compendio', {
@@ -97,54 +96,44 @@ function CompararRegra({ slug, edicao }) {
   const regra = resultado?.data?.[0];
 
   return (
-    <div className="border-t border-[#c8a84b20] pt-3">
-      <button
-        type="button"
-        aria-expanded={aberto}
-        onClick={alternar}
-        className="rounded-sm border border-[#c8a84b40] px-3 py-1.5 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]"
-      >
+    <div className="space-y-3">
+      <div className={aberto ? 'grid gap-4 sm:grid-cols-2' : ''}>
+        <div className="space-y-2">
+          {aberto && <p style={cinzel} className="text-sm text-[#e1c77c]">{edicao}</p>}
+          <p className="leading-relaxed">{descricao}</p>
+        </div>
+
+        {aberto && (
+          <div className="space-y-2 border-t border-[#c8a84b20] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+            <p style={cinzel} className="text-sm text-[#e1c77c]">
+              {outraEdicao}{regra && ` · ${regra.nome}`}
+            </p>
+            {erro && <p role="alert">Não foi possível carregar a outra edição.</p>}
+            {!erro && !resultado && <p role="status">Carregando…</p>}
+            {resultado && !regra && (
+              <p className="text-[#b5a78e]">Sem cartão cadastrado em {outraEdicao}.</p>
+            )}
+            {regra && (
+              <>
+                <p className="leading-relaxed">{regra.descricao}</p>
+                {regra.fonte_livro ? (
+                  <p className="text-xs text-[#a09880]">Fonte · {regra.fonte_livro}</p>
+                ) : resultado.fonte?.url && (
+                  <a href={resultado.fonte.url} target="_blank" rel="noopener noreferrer"
+                    className="text-xs text-[#c8a84b] hover:underline">
+                    {resultado.fonte.nome}{regra.secao_fonte && ` · ${regra.secao_fonte}`}
+                  </a>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <button type="button" aria-expanded={aberto} onClick={alternar}
+        className="rounded-sm border border-[#c8a84b40] px-3 py-1.5 text-xs text-[#e1c77c] hover:bg-[#c8a84b15]">
         {aberto ? 'Fechar comparação' : `Comparar com ${outraEdicao}`}
       </button>
-
-      {aberto && (
-        <div className="mt-3 space-y-2 text-sm">
-          {erro && <p role="alert">Não foi possível carregar a outra edição.</p>}
-          {!erro && !resultado && <p role="status">Carregando edição {outraEdicao}…</p>}
-
-          {resultado && !regra && (
-            <p className="text-[#b5a78e]">
-              Esta regra ainda não tem um cartão cadastrado em {outraEdicao}.
-            </p>
-          )}
-
-          {regra && (
-            <>
-              <p style={cinzel} className="text-[#e1c77c]">
-                {regra.nome} · {outraEdicao}
-              </p>
-
-              <p className="leading-relaxed">{regra.descricao}</p>
-
-              {regra.fonte_livro ? (
-                <p className="text-xs text-[#a09880]">
-                  Fonte · {regra.fonte_livro}
-                </p>
-              ) : resultado?.fonte?.url && (
-                <a
-                  href={resultado.fonte.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-[#c8a84b] hover:underline"
-                >
-                  {resultado.fonte.nome}
-                  {regra.secao_fonte && ` · ${regra.secao_fonte}`}
-                </a>
-              )}
-            </>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -450,7 +439,6 @@ export default function Compendio() {
                     )}
                   </summary>
                   <div className="space-y-2 border-t border-[#c8a84b20] px-4 py-3">
-                    <p className="leading-relaxed">{regra.descricao}</p>
                     <a
                       href={resultado.fonte.url}
                       target="_blank"
@@ -459,7 +447,7 @@ export default function Compendio() {
                     >
                       {resultado.fonte.nome} · {regra.secao_fonte}
                     </a>
-                    <CompararRegra slug={regra.slug} edicao={regra.edicao} />
+                    <CompararRegra slug={regra.slug} edicao={regra.edicao} descricao={regra.descricao} />
                     <button
                       type="button"
                       className="text-xs text-[#c8a84b] hover:underline"
