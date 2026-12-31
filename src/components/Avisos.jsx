@@ -55,6 +55,15 @@ export default function Avisos({ isMestre }) {
           e.preventDefault();
           executar(async () => { await api.post('/avisos', novo); setNovo(VAZIO); });
         }}>
+           <div className="flex gap-2">
+            <input aria-label="Ideia para a IA" placeholder="Ideia: caçar o lobo do moinho" maxLength={300}
+              className={campo} value={ideia} onChange={e => setIdeia(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }} />
+            <button type="button" onClick={gerar} disabled={gerando || ideia.trim().length < 3}
+              className="text-sm text-[#c8a84b] disabled:opacity-50">
+              {gerando ? 'Gerando…' : 'Gerar'}
+            </button>
+          </div>
           <select aria-label="Tipo" className={campo} value={novo.tipo}
             onChange={e => setNovo({ ...novo, tipo: e.target.value })}>
             {Object.entries(TIPOS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
