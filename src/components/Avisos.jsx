@@ -77,6 +77,12 @@ export default function Avisos({ isMestre, mundo = [] }) {
           <textarea aria-label="Texto" placeholder="Texto do aviso" required maxLength={600} className={campo}
             value={novo.texto} onChange={e => setNovo({ ...novo, texto: e.target.value })} />
 
+          <select aria-label="Filtrar fichas por tipo" className={campo} value={filtro}
+            onChange={e => setFiltro(e.target.value)}>
+            <option value="">Todos os tipos</option>
+            {[...new Set(mundo.map(m => m.tipo))].map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+
           <select aria-label="Ficha vinculada" className={campo}
             value={novo.entidade_id ? `${novo.entidade_tipo}:${novo.entidade_id}` : ''}
             onChange={e => {
@@ -115,12 +121,6 @@ export default function Avisos({ isMestre, mundo = [] }) {
                   : `Faltam ${a.dias_restantes} dia(s)`}
               </p>
             )}
-
-            <select aria-label="Filtrar fichas por tipo" className={campo} value={filtro}
-              onChange={e => setFiltro(e.target.value)}>
-              <option value="">Todos os tipos</option>
-              {[...new Set(mundo.map(m => m.tipo))].map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
 
             {mundo.filter(m => m.tipo === a.entidade_tipo && String(m.id) === a.entidade_id).map(m => (
               <Link key={m.id} className="mt-2 inline-block text-xs text-[#c8a84b] underline"
