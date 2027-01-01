@@ -13,6 +13,7 @@ export default function Avisos({ isMestre, mundo = [] }) {
   const [novo, setNovo] = useState(VAZIO);
   const [ideia, setIdeia] = useState('');
   const [gerando, setGerando] = useState(false);
+  const [filtro, setFiltro] = useState('');
 
   async function gerar() {
     setGerando(true);
@@ -83,7 +84,9 @@ export default function Avisos({ isMestre, mundo = [] }) {
                 setNovo({ ...novo, entidade_tipo: f?.tipo ?? null, entidade_id: f ? String(f.id) : null });
             }}>
             <option value="">Sem ficha vinculada</option>
-            {mundo.map(m => (
+            {mundo.filter(m => !filtro || m.tipo === filtro ||
+              (m.tipo === novo.entidade_tipo && String(m.id) === novo.entidade_id)
+            ).map(m => (
                 <option key={`${m.tipo}:${m.id}`} value={`${m.tipo}:${m.id}`}>{m.nome} · {m.tipo}</option>
             ))}
           </select>
@@ -113,9 +116,15 @@ export default function Avisos({ isMestre, mundo = [] }) {
               </p>
             )}
 
+            <select aria-label="Filtrar fichas por tipo" className={campo} value={filtro}
+              onChange={e => setFiltro(e.target.value)}>
+              <option value="">Todos os tipos</option>
+              {[...new Set(mundo.map(m => m.tipo))].map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+
             {mundo.filter(m => m.tipo === a.entidade_tipo && String(m.id) === a.entidade_id).map(m => (
               <Link key={m.id} className="mt-2 inline-block text-xs text-[#c8a84b] underline"
-                to={`/wiki?tipo=${encodeURIComponent(m.tipo)}&id=${encodeURIComponent(m.id)}`}>
+                to={`${isMestre ? '/wiki' : '/enciclopedia'}?tipo=${encodeURIComponent(m.tipo)}&id=${encodeURIComponent(m.id)}`}>
                 Abrir ficha · {m.nome}
               </Link>
             ))}

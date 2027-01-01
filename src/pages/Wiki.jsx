@@ -1,7 +1,7 @@
 import { cinzel, crimson, COR_ENTIDADE, ICONE_ENTIDADE } from '../estilos';
 import { getCampanhaId } from '../utils/campanha';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import TextoWiki from '../components/TextoWiki';
 import BotaoRevelar from '../components/BotaoRevelar';
@@ -78,6 +78,7 @@ export default function Wiki() {
   const [gerando, setGerando] = useState(false);
   const [encontro, setEncontro] = useState(null);
   const [sorteando, setSorteando] = useState(false);
+  const [params] = useSearchParams();
 
   useEffect(() => {
     api.get(`/wiki/${CAMPANHA_ID}`)
@@ -639,6 +640,12 @@ async function gerarHistoria() {
     .catch(() => setDetalhe(null))
     .finally(() => setCarregandoDetalhe(false));
 }
+
+useEffect(() => {
+  const tipo = params.get('tipo');
+  const id = params.get('id');
+  if (tipo && id && TIPOS[tipo]) abrirFicha({ tipo, id });
+}, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- barra lateral ---------- */
   const nadaEncontrado = termo

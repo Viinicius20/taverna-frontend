@@ -443,7 +443,7 @@ useEffect(() => {
                   {lugar && <p className="text-xs text-[#9a8e78] mt-1">{lugar.nome}</p>}
                   {ficha && (
                     <Link
-                      to={`/wiki?tipo=${encodeURIComponent(ficha.tipo)}&id=${encodeURIComponent(ficha.id)}`}
+                      to={`${isMestre ? '/wiki' : '/enciclopedia'}?tipo=${encodeURIComponent(ficha.tipo)}&id=${encodeURIComponent(ficha.id)}`}
                       className="inline-block mt-2 text-xs text-[#c8a84b] underline"
                     >
                       Abrir ficha · {ficha.nome}

@@ -4,6 +4,7 @@ import api from '../services/api';
 import { getCampanhaId } from '../utils/campanha';
 import { cinzel, crimson } from '../estilos';
 import TextoWiki from '../components/TextoWiki';
+import DetalheEntidade from '../components/DetalheEntidade';
 
 const CAMPANHA_ID = getCampanhaId();
 const radius = { borderRadius: '2px' };
@@ -19,7 +20,9 @@ const SECOES = [
 
 export default function Enciclopedia() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const tipoLink = params.get('tipo');
+  const idLink = params.get('id');
   const npcDoLink = params.get('npc');
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(false);
@@ -51,6 +54,11 @@ export default function Enciclopedia() {
         ?.scrollIntoView({ block: 'center' });
     }
   }, [aba, npcDoLink, dados]);
+
+  useEffect(() => {
+    const s = SECOES.find(s => s.tipo === tipoLink);
+    if (s) setAba(s.chave);
+  }, [tipoLink]);
 
   if (erro) return <p className="text-red-400 p-6">Não foi possível carregar a enciclopédia.</p>;
   if (!dados) return <p className="text-[#8a7e68] p-6">Carregando...</p>;
@@ -177,7 +185,10 @@ export default function Enciclopedia() {
                     }`}
                     style={radius}
                   >
-                    <p style={cinzel} className="text-[#e8e0d0] text-sm">{x.nome}</p>
+                    <button type="button" onClick={() => setParams({ tipo: secao.tipo, id: String(x.id) })}
+                      style={cinzel} className="text-left text-sm text-[#e8e0d0] hover:text-[#c8a84b]">
+                      {x.nome} ›
+                    </button>
                     {x.subtitulo && <p className="text-[#8a7e68] text-xs mt-0.5">{x.subtitulo}</p>}
                     {x.descricao && <p className="text-[#9a8e78] text-sm mt-2 leading-relaxed">{x.descricao}</p>}
                     {sobre(secao.tipo, x.id).map(p => (
@@ -189,6 +200,13 @@ export default function Enciclopedia() {
                   </div>
                 ))}
               </div>
+            )}
+
+            {tipoLink && idLink && (
+              <DetalheEntidade key={`${tipoLink}:${idLink}`} campanhaId={CAMPANHA_ID}
+                tipo={tipoLink} id={idLink}
+                nome={entidades.find(e => e.tipo === tipoLink && String(e.id) === idLink)?.nome}
+                onFechar={() => setParams({})} />
             )}
             
           </div>
