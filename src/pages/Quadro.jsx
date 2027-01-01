@@ -415,7 +415,7 @@ useEffect(() => {
           </div>
         )}
 
-        {user && <Avisos isMestre={isMestre} />}
+        {user && <Avisos isMestre={isMestre} mundo={mundo} />}
 
         {!user ? (
           <p className="text-[#9a8e78]">Entre na campanha para ver o mural.</p>

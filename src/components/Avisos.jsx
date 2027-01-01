@@ -18,7 +18,7 @@ export default function Avisos({ isMestre, mundo = [] }) {
     setGerando(true);
     try {
       const res = await api.post('/avisos/gerar', { ideia: ideia.trim() });
-      setNovo({ ...VAZIO, ...res.data.data });
+      setNovo(prev => ({ ...prev, ...res.data.data }));
     } catch {
       notificar('Não foi possível gerar o aviso.', 'erro');
     }
@@ -87,6 +87,10 @@ export default function Avisos({ isMestre, mundo = [] }) {
                 <option key={`${m.tipo}:${m.id}`} value={`${m.tipo}:${m.id}`}>{m.nome} · {m.tipo}</option>
             ))}
           </select>
+
+          <input type="number" min={0} max={3650} aria-label="Prazo em dias" placeholder="Prazo em dias (opcional)"
+            className={campo} value={novo.em_dias ?? ''}
+            onChange={e => setNovo({ ...novo, em_dias: e.target.value === '' ? null : Number(e.target.value) })} />
           
           <button className="text-sm text-[#c8a84b] underline">Criar rascunho</button>
         </form>
@@ -100,6 +104,14 @@ export default function Avisos({ isMestre, mundo = [] }) {
             </p>
             <h3 style={cinzel} className="mt-1 text-[#e1c77c]">{a.titulo}</h3>
             <p className="mt-2 whitespace-pre-wrap break-words text-sm">{a.texto}</p>
+
+            {a.dias_restantes != null && (
+              <p className={`mt-2 text-xs ${a.dias_restantes < 0 ? 'text-[#c18078]' : 'text-[#c8a84b]'}`}>
+                {a.dias_restantes < 0 ? 'Prazo encerrado'
+                  : a.dias_restantes === 0 ? 'Vence hoje'
+                  : `Faltam ${a.dias_restantes} dia(s)`}
+              </p>
+            )}
 
             {mundo.filter(m => m.tipo === a.entidade_tipo && String(m.id) === a.entidade_id).map(m => (
               <Link key={m.id} className="mt-2 inline-block text-xs text-[#c8a84b] underline"
