@@ -43,13 +43,15 @@ export default function Quadro() {
   const [editor, setEditor] = useState({ texto: '', ativo: true });
   const [buscaFicha, setBuscaFicha] = useState('');
   const [conclusaoAberta, setConclusaoAberta] = useState(null);
+  const [filtroTipo, setFiltroTipo] = useState('');
 
   const local = mundo.find(item => item.tipo === 'local' && item.id === localId);
   const aguardando = liberadoEm && new Date(liberadoEm).getTime() > Date.now();
   const normalizar = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const busca = normalizar(buscaFicha.trim());
-  const sugestoes = busca && !editor.entidade_id
-    ? mundo.filter(item => normalizar(item.nome).includes(busca)).slice(0, 6)
+  const sugestoes = (busca || filtroTipo) && !editor.entidade_id
+    ? mundo.filter(item =>
+        (!filtroTipo || item.tipo === filtroTipo) && normalizar(item.nome).includes(busca))
     : [];
 
   const carregarMural = useCallback(async () => {
@@ -365,6 +367,16 @@ useEffect(() => {
               aria-label="Texto do rumor"
               className="w-full bg-[#0f0e0c] border border-[#c8a84b20] p-3"
             />
+            <select aria-label="Tipo de ficha" value={filtroTipo}
+              onChange={e => {
+                setFiltroTipo(e.target.value);
+                setBuscaFicha('');
+                setEditor(prev => ({ ...prev, entidade_tipo: null, entidade_id: null }));
+              }}
+              className="mr-2 bg-[#0f0e0c] border border-[#c8a84b20] p-2 text-sm">
+              <option value="">Todos os tipos</option>
+              {[...new Set(mundo.map(m => m.tipo))].map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
             <input
               value={buscaFicha}
               onChange={e => {
@@ -375,19 +387,20 @@ useEffect(() => {
               aria-label="Vincular ficha do mundo"
               className="bg-[#0f0e0c] border border-[#c8a84b20] p-2"
             />
-            {sugestoes.map(item => (
-              <button
-                type="button"
-                key={`${item.tipo}:${item.id}`}
-                onClick={() => {
-                  setBuscaFicha(item.nome);
-                  setEditor(prev => ({ ...prev, entidade_tipo: item.tipo, entidade_id: item.id }));
-                }}
-                className="block text-sm text-[#c8a84b]"
-              >
-                {item.nome} · {item.tipo}
-              </button>
-            ))}
+            {sugestoes.length > 0 && (
+              <div className="max-h-48 overflow-y-auto">
+                {sugestoes.map(item => (
+                  <button type="button" key={`${item.tipo}:${item.id}`}
+                    onClick={() => {
+                      setBuscaFicha(item.nome);
+                      setEditor(prev => ({ ...prev, entidade_tipo: item.tipo, entidade_id: item.id }));
+                    }}
+                    className="block py-1 text-sm text-[#c8a84b]">
+                    {item.nome} · {item.tipo}
+                  </button>
+                ))}
+              </div>
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
