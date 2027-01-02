@@ -13,6 +13,7 @@ export default function Historico() {
   const [carregando, setCarregando] = useState(true);
   const [expandida, setExpandida] = useState(null);
   const [encerrando, setEncerrando] = useState(false);
+  const [rascunho, setRascunho] = useState(null);
 
   useEffect(() => {
     buscarSessoes();
@@ -29,17 +30,24 @@ export default function Historico() {
     setCarregando(false);
   }
 
+async function gerarRascunho() {
+  setEncerrando(true);
+  try {
+    const { data } = await api.post('/sessions/rascunho', { campaign_id: CAMPANHA_ID });
+    setRascunho(data.summary);
+  } catch (e) {
+    alert(e.response?.data?.detail || 'Erro ao gerar o rascunho.');
+  }
+  setEncerrando(false);
+}
+
 async function encerrarSessao() {
   setEncerrando(true);
   try {
-    const res = await fetch('https://taverna-backend-eq3b.onrender.com/sessions/encerrar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ campaign_id: CAMPANHA_ID })
-    });
-    const json = await res.json();
+    const { data: json } = await api.post('/sessions/encerrar', { campaign_id: CAMPANHA_ID, resumo: rascunho });
     if (json.success) {
       buscarSessoes();
+      setRascunho(null);
       if (json.eventos_avancados?.length > 0) {
         const resumo = json.eventos_avancados.map(e => 
           `• ${e.name}: ${e.progress_antes}% → ${e.progress_depois}%`
@@ -74,17 +82,31 @@ async function deletarSessao(id) {
           className="text-[#9a8e78] text-sm hover:text-[#c8a84b] transition-colors" style={cinzel}>
           Voltar
         </button>
-        <button onClick={encerrarSessao}
-          disabled={encerrando}
+        <button onClick={gerarRascunho}
+          disabled={encerrando || rascunho !== null}
           className="bg-[#c8a84b] text-[#0f0e0c] px-6 py-2 text-xs tracking-widest font-bold hover:bg-[#e0c060] transition-colors disabled:opacity-30 mb-8"
           style={{ ...cinzel, borderRadius: '2px' }}>
-          {encerrando ? 'Gerando resumo...' : '📖 Encerrar Sessão →'}
+          {encerrando ? 'Aguarde...' : '📖 Gerar relatório'}
         </button>
       </nav>
 
       <div className="max-w-3xl mx-auto px-4 py-10">
         <p style={cinzel} className="text-[#c8a84b] text-xs tracking-[4px] mb-2 opacity-70">CRÔNICAS</p>
         <h1 style={cinzel} className="text-2xl text-[#f0e8d8] font-semibold mb-8">Histórico de Sessões</h1>
+
+        {rascunho !== null && (
+          <div className="mb-8 space-y-3 border border-[#c8a84b40] bg-[#161410] p-4">
+            <textarea aria-label="Rascunho do relatório" rows={8} value={rascunho}
+              onChange={e => setRascunho(e.target.value)}
+              className="w-full bg-[#0f0e0c] border border-[#c8a84b20] p-3 text-sm" />
+            <div className="flex gap-4 text-sm">
+              <button type="button" onClick={encerrarSessao} disabled={encerrando || !rascunho.trim()}
+                className="text-[#c8a84b] underline disabled:opacity-50">Salvar e encerrar sessão</button>
+              <button type="button" onClick={() => setRascunho(null)} disabled={encerrando}
+                className="text-[#9a8e78]">Descartar</button>
+            </div>
+          </div>
+        )}
 
         {carregando ? (
           <div className="flex items-center gap-3 justify-center py-16">
